@@ -1,6 +1,11 @@
 {
+<<<<<<<< HEAD:src/packs/charms/lunar-keen-sight-technique.json
   "_id": "1f10bab47d46ffe3",
   "_key": "!items!1f10bab47d46ffe3",
+========
+  "_id": "70c94427cb306b24",
+  "_key": "!items!70c94427cb306b24",
+>>>>>>>> 06d105f0 (Lunar Charms):src/packs/charms/lunar-keen-hearing-and-touch-technique.json
   "_stats": {
     "coreVersion": "13",
     "systemId": "exalted2e",
@@ -9,7 +14,11 @@
     "modifiedTime": 0,
     "lastModifiedBy": null
   },
+<<<<<<<< HEAD:src/packs/charms/lunar-keen-sight-technique.json
   "name": "Keen Sight Technique",
+========
+  "name": "Keen Hearing and Touch Technique",
+>>>>>>>> 06d105f0 (Lunar Charms):src/packs/charms/lunar-keen-hearing-and-touch-technique.json
   "type": "charm",
   "img": "icons/magic/light/beam-rays-yellow.webp",
   "system": {
@@ -43,6 +52,7 @@
     "excellency": "",
     "perfectDefenseType": "",
     "active": false,
+<<<<<<<< HEAD:src/packs/charms/lunar-keen-sight-technique.json
     "prereqGroups": [
       {
         "alternatives": [
@@ -58,6 +68,10 @@
       }
     ],
     "charmUid": "1f10bab47d46ffe3",
+========
+    "prereqGroups": [],
+    "charmUid": "70c94427cb306b24",
+>>>>>>>> 06d105f0 (Lunar Charms):src/packs/charms/lunar-keen-hearing-and-touch-technique.json
     "mergedIds": []
   },
   "folder": "fa2edda343cdd2b0",
