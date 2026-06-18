@@ -60,11 +60,7 @@
         ]
       }
     ],
-    "charmUid": "717bd34e429768db",
-    "targetWillpowerDrain": {
-      "enabled": true,
-      "formula": "1"
-    }
+    "charmUid": "717bd34e429768db"
   },
   "folder": "b0b1b2b3b4b5f023",
   "sort": 0,
