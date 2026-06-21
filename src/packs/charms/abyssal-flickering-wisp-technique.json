@@ -27,11 +27,11 @@
     "keywords": [
       "Mirror",
       "Combo-OK",
-      "Spectral",
+      "Dusk",
       "Obvious"
     ],
     "cost": {
-      "formula": "3m",
+      "formula": "8m",
       "resonance": 0,
       "limitTrigger": 0
     },
