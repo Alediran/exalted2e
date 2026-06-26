@@ -734,6 +734,10 @@ export class ExaltedRoll {
         // uses the pre-bump DVs; the next attack will see the bumped total.
         // Cleared by advanceWheel when the defender becomes free again.
         await targetActor.addOnslaught();
+        // M47 — Extra onslaught stacks from supplemental charms (e.g. onslaughtMultiplier: 2 adds 2 stacks instead of 1)
+        const _extraStacks = activatedCharmItems.reduce(
+          (acc, c) => Math.max(acc, c.system?.onslaughtMultiplier ?? 1), 1) - 1;
+        for (let _i = 0; _i < _extraStacks; _i++) await targetActor.addOnslaught();
 
         // Starmetal artifact armor worn by the defender imposes an external
         // penalty on the attacker's success tally (reduces effective hits).
