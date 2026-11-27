@@ -63,6 +63,40 @@ export function registerSplatRelocation(context) {
       await actor.sheet.close();
     });
 
+    it("[SPLATMV3b] Heartsblood rows show type + attributes and toggle the active form", async () => {
+      const actor = await createTempCharacter({ name: "Q-SplatMv-HBRows" });
+      await actor.update({ "system.exaltType": "lunar" });
+      const [wolf] = await actor.createEmbeddedDocuments("Item", [{
+        name: "Wolf", type: "form",
+        system: { formType: "animal", attributes: { strength: 3, dexterity: 4, stamina: 3 } }
+      }]);
+      let el = await renderSheet(actor);
+      const row = () => actor.sheet.element.querySelector(`.heartsblood-row[data-form-id='${wolf.id}']`);
+      await waitFor(() => row());
+      assert.equal(row().querySelector(".keyword-tag").textContent.trim(), game.i18n.localize("EX2E.FormAnimal"));
+      assert.match(row().querySelector(".heartsblood-attrs").textContent, /3[\s\S]*4[\s\S]*3/);
+      assert.notOk(el.querySelector(".heartsblood-empty"), "no empty-state text when forms exist");
+
+      // Assume the form from the row button ...
+      row().querySelector("[data-action='setActiveForm']").click();
+      await waitFor(() => actor.system.splat.lunar.activeFormId === wolf.id);
+      await waitFor(() => row()?.classList.contains("is-active"));
+      assert.ok(row().querySelector(".heartsblood-badge--active"), "active badge shown");
+
+      // ... and clicking it again returns to human shape.
+      row().querySelector("[data-action='setActiveForm']").click();
+      await waitFor(() => actor.system.splat.lunar.activeFormId === "");
+      await actor.sheet.close();
+    });
+
+    it("[SPLATMV3c] Heartsblood shows an empty state with no forms", async () => {
+      const actor = await createTempCharacter({ name: "Q-SplatMv-HBEmpty" });
+      await actor.update({ "system.exaltType": "lunar" });
+      const el = await renderSheet(actor);
+      assert.ok(el.querySelector(".heartsblood-empty"), "empty-state text shown");
+      await actor.sheet.close();
+    });
+
     it("[SPLATMV4] non-Lunar sheets render no Heartsblood section", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-NoHeartsblood" });
       const el = await renderSheet(actor);

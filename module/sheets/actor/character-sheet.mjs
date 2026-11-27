@@ -788,11 +788,21 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     // Heart's Blood forms (Lunar only)
     const forms = this.actor.itemTypes?.form ?? this.actor.items.filter(i => i.type === "form");
-    const heartsBloodForms = forms
-      .filter(f => f.system.formType !== "warform")
-      .map(f => ({ id: f.id, name: f.name, formType: f.system.formType }));
     const activeFormId = sys.splat?.lunar?.activeFormId ?? "";
     const spiritShapeFormId = sys.splat?.lunar?.spiritShapeFormId ?? "";
+    const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+    const heartsBloodForms = forms
+      .filter(f => f.system.formType !== "warform")
+      .map(f => ({
+        id:            f.id,
+        name:          f.name,
+        img:           f.img,
+        formType:      f.system.formType,
+        typeLabel:     game.i18n.localize(`EX2E.Form${capitalize(f.system.formType)}`),
+        attributes:    f.system.attributes ?? {},
+        isActive:      f.id === activeFormId,
+        isSpiritShape: f.id === spiritShapeFormId,
+      }));
     const warformItem = forms.find(f => f.system.formType === "warform");
     const dbtActive = !!warformItem && activeFormId === warformItem.id;
 
@@ -1751,7 +1761,16 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onSetActiveForm(event, target) {
-    const formId = target.value ?? target.dataset.formId ?? "";
+    // <select> carries the chosen id in .value; a row button carries it in
+    // data-form-id and toggles: clicking the active form returns to human shape.
+    // (A <button>'s .value is "" — never fall back on it.)
+    let formId;
+    if (target.tagName === "SELECT") {
+      formId = target.value ?? "";
+    } else {
+      formId = target.dataset.formId ?? "";
+      if (formId && formId === this.actor.system.splat?.lunar?.activeFormId) formId = "";
+    }
     await this.actor.update({ "system.splat.lunar.activeFormId": formId });
   }
 
