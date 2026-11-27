@@ -36,7 +36,10 @@ jobs:
           if-no-files-found: warn
 
   quench:
-    runs-on: ubuntu-latest
+    # Pinned: `ubuntu-latest` moved to 26.04, which Playwright (1.60) can't
+    # install Chromium deps for ("Playwright does not support chromium on
+    # ubuntu26.04-x64"). Move back to ubuntu-latest once Playwright lists 26.04.
+    runs-on: ubuntu-24.04
     needs: vitest
     steps:
       - uses: actions/checkout@v5
