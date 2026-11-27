@@ -18,6 +18,7 @@
     "module/exalted2e.mjs"
   ],
   "styles": [
+    "styles/_fonts.css",
     "styles/_variables.css",
     "styles/_base.css",
     "styles/_components.css",
