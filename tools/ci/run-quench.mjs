@@ -200,6 +200,10 @@ async function main() {
           // this.skip() test as FAILED rather than pending when retries are on,
           // and the cross-test races are already handled by the error suppression
           // below, so retries aren't needed.
+          // NOTE: runBatches() replaces mocha.suite with a fresh root Suite
+          // (timeout 2000), so these two lines don't reach the tests. The
+          // effective 15000ms timeout is set per batch by withSuiteTimeout()
+          // in tests/quench/index.mjs. Kept as harmless belt-and-braces.
           try {
             if (q.mocha?.options) q.mocha.options.timeout = 15000;
             q.mocha?.timeout?.(15000);
