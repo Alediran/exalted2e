@@ -21,3 +21,6 @@ The system has a Vitest test suite covering schema derivations and combat math.
 Tests run in plain Node and do not require a running Foundry instance.
 
 There is also a [Quench](https://github.com/Ethaks/FVTT-Quench) test Integration suite that runs all the current tests requiring Foundry.
+
+
+The d10 icon used in the intiative panel: https://www.svgrepo.com/svg/320084/d10, the highlight version was recolored using https://onlinesvgeditor.com/
