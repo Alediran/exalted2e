@@ -57,7 +57,9 @@ export function registerSplatRelocation(context) {
       const actor = await createTempCharacter({ name: "Q-SplatMv-Heartsblood" });
       await actor.update({ "system.exaltType": "lunar" });
       const el = await renderSheet(actor);
-      const inv = el.querySelector("[data-tab='tabInventory']");
+      // `.tab` = the panel; the nav icon <a data-tab="tabInventory"> renders first.
+      const inv = el.querySelector(".tab[data-tab='tabInventory']");
+      assert.ok(inv, "Inventory tab panel rendered");
       assert.ok(inv?.querySelector(".heartsblood-section"), "heartsblood section in Inventory");
       assert.ok(inv?.querySelector("[data-action='createForm']"), "add-form button in Inventory toolbar");
       await actor.sheet.close();
