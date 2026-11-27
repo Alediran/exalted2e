@@ -524,16 +524,8 @@
 .attribute-group {
   padding-left: 3px;
 }
-.attribute-group .group-label {
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-gold-dark);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom:  var(--ex2e-gap-sm);
-  border-bottom:  1px solid var(--ex2e-gold-dark);
-  padding-bottom: 2px;
-}
+/* .attribute-group .group-label is styled together with .ability-column-header
+   in _actor-character.css so the two headers stay identical. */
 
 .attribute-row {
   display:     flex;
@@ -542,9 +534,10 @@
   padding:     3px 0;
 }
 
+/* Attribute labels and ability names share one typographic style. */
 .attribute-label {
   min-width:   100px;
-  font-family: var(--ex2e-font-body);
+  font-family: var(--ex2e-font-ui);
   font-size:   var(--ex2e-font-size-base);
   color:       var(--ex2e-text-primary);
 }
@@ -562,7 +555,7 @@
 
 .ability-name {
   min-width:   105px;
-  font-family: var(--ex2e-font-body);
+  font-family: var(--ex2e-font-ui);
   font-size:   var(--ex2e-font-size-base);
   color:       var(--ex2e-text-primary);
 }

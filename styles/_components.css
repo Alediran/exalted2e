@@ -11,6 +11,12 @@
   align-items: center;
 }
 
+/* Label-then-pips rows: the pips sit flush right in their row, so every
+   rating in a group lines up whatever the label length. */
+:is(.attribute-row, .ability-info, .trait-row, .stat-row, .specialty-row) > .dot-rating {
+  margin-left: auto;
+}
+
 .dot-rating .dot {
   width:  13px;
   height: 13px;

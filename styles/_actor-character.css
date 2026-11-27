@@ -405,8 +405,9 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   box-shadow:   inset 0 0 12px rgba(0,0,0,0.3), 0 0 6px color-mix(in srgb, var(--ex2e-gold-main) 30%, transparent);
 }
 
-/* Column header */
-.ability-column-header {
+/* Column header — shared with the attribute group labels (Physical/Social/Mental) */
+.ability-column-header,
+.attribute-group .group-label {
   font-family:     var(--ex2e-font-title);
   font-size:       var(--ex2e-font-size-base);
   color:           var(--ex2e-gold-main);
@@ -449,7 +450,7 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
 
 .ability-column .ability-name {
   flex:          1;
-  font-family:   var(--ex2e-font-body);
+  font-family:   var(--ex2e-font-ui);
   font-size:     var(--ex2e-font-size-base);
   color:         var(--ex2e-text-primary);
   white-space:   nowrap;
