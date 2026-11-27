@@ -75,7 +75,7 @@
       <div class="field-group mote-pools">
         <div class="mote-pool-block"
              title="{{localize 'EX2E.MotesPersonal'}} {{system.motes.personal.value}} / {{system.motes.personal.effectiveMax}} ({{localize 'EX2E.Total'}} {{system.motes.personal.max}})">
-          <span class="pool-label">{{localize "EX2E.MotesPersonal"}}</span>
+          <span class="pool-label">{{localize "EX2E.MotesPersonalAbbr"}}</span>
           <input class="mote-value-input" type="number" data-pool="personal" data-field="value"
                 value="{{system.motes.personal.value}}" min="0" max="{{system.motes.personal.effectiveMax}}"
                 {{#unless isEditable}}readonly{{/unless}}>
@@ -84,7 +84,7 @@
         </div>
         <div class="mote-pool-block"
              title="{{localize 'EX2E.MotesPeripheral'}} {{system.motes.peripheral.value}} / {{system.motes.peripheral.effectiveMax}} ({{localize 'EX2E.Total'}} {{system.motes.peripheral.max}})">
-          <span class="pool-label">{{localize "EX2E.MotesPeripheral"}}</span>
+          <span class="pool-label">{{localize "EX2E.MotesPeripheralAbbr"}}</span>
           <input class="mote-value-input" type="number" data-pool="peripheral" data-field="value"
                 value="{{system.motes.peripheral.value}}" min="0" max="{{system.motes.peripheral.effectiveMax}}"
                 {{#unless isEditable}}readonly{{/unless}}>
@@ -95,8 +95,8 @@
           {{/if}}
         </div>
         {{#if system.attunementMotes}}
-        <div class="mote-pool-block mote-pool-attunement">
-          <span class="pool-label">{{localize "EX2E.AttunementMotes"}}</span>
+        <div class="mote-pool-block mote-pool-attunement" title="{{localize 'EX2E.AttunementMotes'}}: {{system.attunementMotes}}">
+          <span class="pool-label">{{localize "EX2E.AttunementMotesAbbr"}}</span>
           <span class="pool-attunement" title="{{localize 'EX2E.AttunementMotesTooltip'}}">{{system.attunementMotes}}</span>
           {{#if isEditable}}
           <button type="button" class="btn-attunement-motes" data-action="coverArtifactAttunement"
@@ -108,7 +108,7 @@
         {{/if}}
         <div class="mote-pool-block mote-pool-committed"
              title="{{localize 'EX2E.Committed'}}: {{system.motes.personal.totalCommitted}} {{localize 'EX2E.MotesPersonal'}} / {{system.motes.peripheral.totalCommitted}} {{localize 'EX2E.MotesPeripheral'}}">
-          <span class="pool-label">{{localize "EX2E.Committed"}}</span>
+          <span class="pool-label">{{localize "EX2E.CommittedAbbr"}}</span>
           <span class="pool-sep">{{system.motes.personal.totalCommitted}}/{{system.motes.peripheral.totalCommitted}}</span>
         </div>
       </div>

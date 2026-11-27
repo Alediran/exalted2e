@@ -89,7 +89,7 @@
       <div class="field-group mote-pools">
         <div class="mote-pool-block"
              title="{{localize 'EX2E.MotesPersonal'}} {{system.motes.personal.value}} / {{system.motes.personal.max}}">
-          <span class="pool-label">{{localize "EX2E.MotesPersonal"}}</span>
+          <span class="pool-label">{{localize "EX2E.MotesPersonalAbbr"}}</span>
           <input class="mote-value-input" type="number" name="system.motes.personal.value"
                  value="{{system.motes.personal.value}}" min="0" max="{{system.motes.personal.max}}"
                  {{#unless isEditable}}readonly{{/unless}}>
@@ -98,11 +98,10 @@
         </div>
         <div class="mote-pool-block mote-pool-committed"
              title="{{localize 'EX2E.Committed'}}: {{system.motes.personal.committed}}">
-          <span class="pool-label">{{localize "EX2E.Committed"}}</span>
+          <span class="pool-label">{{localize "EX2E.CommittedAbbr"}}</span>
           {{#if isEditable}}
-          <input type="number" name="system.motes.personal.committed"
-                 value="{{system.motes.personal.committed}}" min="0" max="{{system.motes.personal.max}}"
-                 style="width:38px">
+          <input class="mote-value-input" type="number" name="system.motes.personal.committed"
+                 value="{{system.motes.personal.committed}}" min="0" max="{{system.motes.personal.max}}">
           {{else}}
           <span class="pool-sep">{{system.motes.personal.committed}}</span>
           {{/if}}
