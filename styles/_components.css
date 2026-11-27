@@ -534,7 +534,7 @@
 .pool-label {
   font-family:     var(--ex2e-font-ui);
   font-size:       var(--ex2e-font-size-xs);
-  color:           var(--ex2e-text-muted);
+  color:           var(--ex2e-text-label);
   text-transform:  uppercase;
   letter-spacing:  0.05em;
   white-space:     nowrap;
@@ -600,7 +600,8 @@
   background:   var(--ex2e-bg-darkest);
   opacity:      0.9;
 }
-.mote-pool-committed .pool-label { color: var(--ex2e-dmg-lethal); }
+/* Lethal red alone is ≈3.9:1 on the dark chip; lift it toward the text colour (≈5.6:1). */
+.mote-pool-committed .pool-label { color: color-mix(in srgb, var(--ex2e-dmg-lethal) 70%, var(--ex2e-text-primary)); }
 
 .mote-value-input {
   width:       40px !important;
@@ -621,7 +622,7 @@
 .field-group label {
   font-family:    var(--ex2e-font-ui);
   font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-text-muted);
+  color:          var(--ex2e-text-label);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space:    nowrap;
