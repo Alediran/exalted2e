@@ -1,4 +1,12 @@
-<h3 class="subsection-header">{{localize "EX2E.HeartsBlood"}}</h3>
+{{!-- Lunar Heartsblood library — rendered on the Inventory tab (Lunar only) --}}
+<div class="section-toolbar ex2e-row" style="margin-top:16px">
+  <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.HeartsBlood"}}</h2>
+  {{#if isEditable}}
+  <button type="button" class="btn-add-item" data-action="createForm" title="{{localize 'EX2E.HeartsBloodForm'}}">
+    <i class="fa-solid fa-plus"></i>
+  </button>
+  {{/if}}
+</div>
 <div class="heartsblood-section">
 
   {{#if dbtActive}}
@@ -42,8 +50,4 @@
     </li>
     {{/each}}
   </ul>
-
-  {{#if isEditable}}
-  <button type="button" data-action="createForm">+ {{localize "EX2E.HeartsBloodForm"}}</button>
-  {{/if}}
 </div>

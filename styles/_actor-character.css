@@ -793,12 +793,27 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   color:       var(--ex2e-text-secondary);
 }
 
+/* Lunar Tell (header, after the mote pools): fills the rest of the
+   essence row; wraps below it when the sheet is narrow. */
+.exalted2e.actor.character .tell-group {
+  flex:      1 1 160px;
+  min-width: 140px;
+}
 /* Tell input row — input + eye toggle side by side */
 .exalted2e.actor.character .tell-row {
   display:       flex;
   align-items:   center;
   gap:           4px;
-  margin-bottom: 12px;
+}
+
+/* Infernal Yozi Patron (Biography tab, read-only) */
+.exalted2e.actor.character .infernal-patron-row {
+  padding:       var(--ex2e-gap-xs) 0 var(--ex2e-gap-md);
+}
+.exalted2e.actor.character .infernal-patron-value {
+  font-family:   var(--ex2e-font-ui);
+  font-size:     var(--ex2e-font-size-base);
+  color:         var(--ex2e-gold-main);
 }
 .exalted2e.actor.character .tell-row input { flex: 1; }
 .exalted2e.actor.character .btn-tell-toggle {

@@ -44,6 +44,18 @@
         </select>
       </div>
       {{/if}}
+      <!-- Favored Yozi (Infernal) — the Patron itself is derived from Caste -->
+      {{#if (eq system.exaltType "infernal")}}
+      <div class="field-group favored-yozi-group">
+        <label>{{localize "EX2E.SplatFavoredYozi"}}</label>
+        <select name="system.splat.infernal.favoredYozi" {{#unless isEditable}}disabled{{/unless}}>
+          <option value="" {{#unless system.splat.infernal.favoredYozi}}selected{{/unless}}>—</option>
+          {{#each yoziPatrons}}
+          <option value="{{this.key}}" {{#if (eq this.key ../system.splat.infernal.favoredYozi)}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
       <!-- Motivation -->
       <div class="field-group" style="flex:1">
         <label>{{localize "EX2E.Motivation"}}</label>
@@ -113,6 +125,24 @@
         </div>
       </div>
       {{/unless}}
+      <!-- Lunar Tell — after the mote pools; eye button toggles visibility -->
+      {{#if (eq system.exaltType "lunar")}}
+      <div class="field-group tell-group">
+        <label>{{localize "EX2E.SplatLunarTell"}}</label>
+        <div class="tell-row">
+          <input type="text" name="system.splat.lunar.tell"
+                 value="{{system.splat.lunar.tell}}"
+                 placeholder="{{localize 'EX2E.SplatLunarTellPlaceholder'}}"
+                 {{#unless isEditable}}readonly{{/unless}}>
+          {{#if isEditable}}
+          <button type="button" class="btn-tell-toggle" data-action="toggleTellHidden"
+                  title="{{#if system.splat.lunar.tellHidden}}{{localize 'EX2E.SplatLunarTellHidden'}}{{else}}{{localize 'EX2E.SplatLunarTellVisible'}}{{/if}}">
+            <i class="fa-solid {{#if system.splat.lunar.tellHidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
+          </button>
+          {{/if}}
+        </div>
+      </div>
+      {{/if}}
     </div>
   </div>
 </div>

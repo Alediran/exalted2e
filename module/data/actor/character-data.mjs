@@ -244,9 +244,9 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
             }),
           }),
         }),
-        abyssal:     new fields.SchemaField({
-          whispers: new fields.NumberField({ initial: 0, min: 0, max: 5, integer: true }),
-        }),
+        // Abyssal Whispers is a Background item (backgroundType "whispers");
+        // @whispers in roll data reads its rating.
+        abyssal:     new fields.SchemaField({}),
         infernal:    new fields.SchemaField({
           patron:        new fields.StringField({ initial: "", blank: true }),
           favoredYozi:   new fields.StringField({ initial: "", blank: true }),

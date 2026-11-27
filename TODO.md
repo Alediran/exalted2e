@@ -225,7 +225,7 @@ See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targ
 - [x] Banked Resonance points storage and spending UI
 - [x] Resonance eruptions (Blight / Branding / Conduit / Stigmata effect scripts)
 - [x] ST-triggered eruption button (GM-only)
-- [x] Whispers trait (Conduit effect cap)
+- [x] Whispers trait — a Background item (`backgroundType: "whispers"`); `@whispers` roll data reads its rating via `findBackgroundRating`. No Conduit cap is automated (Conduit script in `eruption-allocation-dialog.mjs` has no Whispers check).
 - [~] Monstrance of Celestial Portion — `isMonstrance` + `deathlord` fields on Background item; full mechanics pending
 - [x] Moonshadow non-Abyssal charm access (16 XP, +2m activation)
 - [x] Creature of Darkness flaw (GM-only removal, flag-based detection)
@@ -274,7 +274,7 @@ See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targ
 - [x] Intimacies section (cap enforcement + ablation UI once Intimacy trait is scored)
 - [x] MDV derived display (Combat tab)
 - [x] Anima banner auto-calculated display (tier shown on Main tab; caste anima power widget with Activate / Deactivate / View buttons)
-- [x] Per-splat tab(s) surfacing splat-specific mechanics (Sidereal Paradox, Abyssal Resonance, Infernal Torment/Urge, etc.) — `tabSplat` (diamond icon) shown for Abyssal/Infernal/Lunar/Alchemical via `beh.showSplatTab`; Abyssal Whispers as dotRating, Infernal Patron + FavoredYozi, Lunar heartsblood forms, Alchemical Clarity permanent
+- [x] Splat-specific fields surfaced on the character sheet — the dedicated Splat tab (`tabSplat` / `beh.showSplatTab`) was removed 2026-11-27; fields moved to where they are used: Lunar Tell (+ hide toggle) at the end of the header essence row, Infernal Favored Yozi in the header identity row, Infernal Patron (read-only, caste-derived) on Biography, Lunar Heartsblood library on Inventory, Abyssal Whispers as a Background item, Alchemical permanent Clarity as locked floor boxes on the Clarity track (`boxRating floor=`).
 - [x] Virtue Channel counter (per-story, not per-scene) — `channeled: BooleanField` on each virtue; checkbox on virtue row in tab-main.hbs
 
 ## Virtues & Willpower

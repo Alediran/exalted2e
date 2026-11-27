@@ -4,6 +4,7 @@ import { clampDamage, healInOrder } from "../rolls/health-math.mjs";
 import { aggregatePenalties, sumPenalties } from "./penalties-math.mjs";
 import { collectPermanentTraitChanges } from "./purchase-mode-math.mjs";
 import { getClarityBand } from "../combat/clarity-math.mjs";
+import { findBackgroundRating } from "../helpers/background-rating.mjs";
 import { isCharmPassivelyActive, aggregateMoveBonusFromCharms, aggregateDVBonusFormulaFromCharms, aggregateAbilityMaxOverridesFromCharms, aggregateDVPenaltyReductionFromCharms, aggregateOnslaughtPenaltyReductionFromCharms, getDVPenaltyIgnoreFromCharms, aggregateMentalDVBonusFromCharms, hasOnslaughtToDVPenaltyFromCharms, hasDetectDematerializedFromCharms } from "../rolls/charm-passive-math.mjs";
 import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtueRecoveryCharms } from "../rolls/charm-event-math.mjs";
 import { evaluateCharmFormula } from "./item.mjs";
@@ -109,7 +110,8 @@ export class ExaltedActor extends Actor {
         data.paradox = splat.sidereal?.paradox ?? 0;
         break;
       case "abyssal":
-        data.whispers = splat.abyssal?.whispers ?? 0;
+        // Whispers is a Background item (backgroundType "whispers").
+        data.whispers = findBackgroundRating(this.items, "whispers");
         break;
       case "infernal":
         break;
