@@ -8,6 +8,8 @@
  * need.
  */
 
+import { withSuiteTimeout } from "./_helpers/suite-timeout.mjs";
+
 import { registerKnockbackFocused }       from "./combat/knockback-focused.mjs";
 import { registerKnockbackSmoke }         from "./combat/knockback-smoke.mjs";
 import { registerDvRefresh }              from "./combat/dv-refresh.mjs";
@@ -86,14 +88,11 @@ import { registerComputedStyles }   from "./styles/computed-styles.mjs";
 // and cannot be exercised via Quench. No batch registered for ex2e.anima-powers.
 
 Hooks.once("quenchReady", async quench => {
-  // Many tests (actor/item creation + sheet render + round-trip) sit near or
-  // above mocha's 2000ms default, and the world gets heavier as a run goes on.
-  // CI (tools/ci/run-quench.mjs) raises the timeout to 15000ms; do the same
-  // here so a manual run from the Quench window behaves like CI instead of
-  // reporting false "Timeout of 2000ms exceeded" failures.
-  try {
-    quench.mocha?.timeout?.(15000);
-  } catch { /* best effort */ }
+  // Every batch below registers through this wrapper so its root suite gets a
+  // 15000ms per-test timeout (see _helpers/suite-timeout.mjs for why
+  // quench.mocha.timeout() alone is reset on each run). Scoped to our batches
+  // only — other modules' Quench batches keep their own defaults.
+  const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(fn), opts);
 
   // ui.notifications.element is null in the test world — its #postNotification
   // private method crashes whenever ChatMessage.create triggers a notify call.
@@ -112,95 +111,95 @@ Hooks.once("quenchReady", async quench => {
     }
   }
 
-  quench.registerBatch("exalted2e.knockback.focused",        registerKnockbackFocused,       { displayName: "Knockback (focused)" });
-  quench.registerBatch("exalted2e.knockback.smoke",          registerKnockbackSmoke,         { displayName: "Knockback (smoke)" });
-  quench.registerBatch("exalted2e.dv-refresh",               registerDvRefresh,              { displayName: "DV refresh" });
-  quench.registerBatch("exalted2e.multi-tick",               registerMultiTick,              { displayName: "Multi-tick container" });
-  quench.registerBatch("exalted2e.sorcery.focused",          registerSorceryShapingFocused,  { displayName: "Sorcery shaping (focused)" });
-  quench.registerBatch("exalted2e.sorcery.smoke",            registerSorceryShapingSmoke,    { displayName: "Sorcery shaping (smoke)" });
-  quench.registerBatch("exalted2e.attack.focused",           registerAttackPipelineFocused,  { displayName: "Attack pipeline (focused)" });
-  quench.registerBatch("exalted2e.charm.activation",         registerCharmActivation,        { displayName: "Charm activation lifecycle" });
-  quench.registerBatch("exalted2e.charm-economics",          registerCharmEconomics,         { displayName: "Charm economics" });
-  quench.registerBatch("exalted2e.charm.weapon-artifacts",   registerCharmWeaponArtifacts,   { displayName: "Charm weapon artifacts" });
-  quench.registerBatch("exalted2e.attack-charm.smoke",       registerAttackCharmSmoke,       { displayName: "Attack + charm (smoke)" });
-  quench.registerBatch("exalted2e.social.focused",           registerSocialAttackFocused,    { displayName: "Social attack (focused)" });
-  quench.registerBatch("exalted2e.social.defense",           registerSocialDefense,          { displayName: "Social defense + UMI + scene cleanup" });
-  quench.registerBatch("exalted2e.social.smoke",             registerSocialSmoke,            { displayName: "Social attack (smoke)" });
-  quench.registerBatch("exalted2e.stunt.rewards",            registerStuntRewards,           { displayName: "Stunt rewards" });
-  quench.registerBatch("exalted2e.purchase.mode",            registerPurchaseMode,           { displayName: "Purchase mode enforcement" });
-  quench.registerBatch("exalted2e.attunement",               registerAttunement,             { displayName: "Attunement / artifact commitment" });
-  quench.registerBatch("exalted2e.attunement-motes",         registerAttunementMotes,        { displayName: "Attunement motes (Surging Essence Reactor)" });
-  quench.registerBatch("exalted2e.overdrive",                registerOverdrive,              { displayName: "Overdrive pool" });
-  quench.registerBatch("exalted2e.resource-economy.smoke",   registerResourceEconomySmoke,   { displayName: "Resource economy (smoke)" });
-  quench.registerBatch("exalted2e.effect-wrapper",           registerEffectWrapper,          { displayName: "Effect-wrapper compendium" });
-  quench.registerBatch("exalted2e.combat-hud.smoke",         registerCombatHudSmoke,         { displayName: "Combat HUD (smoke)" });
-  quench.registerBatch("exalted2e.caste-attributes",        registerCasteAttributes,        { displayName: "Caste attributes" });
-  quench.registerBatch("exalted2e.shapeshift",              registerShapeshift,             { displayName: "Lunar shapeshift" });
-  quench.registerBatch("exalted2e.dbt",                     registerDBT,                    { displayName: "Deadly Beastman Transformation" });
-  quench.registerBatch("exalted2e.lunar-tell",              registerLunarTell,              { displayName: "Lunar Tell trait" });
-  quench.registerBatch("exalted2e.clarity",                 registerClarity,                { displayName: "Alchemical Clarity & Modules" });
-  quench.registerBatch("exalted2e.submodules",              registerSubmodules,             { displayName: "Alchemical submodules" });
-  quench.registerBatch("exalted2e.terrestrial-breeding",    registerTerrestrialBreeding,    { displayName: "Terrestrial Breeding" });
-  quench.registerBatch("exalted2e.limit-break",             registerLimitBreak,             { displayName: "Limit Break automation" });
-  quench.registerBatch("exalted2e.anima",                   registerAnima,                  { displayName: "Anima Banner system" });
-  quench.registerBatch("exalted2e.act-of-villainy",         registerActOfVillainy,          { displayName: "Act of Villainy roll" });
-  quench.registerBatch("exalted2e.infernal-urge",           registerInfernalUrge,           { displayName: "Infernal Urge trait" });
-  quench.registerBatch("exalted2e.eclipse-oath",             registerEclipseOath,             { displayName: "Solar Eclipse oath-binding" });
-  quench.registerBatch("exalted2e.paradox",                 registerParadox,                 { displayName: "Sidereal Paradox track" });
-  quench.registerBatch("exalted2e.destiny",                 registerDestiny,                 { displayName: "Sidereal Destiny creation" });
-  quench.registerBatch("exalted2e.heretical-gating",        registerHereticalGating,         { displayName: "Infernal Heretical charm gating" });
-  quench.registerBatch("exalted2e.resonance-vent",           registerResonanceVent,           { displayName: "Abyssal Resonance vent roll" });
-  quench.registerBatch("exalted2e.greater-signs",            registerGreaterSigns,            { displayName: "Sidereal Greater Signs" });
-  quench.registerBatch("exalted2e.cooperative-charm",        registerCooperativeCharm,        { displayName: "DB Charm cooperation" });
-  quench.registerBatch("exalted2e.weaving",                  registerWeavingTests,            { displayName: "Alchemical Weaving protocols" });
-  quench.registerBatch("exalted2e.charm.target-effect",      registerCharmTargetEffect,       { displayName: "Charm target effect (onHit)" });
-  quench.registerBatch("exalted2e.charm.variable-cost",      registerCharmVariableCost,       { displayName: "Charm variable mote cost" });
-  quench.registerBatch("exalted2e.hearthstone",              registerHearthstone,             { displayName: "Hearthstone socketing" });
-  quench.registerBatch("exalted2e.martial-arts-style",       registerMartialArtsStyle,        { displayName: "Martial Arts style — auto-add + MA gates" });
-  quench.registerBatch("exalted2e.virtue-channeling",         registerVirtueChanneling,         { displayName: "Virtue channeling (WP / virtue spend)" });
-  quench.registerBatch("exalted2e.keyword-gating",            registerKeywordGating,             { displayName: "Keyword gating (Native + Action-Only)" });
-  quench.registerBatch("exalted2e.cover-starmetal",           registerCoverStarmetal,            { displayName: "Cover DV bonuses + Starmetal attack penalty" });
-  quench.registerBatch("exalted2e.combo-import",              registerComboImport,               { displayName: "Combo import / name-remap" });
-  quench.registerBatch("exalted2e.form-charms",               registerFormCharms,                { displayName: "Form-type charm handling" });
-  quench.registerBatch("exalted2e.willpower-virtue-limit",    registerWillpowerVirtueLimit,       { displayName: "WP / Virtue / Limit automation" });
-  quench.registerBatch("exalted2e.mental-influence",          registerMentalInfluence,             { displayName: "Mental influence keywords" });
-  quench.registerBatch("exalted2e.coordination",              registerCoordinationTests,           { displayName: "Coordinated attack AE expiry" });
-  quench.registerBatch("exalted2e.countermagic",              registerCountermagic,                { displayName: "Countermagic resolution" });
-  quench.registerBatch("exalted2e.essence-flow",             registerEssenceFlow,                 { displayName: "Essence Flow — RollDialog cap detection" });
-  quench.registerBatch("exalted2e.purchase-bypass",          registerPurchaseBypass,              { displayName: "Purchase mode — ST bypass button" });
-  quench.registerBatch("exalted2e.crafting",                  registerCrafting,                    { displayName: "Crafting roll resolver" });
-  quench.registerBatch("exalted2e.manse",                     registerManse,                       { displayName: "Manse item — data layer" });
-  quench.registerBatch("exalted2e.mass-combat",               registerMassCombat,                  { displayName: "Mass combat roll engine" });
-  quench.registerBatch("exalted2e.masscombat.phase2.ccr",         registerMassCombatCCR,         { displayName: "EX2E: Mass Combat Phase 2 — CCR bonus integration" });
-  quench.registerBatch("exalted2e.masscombat.phase2.health",      registerMassCombatHealth,      { displayName: "EX2E: Mass Combat Phase 2 — health track cycling" });
-  quench.registerBatch("exalted2e.masscombat.phase2.joinwar",     registerMassCombatJoinWar,     { displayName: "EX2E: Mass Combat Phase 2 — Join War Dialog smoke" });
-  quench.registerBatch("exalted2e.masscombat.phase2.hesitation",  registerMassCombatHesitation,  { displayName: "EX2E: Mass Combat Phase 2 — Hesitation flag on rout failure" });
-  quench.registerBatch("exalted2e.masscombat.phase3.hero-attacks", registerMassCombatHeroPhase3,   { displayName: "EX2E: Mass Combat Phase 3 — Hero attacks unit" });
-  quench.registerBatch("exalted2e.masscombat.phase3.unit-attacks", registerMassCombatUnitVsHero,   { displayName: "EX2E: Mass Combat Phase 3 — Unit attacks hero" });
-  quench.registerBatch("exalted2e.masscombat.phase4.actions",      registerMassCombatPhase4Actions,    { displayName: "EX2E: Mass Combat Phase 4 — Unit Actions" });
-  quench.registerBatch("exalted2e.masscombat.phase4.splitmerg",    registerMassCombatPhase4SplitMerge, { displayName: "EX2E: Mass Combat Phase 4 — Split & Merge" });
-  quench.registerBatch("exalted2e.masscombat.phase5", registerMassCombatPhase5, { displayName: "EX2E: Mass Combat Phase 5 — Rally, Routing & Token Status" });
-  quench.registerBatch("exalted2e.masscombat.phase6", registerMassCombatPhase6, { displayName: "EX2E: Mass Combat Phase 6 — Exhaustion & Signal Units" });
-  quench.registerBatch("exalted2e.masscombat.phase7", registerMassCombatPhase7, { displayName: "EX2E: Mass Combat Phase 7 — Turn Action & Relay Command Pool" });
-  quench.registerBatch("exalted2e.masscombat.phase8", registerMassCombatPhase8, { displayName: "EX2E: Mass Combat Phase 8 — Guard DV Bonus & Unit DV Pipeline" });
-  quench.registerBatch("exalted2e.masscombat.phase9", registerMassCombatPhase9, { displayName: "EX2E: Mass Combat Phase 9 — Chokepoints" });
-  quench.registerBatch("exalted2e.charms.upgradetiers.schema", registerCharmUpgradeTiersSchema, { displayName: "EX2E: Charm Upgrade Tiers — Schema & Gate Logic" });
-  quench.registerBatch("exalted2e.charms.upgradetiers.pipeline", registerCharmUpgradeTiersPipeline, { displayName: "EX2E: Charm Upgrade Tiers — Activation Pipeline" });
-  quench.registerBatch("exalted2e.charmTree.builder",               registerCharmTreeBuilder,             { displayName: "EX2E: Charm Tree Builder — unit tests" });
-  quench.registerBatch("exalted2e.charmTree.dialog",                registerCharmTreeDialogIntegration,   { displayName: "EX2E: Charm Tree Dialog — integration" });
-  quench.registerBatch("exalted2e.charmTree.fairfolk",              registerCharmTreeDialogFairfolk,      { displayName: "EX2E: Charm Tree Dialog — Fair Folk support" });
-  quench.registerBatch("exalted2e.clinch",       registerClinch,       { displayName: "Clinch / Grapple mechanics" });
-  quench.registerBatch("exalted2e.mounted",      registerMounted,      { displayName: "Mounted combat — Ride cap" });
-  quench.registerBatch("exalted2e.affliction",   registerAffliction,   { displayName: "Poison/Disease afflictions" });
-  quench.registerBatch("exalted2e.mass-guard",   registerMassGuard,   { displayName: "Mass Guard (multi-actor)" });
-  quench.registerBatch("exalted2e.region-behaviors", registerRegionBehaviors, { displayName: "Region behaviors (hazard/terrain)" });
-  quench.registerBatch("exalted2e.item-sheets",      registerItemSheets,      { displayName: "Item sheets (render + round-trip)" });
-  quench.registerBatch("exalted2e.actor-sheets",     registerActorSheets,     { displayName: "Actor sheets (render + round-trip)" });
-  quench.registerBatch("exalted2e.fairfolk.sheet",   registerFairfolkSheet,   { displayName: "Fair Folk sheet — caste assignment + render" });
-  quench.registerBatch("exalted2e.splat-relocation", registerSplatRelocation, { displayName: "Splat fields relocated (no Splat tab)" });
-  quench.registerBatch("exalted2e.dialog-shells",    registerDialogShells,    { displayName: "Dialog shells (render)" });
-  quench.registerBatch("exalted2e.app-shells",       registerAppShells,       { displayName: "App shells (render)" });
-  quench.registerBatch("exalted2e.migration.runner", registerMigrationRunner, { displayName: "Migration runner (smoke)" });
-  quench.registerBatch("exalted2e.styles.computed",  registerComputedStyles,  { displayName: "Computed styles (token resolution)" });
+  registerBatch("exalted2e.knockback.focused",        registerKnockbackFocused,       { displayName: "Knockback (focused)" });
+  registerBatch("exalted2e.knockback.smoke",          registerKnockbackSmoke,         { displayName: "Knockback (smoke)" });
+  registerBatch("exalted2e.dv-refresh",               registerDvRefresh,              { displayName: "DV refresh" });
+  registerBatch("exalted2e.multi-tick",               registerMultiTick,              { displayName: "Multi-tick container" });
+  registerBatch("exalted2e.sorcery.focused",          registerSorceryShapingFocused,  { displayName: "Sorcery shaping (focused)" });
+  registerBatch("exalted2e.sorcery.smoke",            registerSorceryShapingSmoke,    { displayName: "Sorcery shaping (smoke)" });
+  registerBatch("exalted2e.attack.focused",           registerAttackPipelineFocused,  { displayName: "Attack pipeline (focused)" });
+  registerBatch("exalted2e.charm.activation",         registerCharmActivation,        { displayName: "Charm activation lifecycle" });
+  registerBatch("exalted2e.charm-economics",          registerCharmEconomics,         { displayName: "Charm economics" });
+  registerBatch("exalted2e.charm.weapon-artifacts",   registerCharmWeaponArtifacts,   { displayName: "Charm weapon artifacts" });
+  registerBatch("exalted2e.attack-charm.smoke",       registerAttackCharmSmoke,       { displayName: "Attack + charm (smoke)" });
+  registerBatch("exalted2e.social.focused",           registerSocialAttackFocused,    { displayName: "Social attack (focused)" });
+  registerBatch("exalted2e.social.defense",           registerSocialDefense,          { displayName: "Social defense + UMI + scene cleanup" });
+  registerBatch("exalted2e.social.smoke",             registerSocialSmoke,            { displayName: "Social attack (smoke)" });
+  registerBatch("exalted2e.stunt.rewards",            registerStuntRewards,           { displayName: "Stunt rewards" });
+  registerBatch("exalted2e.purchase.mode",            registerPurchaseMode,           { displayName: "Purchase mode enforcement" });
+  registerBatch("exalted2e.attunement",               registerAttunement,             { displayName: "Attunement / artifact commitment" });
+  registerBatch("exalted2e.attunement-motes",         registerAttunementMotes,        { displayName: "Attunement motes (Surging Essence Reactor)" });
+  registerBatch("exalted2e.overdrive",                registerOverdrive,              { displayName: "Overdrive pool" });
+  registerBatch("exalted2e.resource-economy.smoke",   registerResourceEconomySmoke,   { displayName: "Resource economy (smoke)" });
+  registerBatch("exalted2e.effect-wrapper",           registerEffectWrapper,          { displayName: "Effect-wrapper compendium" });
+  registerBatch("exalted2e.combat-hud.smoke",         registerCombatHudSmoke,         { displayName: "Combat HUD (smoke)" });
+  registerBatch("exalted2e.caste-attributes",        registerCasteAttributes,        { displayName: "Caste attributes" });
+  registerBatch("exalted2e.shapeshift",              registerShapeshift,             { displayName: "Lunar shapeshift" });
+  registerBatch("exalted2e.dbt",                     registerDBT,                    { displayName: "Deadly Beastman Transformation" });
+  registerBatch("exalted2e.lunar-tell",              registerLunarTell,              { displayName: "Lunar Tell trait" });
+  registerBatch("exalted2e.clarity",                 registerClarity,                { displayName: "Alchemical Clarity & Modules" });
+  registerBatch("exalted2e.submodules",              registerSubmodules,             { displayName: "Alchemical submodules" });
+  registerBatch("exalted2e.terrestrial-breeding",    registerTerrestrialBreeding,    { displayName: "Terrestrial Breeding" });
+  registerBatch("exalted2e.limit-break",             registerLimitBreak,             { displayName: "Limit Break automation" });
+  registerBatch("exalted2e.anima",                   registerAnima,                  { displayName: "Anima Banner system" });
+  registerBatch("exalted2e.act-of-villainy",         registerActOfVillainy,          { displayName: "Act of Villainy roll" });
+  registerBatch("exalted2e.infernal-urge",           registerInfernalUrge,           { displayName: "Infernal Urge trait" });
+  registerBatch("exalted2e.eclipse-oath",             registerEclipseOath,             { displayName: "Solar Eclipse oath-binding" });
+  registerBatch("exalted2e.paradox",                 registerParadox,                 { displayName: "Sidereal Paradox track" });
+  registerBatch("exalted2e.destiny",                 registerDestiny,                 { displayName: "Sidereal Destiny creation" });
+  registerBatch("exalted2e.heretical-gating",        registerHereticalGating,         { displayName: "Infernal Heretical charm gating" });
+  registerBatch("exalted2e.resonance-vent",           registerResonanceVent,           { displayName: "Abyssal Resonance vent roll" });
+  registerBatch("exalted2e.greater-signs",            registerGreaterSigns,            { displayName: "Sidereal Greater Signs" });
+  registerBatch("exalted2e.cooperative-charm",        registerCooperativeCharm,        { displayName: "DB Charm cooperation" });
+  registerBatch("exalted2e.weaving",                  registerWeavingTests,            { displayName: "Alchemical Weaving protocols" });
+  registerBatch("exalted2e.charm.target-effect",      registerCharmTargetEffect,       { displayName: "Charm target effect (onHit)" });
+  registerBatch("exalted2e.charm.variable-cost",      registerCharmVariableCost,       { displayName: "Charm variable mote cost" });
+  registerBatch("exalted2e.hearthstone",              registerHearthstone,             { displayName: "Hearthstone socketing" });
+  registerBatch("exalted2e.martial-arts-style",       registerMartialArtsStyle,        { displayName: "Martial Arts style — auto-add + MA gates" });
+  registerBatch("exalted2e.virtue-channeling",         registerVirtueChanneling,         { displayName: "Virtue channeling (WP / virtue spend)" });
+  registerBatch("exalted2e.keyword-gating",            registerKeywordGating,             { displayName: "Keyword gating (Native + Action-Only)" });
+  registerBatch("exalted2e.cover-starmetal",           registerCoverStarmetal,            { displayName: "Cover DV bonuses + Starmetal attack penalty" });
+  registerBatch("exalted2e.combo-import",              registerComboImport,               { displayName: "Combo import / name-remap" });
+  registerBatch("exalted2e.form-charms",               registerFormCharms,                { displayName: "Form-type charm handling" });
+  registerBatch("exalted2e.willpower-virtue-limit",    registerWillpowerVirtueLimit,       { displayName: "WP / Virtue / Limit automation" });
+  registerBatch("exalted2e.mental-influence",          registerMentalInfluence,             { displayName: "Mental influence keywords" });
+  registerBatch("exalted2e.coordination",              registerCoordinationTests,           { displayName: "Coordinated attack AE expiry" });
+  registerBatch("exalted2e.countermagic",              registerCountermagic,                { displayName: "Countermagic resolution" });
+  registerBatch("exalted2e.essence-flow",             registerEssenceFlow,                 { displayName: "Essence Flow — RollDialog cap detection" });
+  registerBatch("exalted2e.purchase-bypass",          registerPurchaseBypass,              { displayName: "Purchase mode — ST bypass button" });
+  registerBatch("exalted2e.crafting",                  registerCrafting,                    { displayName: "Crafting roll resolver" });
+  registerBatch("exalted2e.manse",                     registerManse,                       { displayName: "Manse item — data layer" });
+  registerBatch("exalted2e.mass-combat",               registerMassCombat,                  { displayName: "Mass combat roll engine" });
+  registerBatch("exalted2e.masscombat.phase2.ccr",         registerMassCombatCCR,         { displayName: "EX2E: Mass Combat Phase 2 — CCR bonus integration" });
+  registerBatch("exalted2e.masscombat.phase2.health",      registerMassCombatHealth,      { displayName: "EX2E: Mass Combat Phase 2 — health track cycling" });
+  registerBatch("exalted2e.masscombat.phase2.joinwar",     registerMassCombatJoinWar,     { displayName: "EX2E: Mass Combat Phase 2 — Join War Dialog smoke" });
+  registerBatch("exalted2e.masscombat.phase2.hesitation",  registerMassCombatHesitation,  { displayName: "EX2E: Mass Combat Phase 2 — Hesitation flag on rout failure" });
+  registerBatch("exalted2e.masscombat.phase3.hero-attacks", registerMassCombatHeroPhase3,   { displayName: "EX2E: Mass Combat Phase 3 — Hero attacks unit" });
+  registerBatch("exalted2e.masscombat.phase3.unit-attacks", registerMassCombatUnitVsHero,   { displayName: "EX2E: Mass Combat Phase 3 — Unit attacks hero" });
+  registerBatch("exalted2e.masscombat.phase4.actions",      registerMassCombatPhase4Actions,    { displayName: "EX2E: Mass Combat Phase 4 — Unit Actions" });
+  registerBatch("exalted2e.masscombat.phase4.splitmerg",    registerMassCombatPhase4SplitMerge, { displayName: "EX2E: Mass Combat Phase 4 — Split & Merge" });
+  registerBatch("exalted2e.masscombat.phase5", registerMassCombatPhase5, { displayName: "EX2E: Mass Combat Phase 5 — Rally, Routing & Token Status" });
+  registerBatch("exalted2e.masscombat.phase6", registerMassCombatPhase6, { displayName: "EX2E: Mass Combat Phase 6 — Exhaustion & Signal Units" });
+  registerBatch("exalted2e.masscombat.phase7", registerMassCombatPhase7, { displayName: "EX2E: Mass Combat Phase 7 — Turn Action & Relay Command Pool" });
+  registerBatch("exalted2e.masscombat.phase8", registerMassCombatPhase8, { displayName: "EX2E: Mass Combat Phase 8 — Guard DV Bonus & Unit DV Pipeline" });
+  registerBatch("exalted2e.masscombat.phase9", registerMassCombatPhase9, { displayName: "EX2E: Mass Combat Phase 9 — Chokepoints" });
+  registerBatch("exalted2e.charms.upgradetiers.schema", registerCharmUpgradeTiersSchema, { displayName: "EX2E: Charm Upgrade Tiers — Schema & Gate Logic" });
+  registerBatch("exalted2e.charms.upgradetiers.pipeline", registerCharmUpgradeTiersPipeline, { displayName: "EX2E: Charm Upgrade Tiers — Activation Pipeline" });
+  registerBatch("exalted2e.charmTree.builder",               registerCharmTreeBuilder,             { displayName: "EX2E: Charm Tree Builder — unit tests" });
+  registerBatch("exalted2e.charmTree.dialog",                registerCharmTreeDialogIntegration,   { displayName: "EX2E: Charm Tree Dialog — integration" });
+  registerBatch("exalted2e.charmTree.fairfolk",              registerCharmTreeDialogFairfolk,      { displayName: "EX2E: Charm Tree Dialog — Fair Folk support" });
+  registerBatch("exalted2e.clinch",       registerClinch,       { displayName: "Clinch / Grapple mechanics" });
+  registerBatch("exalted2e.mounted",      registerMounted,      { displayName: "Mounted combat — Ride cap" });
+  registerBatch("exalted2e.affliction",   registerAffliction,   { displayName: "Poison/Disease afflictions" });
+  registerBatch("exalted2e.mass-guard",   registerMassGuard,   { displayName: "Mass Guard (multi-actor)" });
+  registerBatch("exalted2e.region-behaviors", registerRegionBehaviors, { displayName: "Region behaviors (hazard/terrain)" });
+  registerBatch("exalted2e.item-sheets",      registerItemSheets,      { displayName: "Item sheets (render + round-trip)" });
+  registerBatch("exalted2e.actor-sheets",     registerActorSheets,     { displayName: "Actor sheets (render + round-trip)" });
+  registerBatch("exalted2e.fairfolk.sheet",   registerFairfolkSheet,   { displayName: "Fair Folk sheet — caste assignment + render" });
+  registerBatch("exalted2e.splat-relocation", registerSplatRelocation, { displayName: "Splat fields relocated (no Splat tab)" });
+  registerBatch("exalted2e.dialog-shells",    registerDialogShells,    { displayName: "Dialog shells (render)" });
+  registerBatch("exalted2e.app-shells",       registerAppShells,       { displayName: "App shells (render)" });
+  registerBatch("exalted2e.migration.runner", registerMigrationRunner, { displayName: "Migration runner (smoke)" });
+  registerBatch("exalted2e.styles.computed",  registerComputedStyles,  { displayName: "Computed styles (token resolution)" });
 
 });
