@@ -1,19 +1,13 @@
 <div class="tab {{cssClass}}" data-tab="tabBiography" data-group="sheet">
   <div class="sheet-body">
 
-    {{#if (eq system.exaltType "lunar")}}
-    <h2 class="section-header">{{localize "EX2E.SplatLunarTell"}}</h2>
-    <div class="tell-row">
-      <input type="text" name="system.splat.lunar.tell"
-             value="{{system.splat.lunar.tell}}"
-             placeholder="{{localize 'EX2E.SplatLunarTellPlaceholder'}}"
-             {{#unless isEditable}}readonly{{/unless}}>
-      {{#if isEditable}}
-      <button type="button" class="btn-tell-toggle" data-action="toggleTellHidden"
-              title="{{#if system.splat.lunar.tellHidden}}{{localize 'EX2E.SplatLunarTellHidden'}}{{else}}{{localize 'EX2E.SplatLunarTellVisible'}}{{/if}}">
-        <i class="fa-solid {{#if system.splat.lunar.tellHidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
-      </button>
-      {{/if}}
+    {{!-- Infernal Yozi Patron: derived from Caste (actor _preUpdate), read-only --}}
+    {{#if (eq system.exaltType "infernal")}}
+    <h2 class="section-header">{{localize "EX2E.SplatPatron"}}</h2>
+    <div class="infernal-patron-row ex2e-row">
+      <span class="infernal-patron-value">
+        {{#if system.splat.infernal.patron}}{{localize (lookup config.yoziPatrons system.splat.infernal.patron)}}{{else}}{{localize "EX2E.SplatPatronNone"}}{{/if}}
+      </span>
     </div>
     {{/if}}
 

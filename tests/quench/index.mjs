@@ -77,6 +77,7 @@ import { registerRegionBehaviors } from "./data/region-behaviors.mjs";
 import { registerItemSheets }      from "./sheets/item-sheets.mjs";
 import { registerActorSheets }     from "./sheets/actor-sheets.mjs";
 import { registerFairfolkSheet }   from "./sheets/fairfolk-sheet.mjs";
+import { registerSplatRelocation } from "./sheets/splat-relocation.mjs";
 import { registerDialogShells }    from "./dialogs/dialog-shells.mjs";
 import { registerAppShells }        from "./apps/app-shells.mjs";
 import { registerMigrationRunner }  from "./migration/runner.mjs";
@@ -187,6 +188,7 @@ Hooks.once("quenchReady", async quench => {
   quench.registerBatch("exalted2e.item-sheets",      registerItemSheets,      { displayName: "Item sheets (render + round-trip)" });
   quench.registerBatch("exalted2e.actor-sheets",     registerActorSheets,     { displayName: "Actor sheets (render + round-trip)" });
   quench.registerBatch("exalted2e.fairfolk.sheet",   registerFairfolkSheet,   { displayName: "Fair Folk sheet — caste assignment + render" });
+  quench.registerBatch("exalted2e.splat-relocation", registerSplatRelocation, { displayName: "Splat fields relocated (no Splat tab)" });
   quench.registerBatch("exalted2e.dialog-shells",    registerDialogShells,    { displayName: "Dialog shells (render)" });
   quench.registerBatch("exalted2e.app-shells",       registerAppShells,       { displayName: "App shells (render)" });
   quench.registerBatch("exalted2e.migration.runner", registerMigrationRunner, { displayName: "Migration runner (smoke)" });

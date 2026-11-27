@@ -158,17 +158,26 @@
             {{else}}
             <h2 class="section-header">{{limitLabel}}</h2>
             {{/if}}
+            {{!-- Alchemical: permanent Clarity (derived from Essence + installed
+                  Exemplars) renders as locked leading boxes; clicks set only the
+                  temporary part stored in system.limit. --}}
+            {{#if (eq system.exaltType "alchemical")}}
+            {{boxRating name="system.limit"
+                        value=system.limit
+                        max=10
+                        min=0
+                        total=10
+                        floor=system.splat.alchemical.clarity.permanent
+                        floorTitle=(localize "EX2E.ClarityPermanent")}}
+            {{else}}
             {{boxRating name="system.limit"
                         value=system.limit
                         max=10
                         min=0
                         total=10}}
+            {{/if}}
 
             {{#if (eq system.exaltType "alchemical")}}
-            <div class="trait-row clarity-permanent-row">
-              <label>{{localize "EX2E.ClarityPermanent"}}</label>
-              <span class="clarity-permanent-value">{{system.splat.alchemical.clarity.permanent}}</span>
-            </div>
             {{#if (gt system.clarityModifiers.socialPenalty 0)}}
             <div class="clarity-modifiers-block">
               <span>−{{system.clarityModifiers.socialPenalty}} {{localize "EX2E.ClaritySocialPenalty"}}</span>

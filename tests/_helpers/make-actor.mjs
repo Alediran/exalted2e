@@ -63,7 +63,7 @@ export function makeCharacterSystem(overrides = {}) {
           endings:  { the_corpse: 0, the_crow: 0, the_haywain: 0, the_rising_smoke: 0, the_sword: 0 },
         }
       },
-      abyssal: { whispers: 0 },
+      abyssal: {},
       infernal: { patron: "", urge: "", actOfVillainy: 0 },
       alchemical: { clarity: { permanent: 0, total: 0 } }
     },

@@ -85,6 +85,19 @@
   border-color: var(--ex2e-bg-medium);
   box-shadow:   none;
 }
+/* Locked floor boxes (boxRating floor=N, e.g. Alchemical permanent Clarity):
+   always filled, not clickable; the dark inset ring sets them apart from the
+   adjustable boxes. Pointer events stay on so the title tooltip shows. */
+.box-rating .box.locked {
+  background:   var(--ex2e-gold-bright);
+  border-color: var(--ex2e-gold-bright);
+  box-shadow:   inset 0 0 0 2px var(--ex2e-bg-darkest);
+  cursor:       not-allowed;
+}
+.box-rating .box.locked:hover {
+  border-color: var(--ex2e-gold-bright);
+  box-shadow:   inset 0 0 0 2px var(--ex2e-bg-darkest);
+}
 
 /* ── HEALTH TRACK ────────────────────────────────────────────────────────── */
 /* Row-per-penalty-level layout. Each row has a gold label column and a

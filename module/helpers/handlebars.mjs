@@ -1,6 +1,7 @@
 import { EX2E } from "../config.mjs";
 import { moteCostString } from "../rolls/activation-ledger.mjs";
 import { itemDescription } from "./localize-description.mjs";
+import { buildBoxRatingHtml } from "./dot-rating.mjs";
 
 /**
  * Register all Handlebars helpers used by the Exalted 2e system.
@@ -33,22 +34,10 @@ export function registerHandlebarsHelpers() {
   // Renders a row of clickable square boxes (temporal / resource tracks).
   // `total` controls how many boxes are rendered (matches the pip track above).
   // Boxes beyond `max` are shown disabled (greyed out, not clickable).
-  // Usage: {{boxRating name=fieldName value=currentVal max=5 total=10 min=0}}
+  // `floor` leading boxes are locked-filled (see buildBoxRatingHtml).
+  // Usage: {{boxRating name=fieldName value=currentVal max=5 total=10 min=0 floor=0 floorTitle="…"}}
   Handlebars.registerHelper("boxRating", function(options) {
-    const { name, value, max = 5, total, min = 0 } = options.hash;
-    const display = total ?? max;
-    const safeVal = Math.max(min, Math.min(max, value ?? 0));
-    let html = `<div class="box-rating" data-name="${name}" data-max="${max}" data-min="${min}" data-current="${safeVal}">`;
-    for (let i = 1; i <= display; i++) {
-      if (i > max) {
-        html += `<span class="box disabled" title="—"></span>`;
-      } else {
-        const filled = i <= safeVal ? "filled" : "";
-        html += `<span class="box ${filled}" data-value="${i}" title="${i}"></span>`;
-      }
-    }
-    html += "</div>";
-    return new Handlebars.SafeString(html);
+    return new Handlebars.SafeString(buildBoxRatingHtml(options.hash));
   });
 
   // ── pipTrack ───────────────────────────────────────────────────────────
