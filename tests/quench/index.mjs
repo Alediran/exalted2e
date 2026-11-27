@@ -86,6 +86,15 @@ import { registerComputedStyles }   from "./styles/computed-styles.mjs";
 // and cannot be exercised via Quench. No batch registered for ex2e.anima-powers.
 
 Hooks.once("quenchReady", async quench => {
+  // Many tests (actor/item creation + sheet render + round-trip) sit near or
+  // above mocha's 2000ms default, and the world gets heavier as a run goes on.
+  // CI (tools/ci/run-quench.mjs) raises the timeout to 15000ms; do the same
+  // here so a manual run from the Quench window behaves like CI instead of
+  // reporting false "Timeout of 2000ms exceeded" failures.
+  try {
+    quench.mocha?.timeout?.(15000);
+  } catch { /* best effort */ }
+
   // ui.notifications.element is null in the test world — its #postNotification
   // private method crashes whenever ChatMessage.create triggers a notify call.
   // Suppress notify for the whole test session; individual tests that need to
