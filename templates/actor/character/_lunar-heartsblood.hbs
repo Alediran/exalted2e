@@ -10,44 +10,64 @@
 <div class="heartsblood-section">
 
   {{#if dbtActive}}
-  <div class="dbt-active-banner">
+  <div class="dbt-active-banner ex2e-row">
+    <i class="fa-solid fa-paw"></i>
     <span class="dbt-active-label">{{localize "EX2E.DBTActive"}}</span>
     {{#if isEditable}}
-    <button type="button" data-action="endDBT">{{localize "EX2E.EndDBT"}}</button>
+    <button type="button" class="btn-end-dbt" data-action="endDBT">{{localize "EX2E.EndDBT"}}</button>
     {{/if}}
   </div>
   {{/if}}
 
-  <div class="spirit-shape-row">
-    <label>{{localize "EX2E.SpiritShape"}}:</label>
-    <select name="system.splat.lunar.spiritShapeFormId" {{#unless isEditable}}disabled{{/unless}}>
-      <option value="" {{#unless spiritShapeFormId}}selected{{/unless}}>{{localize "EX2E.SpiritShapeNone"}}</option>
-      {{#each heartsBloodForms as |f|}}
-      <option value="{{f.id}}" {{#if (eq f.id ../spiritShapeFormId)}}selected{{/if}}>{{f.name}}</option>
-      {{/each}}
-    </select>
+  <div class="heartsblood-selectors">
+    <div class="field-group">
+      <label>{{localize "EX2E.SpiritShape"}}</label>
+      <select name="system.splat.lunar.spiritShapeFormId" {{#unless isEditable}}disabled{{/unless}}>
+        <option value="" {{#unless spiritShapeFormId}}selected{{/unless}}>{{localize "EX2E.SpiritShapeNone"}}</option>
+        {{#each heartsBloodForms as |f|}}
+        <option value="{{f.id}}" {{#if (eq f.id ../spiritShapeFormId)}}selected{{/if}}>{{f.name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="field-group">
+      <label>{{localize "EX2E.ActiveForm"}}</label>
+      <select name="system.splat.lunar.activeFormId" data-action="setActiveForm" {{#unless isEditable}}disabled{{/unless}}>
+        <option value="" {{#unless activeFormId}}selected{{/unless}}>{{localize "EX2E.HumanShape"}}</option>
+        {{#each heartsBloodForms as |f|}}
+        <option value="{{f.id}}" {{#if (eq f.id ../activeFormId)}}selected{{/if}}>{{f.name}}</option>
+        {{/each}}
+      </select>
+    </div>
   </div>
 
-  <div class="active-form-row">
-    <label>{{localize "EX2E.ActiveForm"}}:</label>
-    <select name="system.splat.lunar.activeFormId" data-action="setActiveForm" {{#unless isEditable}}disabled{{/unless}}>
-      <option value="" {{#unless activeFormId}}selected{{/unless}}>{{localize "EX2E.HumanShape"}}</option>
-      {{#each heartsBloodForms as |f|}}
-      <option value="{{f.id}}" {{#if (eq f.id ../activeFormId)}}selected{{/if}}>{{f.name}}</option>
-      {{/each}}
-    </select>
-  </div>
-
-  <ul class="heartsblood-list">
+  <div class="heartsblood-list">
     {{#each heartsBloodForms as |f|}}
-    <li class="heartsblood-row" data-form-id="{{f.id}}">
-      <span class="form-name">{{f.name}}</span>
-      <span class="form-type">{{f.formType}}</span>
-      <button type="button" data-action="editForm" data-form-id="{{f.id}}">{{localize "EX2E.Edit"}}</button>
-      {{#if @root.isEditable}}
-      <button type="button" data-action="deleteForm" data-form-id="{{f.id}}">{{localize "EX2E.Delete"}}</button>
-      {{/if}}
-    </li>
+    <div class="item-row heartsblood-row{{#if f.isActive}} is-active{{/if}}" data-form-id="{{f.id}}">
+      <img class="item-img" src="{{f.img}}" alt="{{f.name}}">
+      <span class="item-name">{{f.name}}</span>
+      <span class="keyword-tag">{{f.typeLabel}}</span>
+      {{#if f.isSpiritShape}}<span class="heartsblood-badge heartsblood-badge--spirit" title="{{localize 'EX2E.SpiritShape'}}"><i class="fa-solid fa-star"></i></span>{{/if}}
+      {{#if f.isActive}}<span class="heartsblood-badge heartsblood-badge--active">{{localize "EX2E.HeartsBloodActive"}}</span>{{/if}}
+      <span class="heartsblood-attrs" title="{{localizeAttribute 'strength'}} / {{localizeAttribute 'dexterity'}} / {{localizeAttribute 'stamina'}}">
+        {{localize "EX2E.AttrStrengthAbbr"}} {{f.attributes.strength}}
+        · {{localize "EX2E.AttrDexterityAbbr"}} {{f.attributes.dexterity}}
+        · {{localize "EX2E.AttrStaminaAbbr"}} {{f.attributes.stamina}}
+      </span>
+      <div class="item-controls">
+        {{#if @root.isEditable}}
+        <button type="button" data-action="setActiveForm" data-form-id="{{f.id}}"
+                title="{{#if f.isActive}}{{localize 'EX2E.HeartsBloodRevert'}}{{else}}{{localize 'EX2E.HeartsBloodAssume'}}{{/if}}">
+          <i class="fa-solid {{#if f.isActive}}fa-person{{else}}fa-paw{{/if}}"></i>
+        </button>
+        {{/if}}
+        <button type="button" data-action="editForm" data-form-id="{{f.id}}" title="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-edit"></i></button>
+        {{#if @root.isEditable}}
+        <button type="button" data-action="deleteForm" data-form-id="{{f.id}}" title="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
+        {{/if}}
+      </div>
+    </div>
+    {{else}}
+    <div class="heartsblood-empty">{{localize "EX2E.HeartsBloodEmpty"}}</div>
     {{/each}}
-  </ul>
+  </div>
 </div>
