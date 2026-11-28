@@ -4,6 +4,9 @@ import { getOutOfAspectSurcharge, getForeignCharmSurcharge, getCelestialMASurcha
 import { computeFoiSurcharge } from "../helpers/foi-helpers.mjs";
 import { SCOPE_TO_TYPE } from "../rolls/charm-event-math.mjs";
 import { initialRemainingActions } from "../helpers/charm-deactivation.mjs";
+import { EX2E } from "../config.mjs";
+import { itemCardFamily } from "../helpers/chat-card.mjs";
+import { itemDescription } from "../helpers/localize-description.mjs";
 
 /**
  * ExaltedItem – extends the base Foundry Item document.
@@ -1642,11 +1645,19 @@ ${capWarning}`;
    *       spawnedWeapon, rolledInstant }
    */
   async sendToChat({ activation = null } = {}) {
+    const sys = this.system ?? {};
+    const isCharm = this.type === "charm";
+    const typeLabel = game.i18n.localize(CONFIG.Item?.typeLabels?.[this.type] ?? this.type);
     const templateData = {
-      item:  this,
-      actor: this.actor,
+      item:         this,
+      actor:        this.actor,
       activation,
-      canReverse: !!activation && !!this.actor
+      canReverse:   !!activation && !!this.actor,
+      cardFamily:   itemCardFamily(this.type),
+      cardSubtitle: [this.actor?.name, typeLabel].filter(Boolean).join(" · "),
+      charmTypeLabel: isCharm && sys.charmType ? game.i18n.localize(EX2E.charmTypes[sys.charmType] ?? sys.charmType) : "",
+      durationLabel:  isCharm && sys.duration  ? game.i18n.localize(EX2E.durations[sys.duration] ?? sys.duration)   : "",
+      hasDescription: !!String(itemDescription(this) ?? "").trim(),
     };
     const content = await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/item-card.hbs",
@@ -1701,7 +1712,8 @@ export async function sendCombinedActivationCard(actor, entries, { title = "", i
 
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/charm-activation-combined.hbs",
-    { title, actorName: actor.name, entries: processedEntries, canReverse: processedEntries.length > 0, socialSubtle }
+    { title: title || game.i18n.localize("EX2E.CombinedActivationTitle"),
+      actorName: actor.name, entries: processedEntries, canReverse: processedEntries.length > 0, socialSubtle }
   );
   const speaker = ChatMessage.getSpeaker({ actor });
   const flags = {

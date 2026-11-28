@@ -1,53 +1,35 @@
-<div class="ex2e-roll-card ex2e-item-card">
-  <div class="card-header">
-    <img src="{{item.img}}" alt="{{item.name}}" class="item-card-img">
-    <div class="item-card-title">
-      <h3>{{item.name}}</h3>
-      {{#if actor}}<span class="item-card-actor">{{actor.name}}</span>{{/if}}
-      <span class="keyword-tag">{{item.type}}</span>
-    </div>
-  </div>
+{{!-- Item posted to chat / single charm activation (Reverse). --}}
+{{#ex2eCard family=cardFamily img=item.img title=item.name subtitle=cardSubtitle cardClass="ex2e-item-card"}}
   {{#if (eq item.type "charm")}}
-  <div class="item-card-stats">
-    <span><strong>Cost:</strong>
-      {{moteCostString item.system.cost}}
-    </span>
-    <span><strong>Type:</strong> {{item.system.charmType}}</span>
-    <span><strong>Duration:</strong> {{item.system.duration}}</span>
-  </div>
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Cost"}}</span><span>{{moteCostString item.system.cost}}</span></div>
+    {{#if charmTypeLabel}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Type"}}</span><span>{{charmTypeLabel}}</span></div>{{/if}}
+    {{#if durationLabel}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Duration"}}</span><span>{{durationLabel}}</span></div>{{/if}}
+  {{/ex2eCardSection}}
   {{/if}}
-  <div class="item-card-description">
-    {{{localizeDesc item}}}
-  </div>
+  {{#if hasDescription}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__description">{{{localizeDesc item}}}</div>
+  {{/ex2eCardSection}}
+  {{/if}}
   {{#if activation.cooperation}}
-  <div class="cooperation-summary">
-    <strong>{{localize "EX2E.Cooperation"}}</strong>
-    <ul>
-      {{#each activation.cooperation.supporters}}
-      <li>{{this.name}} — {{this.motesPaid}}m</li>
-      {{/each}}
-    </ul>
-    {{#if activation.cooperation.bonusDice}}
-    <div class="cooperation-bonus">+{{activation.cooperation.bonusDice}} {{localize "EX2E.CooperationBonusDice"}}</div>
-    {{else}}
-    <div class="cooperation-bonus">{{localize "EX2E.CooperationSeeDescription"}}</div>
-    {{/if}}
-  </div>
+  {{#ex2eCardSection label=(localize "EX2E.Cooperation")}}
+    {{#each activation.cooperation.supporters}}
+    <div class="ex2e-card__kv"><span>{{this.name}}</span><span>{{this.motesPaid}}m</span></div>
+    {{/each}}
+    <div class="ex2e-card__note">{{#if activation.cooperation.bonusDice}}+{{activation.cooperation.bonusDice}} {{localize "EX2E.CooperationBonusDice"}}{{else}}{{localize "EX2E.CooperationSeeDescription"}}{{/if}}</div>
+  {{/ex2eCardSection}}
   {{/if}}
   {{#if activation.tiersApplied.length}}
-  <div class="charm-tiers-applied">
-    <strong>{{localize "EX2E.UpgradesApplied"}}:</strong>
-    {{#each activation.tiersApplied}}
-    <span class="tier-applied-tag tier-type-{{this.type}}">{{this.label}}</span>
-    {{/each}}
-  </div>
+  {{#ex2eCardSection label=(localize "EX2E.UpgradesApplied")}}
+    <div>{{#each activation.tiersApplied}}<span class="tier-applied-tag tier-type-{{this.type}}">{{this.label}}</span>{{/each}}</div>
+  {{/ex2eCardSection}}
   {{/if}}
   {{#if canReverse}}
-  <div class="item-card-actions">
-    <button type="button" class="btn-roll btn-reverse-charm"
-            data-tooltip="{{localize 'EX2E.ReverseCharmTooltip'}}">
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn btn-reverse-charm" data-tooltip="{{localize 'EX2E.ReverseCharmTooltip'}}">
       <i class="fa-solid fa-rotate-left"></i> {{localize "EX2E.ReverseCharm"}}
     </button>
   </div>
   {{/if}}
-</div>
+{{/ex2eCard}}

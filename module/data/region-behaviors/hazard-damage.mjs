@@ -1,6 +1,6 @@
 import { evaluateCharmFormula } from "../../documents/item.mjs";
 import { checkHazardImmunity } from "../../helpers/hazard-immunity.mjs";
-import { hazardAction, hazardPoolSize } from "./hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardDamageMessage, hazardTraumaLabel } from "./hazard-math.mjs";
 
 export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
 
@@ -45,7 +45,7 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     if (action === "immune") {
       const hazardName = this.parent?.parent?.name ?? "Hazard";
       await ChatMessage.create({
-        content: `<em>${actor.name} ${game.i18n.localize("EX2E.HazardImmune")} ${hazardName}.</em>`,
+        content: `<em>${foundry.utils.escapeHTML(actor.name)} ${game.i18n.localize("EX2E.HazardImmune")} ${foundry.utils.escapeHTML(hazardName)}.</em>`,
         speaker: ChatMessage.getSpeaker({ actor }),
       });
       return;
@@ -64,23 +64,28 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     const rollData   = actor.getRollData?.() ?? {};
     const poolSize   = hazardPoolSize(this.system.damagePool, rollData, evaluateCharmFormula);
     const roll       = new ExaltedRoll({
-      pool:      poolSize,
-      flavor:    hazardName,
-      actorName: actor.name,
+      pool:       poolSize,
+      flavor:     hazardName,
+      actorName:  actor.name,
+      cardFamily: "combat",
     });
     const result = await roll.evaluate();
     await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
     if (result.successes > 0) {
       await actor.applyDamage(result.successes, this.system.traumaType);
     }
-    const msg = game.i18n.format("EX2E.HazardDamageMsg", {
-      hits: result.successes,
-      type: this.system.traumaType,
-    });
-    await ChatMessage.create({
-      content: `<em>${actor.name} ${msg} ${hazardName}.</em>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    const msg = hazardDamageMessage({
+      actorName:  foundry.utils.escapeHTML(actor.name),
+      hits:       result.successes,
+      traumaType: this.system.traumaType,
+      hazardName: foundry.utils.escapeHTML(hazardName),
+    }, game.i18n);
+    if (msg) {
+      await ChatMessage.create({
+        content: `<em>${msg}</em>`,
+        speaker: ChatMessage.getSpeaker({ actor }),
+      });
+    }
   }
 
   static async #postResistanceCard(actor) {
@@ -96,6 +101,9 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
         behaviorId,
         damagePool:  this.system.damagePool,
         traumaType:  this.system.traumaType,
+        traumaLine:  game.i18n.format("EX2E.HazardTraumaLine", {
+          type: hazardTraumaLabel(this.system.traumaType, game.i18n),
+        }),
         difficulty:  this.system.resistDifficulty,
       }
     );

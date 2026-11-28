@@ -8,7 +8,9 @@ import { itemDescription }  from "../helpers/localize-description.mjs";
 import { evaluateCharmFormula } from "../documents/item.mjs";
 import { ex2eCan }          from "../helpers/permissions.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
+import { isOathBotchEligible } from "../helpers/oath-botch.mjs";
 import { computeAttackOutcome } from "../rolls/attack-math.mjs";
+import { hazardDamageMessage } from "../data/region-behaviors/hazard-math.mjs";
 import { planLedgerRefund } from "../rolls/activation-ledger.mjs";
 import { countSuccesses }   from "../rolls/dice-math.mjs";
 import { isCharmPassivelyActive, aggregatePostSoakDamageReductionFromCharms, aggregateMinimumDamageReductionFromCharms, aggregateCoDRawDamageReductionFromCharms, getPostSoakDamageReductionPerMoteFromCharms, hasShapingImmunityFromCharms, hasLimitBreakInfluenceImmunityFromCharms, getIntimacyProtectionFromCharms } from "../rolls/charm-passive-math.mjs";
@@ -1608,9 +1610,9 @@ export function registerChatCardHooks() {
 
       const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
       const roll = new ExaltedRoll({ pool, flavor: `${status} ${game.i18n.localize("EX2E.ResistRoll")}` });
-      await roll.evaluate();
-      await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: target }) });
-      if ((roll.successes ?? 0) === 0 && !negatesCrippling) {
+      const result = await roll.evaluate();
+      await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor: target }) });
+      if ((result.successes ?? 0) === 0 && !negatesCrippling) {
         await _applyStatusEffect(target, onFail, status);
       }
     });
@@ -2176,7 +2178,7 @@ export function registerChatCardHooks() {
     // Injects an "Oath Botch (N)" button into any roll card whose speaker
     // is an actor carrying at least one oathBotch AE. N = highest
     // bindingEssence across all oathBotch AEs on that actor.
-    if (game.user.isGM) {
+    if (game.user.isGM && isOathBotchEligible(message)) {
       const speakerActor = game.actors.get(message.speaker?.actor);
       if (speakerActor) {
         const oathAEs = speakerActor.effects.filter(
@@ -2189,15 +2191,16 @@ export function registerChatCardHooks() {
             .join("; ");
 
           const btn = document.createElement("button");
-          btn.className = "btn-roll btn-oath-botch";
+          btn.className = "ex2e-btn ex2e-btn--danger btn-oath-botch";
           btn.textContent = game.i18n.format("EX2E.OathBotchButton", { n });
-          el.appendChild(btn);
+          (el.querySelector(".message-content") ?? el).appendChild(btn);
 
           btn.addEventListener("click", async () => {
             const title = `${game.i18n.localize("EX2E.OathBotchCardTitle")} — ${speakerActor.name}`;
             const body  = game.i18n.format("EX2E.OathBotchCardBody", { n });
             await ChatMessage.create({
               content: `<div class="ex2e-oath-botch-card"><h3>${title}</h3><p><em>${descriptions}</em></p><p>${body}</p></div>`,
+              speaker: ChatMessage.getSpeaker({ actor: speakerActor }),
               flags: {
                 exalted2e: {
                   oathBotchApplied: { actorId: speakerActor.id, bindingEssence: n, description: descriptions }
@@ -2340,26 +2343,30 @@ export function registerChatCardHooks() {
 
         if (result.successes >= difficulty) {
           await ChatMessage.create({
-            content: `<em>${actor.name} ${game.i18n.localize("EX2E.HazardResisted")} (${regionName}).</em>`,
+            content: `<em>${foundry.utils.escapeHTML(actor.name)} ${game.i18n.localize("EX2E.HazardResisted")} (${foundry.utils.escapeHTML(regionName)}).</em>`,
             speaker: ChatMessage.getSpeaker({ actor }),
           });
         } else {
           const rollData  = actor.getRollData?.() ?? {};
           const poolSize  = Math.max(1, evaluateCharmFormula(damagePool, rollData, 5));
-          const dmgRoll   = new ExaltedRoll({ pool: poolSize, flavor: regionName, actorName: actor.name });
+          const dmgRoll   = new ExaltedRoll({ pool: poolSize, flavor: regionName, actorName: actor.name, cardFamily: "combat" });
           const dmgResult = await dmgRoll.evaluate();
           await dmgResult.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
           if (dmgResult.successes > 0) {
             await actor.applyDamage(dmgResult.successes, traumaType);
           }
-          const msg = game.i18n.format("EX2E.HazardDamageMsg", {
-            hits: dmgResult.successes,
-            type: traumaType,
-          });
-          await ChatMessage.create({
-            content: `<em>${actor.name} ${msg} ${regionName}.</em>`,
-            speaker: ChatMessage.getSpeaker({ actor }),
-          });
+          const msg = hazardDamageMessage({
+            actorName:  foundry.utils.escapeHTML(actor.name),
+            hits:       dmgResult.successes,
+            traumaType,
+            hazardName: foundry.utils.escapeHTML(regionName),
+          }, game.i18n);
+          if (msg) {
+            await ChatMessage.create({
+              content: `<em>${msg}</em>`,
+              speaker: ChatMessage.getSpeaker({ actor }),
+            });
+          }
         }
 
         b.outerHTML = `<span class="ex2e-rolled">${game.i18n.localize("EX2E.Rolled")}</span>`;

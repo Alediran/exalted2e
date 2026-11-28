@@ -58,7 +58,6 @@ const TEMPLATES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 const ORPHAN_ALLOWLIST = [];   // intentionally-reserved tokens (none after cleanup)
 const CSS_DUP_MAX = 79;        // baseline; lower as structural merges land, never raise
 const MIGRATED_ROW_SELECTORS = [   // leaf classes migrated to .ex2e-row (populated in Phase B)
-  "charm-activation-row",
   "charm-group-header",
   "hearthstone-slot-row",
   "resplendent-endurance-row",

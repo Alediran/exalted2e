@@ -916,3 +916,16 @@ EX2E.npcTypes = {
   mortal:   "EX2E.NpcTypeMortal",
   beast:    "EX2E.NpcTypeBeast",
 };
+
+// Chat card families (spec: docs/superpowers/specs/2026-11-27-chat-card-design-system-design.md §3.6).
+// The key picks the card's accent colour (CSS modifier) and its default icon.
+EX2E.chatCardFamilies = {
+  combat:  { cssClass: "ex2e-card--combat",  defaultIcon: "fa-solid fa-khanda" },
+  charm:   { cssClass: "ex2e-card--charm",   defaultIcon: "fa-solid fa-sun" },
+  sorcery: { cssClass: "ex2e-card--sorcery", defaultIcon: "fa-solid fa-hat-wizard" },
+  social:  { cssClass: "ex2e-card--social",  defaultIcon: "fa-solid fa-masks-theater" },
+  anima:   { cssClass: "ex2e-card--anima",   defaultIcon: "fa-solid fa-fire" },
+  roll:    { cssClass: "ex2e-card--roll",    defaultIcon: "fa-solid fa-dice-d20" },
+  gm:      { cssClass: "ex2e-card--gm",      defaultIcon: "fa-solid fa-eye" },
+  notice:  { cssClass: "ex2e-card--notice",  defaultIcon: "fa-solid fa-circle-info" },
+};

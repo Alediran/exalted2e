@@ -201,9 +201,10 @@ async function main() {
           // and the cross-test races are already handled by the error suppression
           // below, so retries aren't needed.
           // NOTE: runBatches() replaces mocha.suite with a fresh root Suite
-          // (timeout 2000), so these two lines don't reach the tests. The
-          // effective 15000ms timeout is set per batch by withSuiteTimeout()
-          // in tests/quench/index.mjs. Kept as harmless belt-and-braces.
+          // (timeout 2000), so these two lines alone don't reach the tests —
+          // the suite-tree walk after runBatches() below does that in CI, and
+          // withSuiteTimeout() in tests/quench/index.mjs does it for every
+          // run (including manual runs from the Quench window).
           try {
             if (q.mocha?.options) q.mocha.options.timeout = 15000;
             q.mocha?.timeout?.(15000);

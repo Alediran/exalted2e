@@ -181,9 +181,11 @@ async function _postDBFluxCard(actor, tier) {
       actorId:    actor.id,
       tier,
       tierLabel:  game.i18n.localize(name),
-      interval:   flux.interval,
-      soakExempt: flux.soakExempt,
-      range,
+      intervalText: tier === "totemic"
+        ? game.i18n.localize("EX2E.DBFluxIntervalTotemic")
+        : game.i18n.format("EX2E.DBFluxInterval", { interval: flux.interval }),
+      soakText:   game.i18n.localize(flux.soakExempt ? "EX2E.DBFluxSoakNote" : "EX2E.DBFluxNoSoakNote"),
+      rangeText:  game.i18n.format("EX2E.DBFluxRangeNote", { range }),
     }
   );
   await ChatMessage.create({

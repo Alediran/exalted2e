@@ -1,32 +1,12 @@
-<div class="ex2e-roll-card ex2e-db-flux-card">
-  <div class="card-header">
-    <h3 class="ex2e-db-flux-header">{{tierLabel}} — {{actorName}}</h3>
-  </div>
-
-  <div class="ex2e-db-flux-interval">
-    {{#if (eq tier "totemic")}}
-      {{localize "EX2E.DBFluxIntervalTotemic"}}
-    {{else}}
-      {{localize "EX2E.DBFluxInterval" interval=interval}}
-    {{/if}}
-  </div>
-
-  <div class="ex2e-db-flux-soak-note">
-    {{#if soakExempt}}
-      {{localize "EX2E.DBFluxSoakNote"}}
-    {{else}}
-      {{localize "EX2E.DBFluxNoSoakNote"}}
-    {{/if}}
-  </div>
-
-  <div class="ex2e-db-flux-range-note">
-    {{localize "EX2E.DBFluxRangeNote" range=range}}
-  </div>
-
-  <div class="ex2e-db-flux-buttons">
-    <button type="button" class="btn-roll btn-apply-flux"
-            data-actor-id="{{actorId}}" data-tier="{{tier}}">
+{{!-- Dragon-Blooded anima flux (Apply Flux). Data: hooks/actor-lifecycle.mjs _postDBFluxCard. --}}
+{{#ex2eCard family="anima" icon="fa-solid fa-fire" title=tierLabel subtitle=actorName cardClass="ex2e-db-flux-card"}}
+  {{ex2eCardBanner state="warning" text=intervalText detail=soakText}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__note">{{rangeText}}</div>
+  {{/ex2eCardSection}}
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn ex2e-btn--primary btn-apply-flux" data-actor-id="{{actorId}}" data-tier="{{tier}}">
       {{localize "EX2E.DBFluxApply"}}
     </button>
   </div>
-</div>
+{{/ex2eCard}}
