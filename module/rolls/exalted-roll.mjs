@@ -53,6 +53,7 @@ export class ExaltedRoll {
    * @param {number}   [options.secondExcSuccesses] Successes added by Second Excellency
    * @param {boolean}  [options.useThirdExcellency] Whether Third Excellency reroll is active
    * @param {object}   [options.specialty]          Specialty used ({name,value}, already in pool)
+   * @param {string}   [options.cardFamily]         Chat card family key (EX2E.chatCardFamilies), default "roll"
    */
   constructor(options = {}) {
     this.pool               = Math.max(1, options.pool ?? 1);
@@ -71,6 +72,7 @@ export class ExaltedRoll {
     // Target number: minimum die face that counts as 1 success (default 7).
     // Reduced below 7 by targetNumberReduction supplemental charms.
     this.targetNumber       = Math.max(5, options.targetNumber ?? 7);
+    this.cardFamily         = options.cardFamily         ?? "roll";
 
     // Stunt adds extra dice (pool already includes 1st Excellency dice)
     this.totalPool = this.pool + this.stunt;
@@ -114,6 +116,7 @@ export class ExaltedRoll {
       specialty:           this.specialty,
       externalPenalty:     this.externalPenalty,
       targetNumber:        this.targetNumber,
+      cardFamily:          this.cardFamily,
     });
   }
 
@@ -1427,9 +1430,9 @@ export class ExaltedRoll {
     // ── Roll pool (minus wound penalty) ───────────────────────────────────
     const woundPenalty = actor.system.health?.woundPenalty ?? 0;
     const pool         = Math.max(1, attack.pool - woundPenalty);
-    const roll         = new ExaltedRoll(`${pool}d10`, actor.getRollData());
-    await roll.evaluate();
-    const successes = roll.total;
+    const roll      = new ExaltedRoll({ pool, flavor: attack.name, actorName: actor.name });
+    const result    = await roll.evaluate();
+    const successes = result.successes ?? 0;
 
     // ── Onslaught: snapshot DVs BEFORE incrementing so this attack sees
     //    pre-bump values, then apply onslaught to target. ─────────────────
@@ -1489,9 +1492,9 @@ export class ExaltedRoll {
 
     const message = await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
-      rolls:   [roll],
+      rolls:   [result.foundryRoll],
+      sound:   CONFIG.sounds.dice,
       content,
-      type:    CONST.CHAT_MESSAGE_STYLES?.ROLL ?? 5,
       flags:   { exalted2e: { npcAttack: { actorId: actor.id, attackIndex, hit, targetId: target.id } } }
     });
 
@@ -1904,6 +1907,7 @@ export class ExaltedRollResult {
     // post-roll. Botch detection is unaffected (reads rawSuccesses).
     this.externalPenalty     = options.externalPenalty      ?? 0;
     this.targetNumber        = options.targetNumber         ?? 7;
+    this.cardFamily          = options.cardFamily           ?? "roll";
 
     // ── Count successes from dice ────────────────────────────────────────
     const _tally = countSuccesses(this.dice, this.targetNumber);
@@ -1948,7 +1952,11 @@ export class ExaltedRollResult {
       firstExcDice:        this.firstExcDice,
       secondExcSuccesses:  this.secondExcSuccesses,
       usedThirdExcellency: this.usedThirdExcellency,
-      specialty:           this.specialty
+      specialty:           this.specialty,
+      cardFamily:          this.cardFamily,
+      cardTitle:           this.flavor || game.i18n.localize("EX2E.RollResultTitle"),
+      hasNotes:            !!(this.ones || this.specialty || this.firstExcDice
+                              || this.usedThirdExcellency || this.secondExcSuccesses)
     };
 
     const content = await foundry.applications.handlebars.renderTemplate(

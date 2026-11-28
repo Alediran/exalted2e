@@ -76,10 +76,9 @@ export function registerEclipseOath(context) {
       register(ae);
 
       const before = game.messages.size;
-      await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor }),
-        content: "<div>Roll result</div>",
-      });
+      const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
+      await new ExaltedRoll({ pool: 3, flavor: "Oath test", actorName: actor.name })
+        .toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
 
       await waitFor(() => game.messages.size > before);
       const msg = Array.from(game.messages.values()).at(-1);
@@ -89,6 +88,7 @@ export function registerEclipseOath(context) {
         { timeoutMs: 2000 }
       );
       assert.ok(btn, ".btn-oath-botch button injected into rendered card");
+      assert.ok(btn.closest(".message-content"), "button sits inside the message content, not after it");
     });
 
   });

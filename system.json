@@ -27,6 +27,7 @@
     "styles/_actor-npc.css",
     "styles/_items.css",
     "styles/_chat.css",
+    "styles/_chat-cards.css",
     "styles/_dialog.css",
     "styles/_hud.css",
     "styles/_actor.css",

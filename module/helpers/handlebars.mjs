@@ -2,6 +2,7 @@ import { EX2E } from "../config.mjs";
 import { moteCostString } from "../rolls/activation-ledger.mjs";
 import { itemDescription } from "./localize-description.mjs";
 import { buildBoxRatingHtml } from "./dot-rating.mjs";
+import { buildCardHtml, buildSectionHtml, buildBannerHtml } from "./chat-card.mjs";
 
 /**
  * Register all Handlebars helpers used by the Exalted 2e system.
@@ -38,6 +39,29 @@ export function registerHandlebarsHelpers() {
   // Usage: {{boxRating name=fieldName value=currentVal max=5 total=10 min=0 floor=0 floorTitle="…"}}
   Handlebars.registerHelper("boxRating", function(options) {
     return new Handlebars.SafeString(buildBoxRatingHtml(options.hash));
+  });
+
+  // ── Chat card shell (spec 2026-11-27 chat-card design system) ─────────
+  // SECURITY: trusted HTML comes ONLY from the block (options.fn), never from hash values.
+  // {{#ex2eCard family= icon= img= title= subtitle= gm= cardClass=}}…{{/ex2eCard}}
+  Handlebars.registerHelper("ex2eCard", function(options) {
+    const h = options.hash ?? {};
+    return new Handlebars.SafeString(buildCardHtml({
+      family: h.family, icon: h.icon, img: h.img, title: h.title, subtitle: h.subtitle,
+      gm: !!h.gm, gmLabel: game.i18n.localize("EX2E.CardGMBadge"), cardClass: h.cardClass,
+      body: options.fn ? options.fn(this) : "",
+    }));
+  });
+  // {{#ex2eCardSection label=}}…{{/ex2eCardSection}}
+  Handlebars.registerHelper("ex2eCardSection", function(options) {
+    return new Handlebars.SafeString(buildSectionHtml({
+      label: options.hash?.label, html: options.fn ? options.fn(this) : "",
+    }));
+  });
+  // {{ex2eCardBanner state= text= detail=}}
+  Handlebars.registerHelper("ex2eCardBanner", function(options) {
+    const h = options.hash ?? {};
+    return new Handlebars.SafeString(buildBannerHtml({ state: h.state, text: h.text, detail: h.detail }));
   });
 
   // ── pipTrack ───────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hazardAction, hazardPoolSize } from "../../../module/data/region-behaviors/hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardTraumaLabelKey, hazardTraumaLabel, hazardDamageMessage } from "../../../module/data/region-behaviors/hazard-math.mjs";
 
 describe("hazardAction", () => {
   it("immune wins even for a player-owned actor with difficulty", () => {
@@ -28,5 +28,57 @@ describe("hazardPoolSize", () => {
     const seen = [];
     hazardPoolSize("@str", { str: 4 }, (f, rd, fb) => { seen.push([f, rd, fb]); return 4; });
     expect(seen[0]).toEqual(["@str", { str: 4 }, 5]);
+  });
+});
+
+/** Minimal i18n stand-in: localize returns "L(key)", format fills {x} like Foundry. */
+const i18n = {
+  localize: k => `L(${k})`,
+  format:   (k, data) => `F(${k}):` + Object.entries(data).map(([a, b]) => `${a}=${b}`).join(","),
+};
+
+describe("hazardTraumaLabelKey", () => {
+  it("maps each trauma type to its damage label key", () => {
+    expect(hazardTraumaLabelKey("bashing")).toBe("EX2E.DamageBashing");
+    expect(hazardTraumaLabelKey("lethal")).toBe("EX2E.DamageLethal");
+    expect(hazardTraumaLabelKey("aggravated")).toBe("EX2E.DamageAggravated");
+  });
+  it("returns null for an unknown type", () => {
+    expect(hazardTraumaLabelKey("fire")).toBeNull();
+    expect(hazardTraumaLabelKey(undefined)).toBeNull();
+  });
+});
+
+describe("hazardDamageMessage", () => {
+  const base = { actorName: "Sole", traumaType: "lethal", hazardName: "Lava Field" };
+
+  it("formats actor, hits, localized type and hazard", () => {
+    expect(hazardDamageMessage({ ...base, hits: 3 }, i18n))
+      .toBe("F(EX2E.HazardDamageMsg):actor=Sole,hits=3,type=L(EX2E.DamageLethal),hazard=Lava Field");
+  });
+
+  it("returns null when there are no hits (no damage message on 0 successes)", () => {
+    expect(hazardDamageMessage({ ...base, hits: 0 }, i18n)).toBeNull();
+    expect(hazardDamageMessage({ ...base, hits: undefined }, i18n)).toBeNull();
+  });
+
+  it("falls back to the raw type string for an unknown trauma type", () => {
+    expect(hazardDamageMessage({ ...base, traumaType: "fire", hits: 1 }, i18n)).toContain("type=fire");
+  });
+});
+
+describe("hazardTraumaLabel", () => {
+  it("localizes a known type", () => {
+    expect(hazardTraumaLabel("lethal", i18n)).toBe("L(EX2E.DamageLethal)");
+  });
+  it("returns the raw string for an unknown type", () => {
+    expect(hazardTraumaLabel("fire", i18n)).toBe("fire");
+  });
+  it("returns an empty string for undefined", () => {
+    expect(hazardTraumaLabel(undefined, i18n)).toBe("");
+  });
+  it("hazardDamageMessage with undefined type gives an empty type", () => {
+    expect(hazardDamageMessage({ actorName: "Sole", hits: 2, traumaType: undefined, hazardName: "X" }, i18n))
+      .toContain("type=,");
   });
 });

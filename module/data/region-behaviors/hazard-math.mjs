@@ -18,3 +18,30 @@ export function hazardAction({ immune, hasPlayerOwner, resistDifficulty }) {
 export function hazardPoolSize(damagePool, rollData, evaluate) {
   return Math.max(1, evaluate(damagePool, rollData, 5));
 }
+
+const TRAUMA_LABEL_KEYS = {
+  bashing:    "EX2E.DamageBashing",
+  lethal:     "EX2E.DamageLethal",
+  aggravated: "EX2E.DamageAggravated",
+};
+
+/** Lang key for a hazard trauma type, or null when the type is unknown. */
+export function hazardTraumaLabelKey(traumaType) {
+  return TRAUMA_LABEL_KEYS[traumaType] ?? null;
+}
+
+/**
+ * Chat text for hazard damage, or null when nothing was dealt (0 hits).
+ * `i18n` is game.i18n (injected so this module stays Foundry-free).
+ */
+export function hazardDamageMessage({ actorName, hits, traumaType, hazardName }, i18n) {
+  if (!(hits > 0)) return null;
+  const type = hazardTraumaLabel(traumaType, i18n);
+  return i18n.format("EX2E.HazardDamageMsg", { actor: actorName, hits, type, hazard: hazardName });
+}
+
+/** Localized trauma label; raw string for unknown types, "" for undefined. */
+export function hazardTraumaLabel(traumaType, i18n) {
+  const key = hazardTraumaLabelKey(traumaType);
+  return key ? i18n.localize(key) : String(traumaType ?? "");
+}

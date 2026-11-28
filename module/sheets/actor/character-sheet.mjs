@@ -1498,10 +1498,10 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pool     = evaluateCharmFormula(hr.pool, rollData, 0)
                    + evaluateCharmFormula(hr.bonus, rollData, 0);
     if (pool <= 0) return;
-    const roll = new ExaltedRoll({ pool, flavor: `${item.name} — ${game.i18n.localize("EX2E.RollHeal")}` });
-    await roll.evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }) });
-    const healAmount = roll.successes;
+    const roll   = new ExaltedRoll({ pool, flavor: `${item.name} — ${game.i18n.localize("EX2E.RollHeal")}` });
+    const result = await roll.evaluate();
+    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }) });
+    const healAmount = result.successes;
     if (healAmount > 0) {
       await this.document.healDamage(healAmount);
     }
