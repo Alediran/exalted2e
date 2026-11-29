@@ -1282,10 +1282,13 @@ export function registerChatCardHooks() {
     });
 
     // ── Area resist roll ─────────────────────────────────────────────────
-    el.querySelector?.(".btn-roll-area-resist")?.addEventListener("click", async (ev) => {
+    // One button per area target. The first render happens before the message
+    // exists, so data-message-id is empty until the first resist re-render;
+    // fall back to the message this card belongs to.
+    el.querySelectorAll?.(".btn-roll-area-resist").forEach(resistBtn => resistBtn.addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       const targetId  = btn.dataset.targetId;
-      const messageId = btn.dataset.messageId;
+      const messageId = btn.dataset.messageId || message.id;
       if (!targetId || !messageId) return;
 
       const msg = game.messages.get(messageId);
@@ -1336,7 +1339,7 @@ export function registerChatCardHooks() {
         sound: CONFIG.sounds.dice,
         speaker: ChatMessage.getSpeaker({ actor: target }),
       });
-    });
+    }));
 
     // ── Remove area template ─────────────────────────────────────────────
     el.querySelector?.(".btn-remove-area-template")?.addEventListener("click", async (ev) => {

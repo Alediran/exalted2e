@@ -200,7 +200,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.actor-sheets",     registerActorSheets,     { displayName: "Actor sheets (render + round-trip)" });
   registerBatch("exalted2e.fairfolk.sheet",   registerFairfolkSheet,   { displayName: "Fair Folk sheet — caste assignment + render" });
   registerBatch("exalted2e.splat-relocation", registerSplatRelocation, { displayName: "Splat fields relocated (no Splat tab)" });
-  registerBatch("exalted2e.chat-card-shell", registerChatCardShell, { displayName: "Chat card shell (Phase 1a)" });
+  registerBatch("exalted2e.chat-card-shell", registerChatCardShell, { displayName: "Chat card shell (Phase 1)" });
   registerBatch("exalted2e.dialog-shells",    registerDialogShells,    { displayName: "Dialog shells (render)" });
   registerBatch("exalted2e.app-shells",       registerAppShells,       { displayName: "App shells (render)" });
   registerBatch("exalted2e.migration.runner", registerMigrationRunner, { displayName: "Migration runner (smoke)" });

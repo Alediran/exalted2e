@@ -134,6 +134,41 @@
   font-size:  var(--ex2e-font-size-sm);
 }
 
+/* ── Chips (charm names, attack tags) ───────────────────────────────────── */
+/* A row of chips may start with a .ex2e-card__label span as its caption. */
+.ex2e-card__chips {
+  display:     flex;
+  flex-wrap:   wrap;
+  align-items: center;
+  gap:         4px;
+  font-size:   var(--ex2e-font-size-xs);
+}
+.ex2e-card__chip {
+  padding:       1px 7px;
+  border:        1px solid var(--ex2e-gold-dark);
+  border-radius: 10px;
+  background:    var(--ex2e-bg-medium);
+  color:         var(--ex2e-text-secondary);
+  font-family:   var(--ex2e-font-ui);
+}
+/* Highlighted note (Holy / Axiomatic upgrade, campaign progress). */
+.ex2e-card__note--accent   { color: var(--ex2e-gold-bright); }
+.ex2e-card__note--accent i { margin-right: 4px; }
+
+/* An action row inside a section sits on the section padding. */
+.ex2e-card__section > .ex2e-card__actions { padding: 0; }
+.ex2e-card__actions > label {
+  align-self: center;
+  font-size:  var(--ex2e-font-size-sm);
+  color:      var(--ex2e-text-label);
+}
+.ex2e-card__actions > input[type="number"] {
+  flex:       0 0 60px;
+  width:      60px;
+  text-align: center;
+}
+.ex2e-card__kv .ex2e-btn { flex: 0 0 auto; }
+
 /* ── Result banner ──────────────────────────────────────────────────────── */
 .ex2e-card__banner {
   display:         flex;
@@ -157,13 +192,13 @@
   opacity:        0.85;
 }
 .ex2e-card__banner--success { background: rgba(39, 174, 96, 0.14);   color: #5fd38d; }
-.ex2e-card__banner--failure { background: rgba(127, 140, 141, 0.14); color: #aab4b5; }
+.ex2e-card__banner--failure { background: color-mix(in srgb, var(--ex2e-failure) 14%, transparent); color: #aab4b5; }
 .ex2e-card__banner--botch   { background: rgba(142, 68, 173, 0.18);  color: #c39bd3; }
 .ex2e-card__banner--warning { background: rgba(240, 165, 0, 0.14);   color: #f5c04a; }
 .ex2e-card__banner--info    { background: rgba(201, 162, 39, 0.08);  color: #d9c27a; }
 
 body.ex2e-light-mode .ex2e-card__banner--success { background: rgba(39, 174, 96, 0.22);   color: #1e6b3d; }
-body.ex2e-light-mode .ex2e-card__banner--failure { background: rgba(127, 140, 141, 0.22); color: #4f5a5b; }
+body.ex2e-light-mode .ex2e-card__banner--failure { background: color-mix(in srgb, var(--ex2e-failure) 22%, transparent); color: #4f5a5b; }
 body.ex2e-light-mode .ex2e-card__banner--botch   { background: rgba(142, 68, 173, 0.22);  color: #5e2a75; }
 body.ex2e-light-mode .ex2e-card__banner--warning { background: rgba(240, 165, 0, 0.22);   color: #8a5a00; }
 body.ex2e-light-mode .ex2e-card__banner--info    { background: rgba(201, 162, 39, 0.22);  color: #6b5414; }
@@ -236,3 +271,12 @@ body.ex2e-light-mode .ex2e-card__banner--info    { background: rgba(201, 162, 39
   cursor:  default;
 }
 .ex2e-btn--done:disabled, .ex2e-btn.is-reversed:disabled { opacity: 0.8; }
+
+/* Icon-only button (Skip step). */
+.ex2e-btn--icon {
+  flex:      0 0 auto;
+  min-width: 0;
+  padding:   5px 9px;
+}
+/* Unblockable / Undodgeable: the base DV shows struck through before the 0. */
+.ex2e-btn s { opacity: 0.55; }
