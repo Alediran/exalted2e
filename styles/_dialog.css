@@ -708,17 +708,6 @@
   color:       var(--ex2e-gold-bright);
 }
 
-/* ── Roll result card – Excellency extras ─────────────────────────────────── */
-
-.ex2e-roll-card .exc-bonus-row {
-  text-align:  center;
-  font-size:   0.8em;
-  color:       var(--ex2e-gold-bright);
-  margin-top:  -4px;
-  margin-bottom: 2px;
-  opacity:     0.85;
-}
-
 /* ── Virtue Flaw picker ──────────────────────────────────────────────────── */
 
 .ex2e-virtueflaw-picker {

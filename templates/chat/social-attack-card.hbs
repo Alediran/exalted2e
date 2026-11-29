@@ -1,166 +1,122 @@
-<div class="ex2e-roll-card social-attack-card">
-  <div class="card-header">
-    <img class="actor-portrait" src="{{attackerImg}}" alt="{{attackerName}}"/>
-    <span class="attacker-name">{{attackerName}}</span>
-    <span class="arrow">→</span>
-    <img class="actor-portrait" src="{{defenderImg}}" alt="{{defenderName}}"/>
-    <span class="defender-name">{{defenderName}}</span>
-  </div>
+{{!-- Social attack card. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by rollSocialAttack (rolls/exalted-roll.mjs) and re-rendered by
+      hooks/chat-cards.mjs after each step; both pass the same context. --}}
+{{#ex2eCard family="social" img=attackerImg title=(localize "EX2E.SocialAttack") subtitle=(concat attackerName " → " defenderName) cardClass="social-attack-card"}}
 
-  <div class="card-body">
-    {{#if isMotivationBreak}}
-    <div class="motivation-break-banner">
-      {{motivationBreakProgressLabel}}
-    </div>
-    {{/if}}
-
+  {{!-- ── Attack ── --}}
+  {{#ex2eCardSection label=(localize "EX2E.SocialPool")}}
+    {{#if isMotivationBreak}}<div class="ex2e-card__note ex2e-card__note--accent">{{motivationBreakProgressLabel}}</div>{{/if}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Intent"}}</span><span>{{intentLabel}}</span></div>
+    {{#if subject}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Subject"}}</span><span>{{subject}}</span></div>{{/if}}
+    <div class="ex2e-card__note">{{attributeLabel}} {{attributeValue}} + {{abilityLabel}} {{abilityValue}}{{#if stuntDice}} + {{stuntDice}} stunt{{/if}}{{#if charmPoolDice}} + {{charmPoolDice}} {{localize "EX2E.SocialCharmDice"}}{{/if}} = {{pool}} dice → <strong>{{rollSuccesses}} successes</strong>{{#if charmPoolSuccesses}} ({{charmPoolSuccesses}} {{localize "EX2E.SocialCharmSuccesses"}}){{/if}}</div>
     {{#if hasAttackerCharms}}
-    <div class="attacker-charms-row">
-      <strong>{{localize "EX2E.AttackerCharmsActivated"}}:</strong>
-      {{#each attackerCharmNames}}<span class="charm-pill">{{this}}</span>{{/each}}
+    <div class="ex2e-card__chips">
+      <span class="ex2e-card__label">{{localize "EX2E.AttackerCharmsActivated"}}</span>
+      {{#each attackerCharmNames}}<span class="ex2e-card__chip">{{this}}</span>{{/each}}
     </div>
     {{/if}}
+    {{#if hasAttackerExcellency}}<div class="ex2e-card__note">{{attackerExcellencyLabel}}</div>{{/if}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.ModifierClaims"}}</span><span>{{localize "EX2E.ClaimSupporting"}} {{bestSupporting}} · {{localize "EX2E.ClaimOpposing"}} {{bestOpposing}} · {{localize "EX2E.AppearanceDelta"}} {{mdvShiftFromApp}}</span></div>
+  {{/ex2eCardSection}}
 
-    {{#if hasAttackerExcellency}}
-    <div class="attacker-excellency-row">{{attackerExcellencyLabel}}</div>
-    {{/if}}
+  {{!-- Reverse (hooks/chat-cards.mjs) clears resolution and step2Resolved but keeps
+        reversed: true until the next Step 2 resolve, so the banner sits outside both. --}}
+  {{#if reversed}}{{ex2eCardBanner state="failure" text=(localize "EX2E.SocialAttackReversed")}}{{/if}}
 
-    <div class="line"><strong>{{localize "EX2E.Intent"}}:</strong> {{intentLabel}}</div>
-    {{#if subject}}
-    <div class="line"><strong>{{localize "EX2E.Subject"}}:</strong> {{subject}}</div>
-    {{/if}}
-
-    <div class="line"><strong>{{localize "EX2E.SocialPool"}}:</strong> {{attributeLabel}} {{attributeValue}} + {{abilityLabel}} {{abilityValue}}{{#if stuntDice}} + {{stuntDice}} stunt{{/if}}{{#if charmPoolDice}} + {{charmPoolDice}} {{localize "EX2E.SocialCharmDice"}}{{/if}} = {{pool}} dice → {{rollSuccesses}} successes{{#if charmPoolSuccesses}} ({{charmPoolSuccesses}} {{localize "EX2E.SocialCharmSuccesses"}}){{/if}}</div>
-
-    <div class="line"><strong>{{localize "EX2E.ModifierClaims"}}:</strong>
-      {{localize "EX2E.ClaimSupporting"}} {{bestSupporting}}, {{localize "EX2E.ClaimOpposing"}} {{bestOpposing}}, {{localize "EX2E.AppearanceDelta"}} {{mdvShiftFromApp}}
-    </div>
-
+  {{!-- ── Defense (Step 2) ── --}}
+  {{#ex2eCardSection label=(localize "EX2E.Defense")}}
     {{#if step2Resolved}}
-    <div class="line"><strong>{{localize "EX2E.EffectiveMDV"}}:</strong> {{baseMDV}} → {{effectiveMDV}}{{#if step2Result.firstExcDice}} (+{{step2Result.firstExcDice}} {{localize "EX2E.FirstExcellency"}}){{/if}}{{#if step2Result.secondExcSucc}} (+{{step2Result.secondExcSucc}} {{localize "EX2E.SecondExcellency"}}){{/if}}</div>
-
-    <div class="line">
-      <strong>{{localize "EX2E.NetSuccesses"}}:</strong> {{netSuccesses}}
-      &middot;
-      <strong>{{#if hit}}{{localize "EX2E.ResultHit"}}{{else}}{{localize "EX2E.ResultMiss"}}{{/if}}</strong>
-      {{#if hit}}{{#unless motesResistApplied}}{{#unless perfectDefense}}&middot; <strong>{{localize "EX2E.WPToResist"}}:</strong> {{wpToResist}}{{/unless}}{{/unless}}{{/if}}
-    </div>
-
-    {{#if perfectDefense}}
-    <div class="line social-resolved-perfect">
-      {{localize "EX2E.SocialResolvedPerfectDefended"}}
-    </div>
-    {{/if}}
-
-    {{#if motesResistApplied}}
-    <div class="line social-resolved-motes">
-      {{localize "EX2E.SocialResolvedResistedViaMotes"}}
-    </div>
-    {{/if}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.EffectiveMDV"}}</span><span>{{baseMDV}} → {{effectiveMDV}}{{#if step2Result.firstExcDice}} (+{{step2Result.firstExcDice}} {{localize "EX2E.FirstExcellency"}}){{/if}}{{#if step2Result.secondExcSucc}} (+{{step2Result.secondExcSucc}} {{localize "EX2E.SecondExcellency"}}){{/if}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.NetSuccesses"}}</span><span>{{netSuccesses}}</span></div>
     {{else}}
-    <div class="line"><strong>{{localize "EX2E.EffectiveMDV"}}:</strong> {{baseMDV}} → {{preStep2EffectiveMDV}} <em>({{localize "EX2E.SocialAttackStep2Pending"}})</em></div>
-
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.EffectiveMDV"}}</span><span>{{baseMDV}} → {{preStep2EffectiveMDV}}</span></div>
+    <div class="ex2e-card__note"><em>{{localize "EX2E.SocialAttackStep2Pending"}}</em></div>
     {{#if canDefend}}
-    <div class="social-step2-controls">
-      <button type="button" class="btn-roll btn-social-step2">
+    <div class="ex2e-card__actions">
+      <button type="button" class="ex2e-btn ex2e-btn--primary btn-social-step2">
         <i class="fa-solid fa-shield"></i> {{localize "EX2E.SocialDefendStep2Button"}}
       </button>
     </div>
     {{/if}}
     {{/if}}
+    {{#if autoFailedByNaturalCap}}<div class="ex2e-card__note"><em>{{localize "EX2E.AutoFailedNaturalCap"}}</em></div>{{/if}}
+  {{/ex2eCardSection}}
 
-    {{#if autoFailedByNaturalCap}}
-    <div class="line auto-fail-natural-cap">
-      {{localize "EX2E.AutoFailedNaturalCap"}}
-    </div>
+  {{#if step2Resolved}}
+    {{!-- ── Outcome ── --}}
+    {{#if hit}}
+      {{#if (or motesResistApplied perfectDefense)}}
+      {{ex2eCardBanner state="success" text=(localize "EX2E.ResultHit")}}
+      {{else}}
+      {{ex2eCardBanner state="success" text=(localize "EX2E.ResultHit") detail=(concat (localize "EX2E.WPToResist") ": " wpToResist)}}
+      {{/if}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.ResultMiss")}}
     {{/if}}
+    {{#if perfectDefense}}{{ex2eCardBanner state="info" text=(localize "EX2E.SocialResolvedPerfectDefended")}}{{/if}}
+    {{#if motesResistApplied}}{{ex2eCardBanner state="info" text=(localize "EX2E.SocialResolvedResistedViaMotes")}}{{/if}}
 
-    {{#if step2Resolved}}
     {{#if hit}}
     {{#unless resolution}}
     {{#if canRespond}}
     {{#if isMotivationBreak}}
-    {{!-- 3c-2: Motivation-break resolution buttons --}}
-    <div class="motivation-break-buttons">
-      <button type="button" class="btn-roll btn-motivation-refuse" {{#unless canRefuse}}disabled{{/unless}}>
+    {{!-- 3c-2: motivation-break response --}}
+    <div class="ex2e-card__actions">
+      <button type="button" class="ex2e-btn btn-motivation-refuse" {{#unless canRefuse}}disabled{{/unless}}>
         {{localize "EX2E.MotivationBreakRefuseButton"}}
       </button>
-      <button type="button" class="btn-roll btn-motivation-break" {{#unless canBreak}}disabled{{/unless}}>
+      <button type="button" class="ex2e-btn ex2e-btn--danger btn-motivation-break" {{#unless canBreak}}disabled{{/unless}}>
         {{localize "EX2E.MotivationBreakBreakButton"}}
       </button>
     </div>
     {{else}}
     {{#if isUMI}}
-    <div class="line umi-banner">
-      <strong>{{localize "EX2E.UMIBannerTitle"}}</strong><br/>
-      {{localize "EX2E.UMIBannerBody" cost=umiCostSum}}
-    </div>
+    {{#ex2eCardSection label=(localize "EX2E.UMIBannerTitle")}}
+      <div class="ex2e-card__note">{{localize "EX2E.UMIBannerBody" cost=umiCostSum}}</div>
+    {{/ex2eCardSection}}
     {{/if}}
-    <div class="social-response-controls">
+    <div class="ex2e-card__actions">
       {{#if wpToResist}}
-      <button type="button" class="btn-roll btn-social-resist"
+      <button type="button" class="ex2e-btn btn-social-resist"
               data-wp="{{wpToResist}}"
               {{#unless canAffordResist}}title="{{localize 'EX2E.InsufficientWillpower'}}"{{/unless}}>
         {{localize "EX2E.SpendWPToResist" count=wpToResist}}
       </button>
       {{/if}}
-      <button type="button" class="btn-roll btn-social-accept">{{localize "EX2E.AcceptAttack"}}</button>
+      <button type="button" class="ex2e-btn btn-social-accept">{{localize "EX2E.AcceptAttack"}}</button>
     </div>
     {{/if}}
     {{/if}}
     {{/unless}}
 
     {{#if resolution}}
-    <div class="social-resolution">
-      {{#if (eq resolution.outcome "resisted")}}
-      <strong>{{localize "EX2E.ResolutionResisted" wp=resolution.wpSpentByDefender}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "accepted-narration")}}
-      <strong>{{#if (eq intent "build")}}{{localize "EX2E.ResolutionAcceptedBuild"}}{{else}}{{localize "EX2E.ResolutionAcceptedCompel"}}{{/if}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "accepted-ablation")}}
-      <strong>{{localize "EX2E.ResolutionAblation" name=resolution.erodedIntimacyName after=resolution.ablationDamageAfter}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "accepted-eroded")}}
-      <strong>{{localize "EX2E.ResolutionEroded" name=resolution.erodedIntimacyName before=resolution.erodedIntimacyStrengthBefore after=resolution.erodedIntimacyStrengthAfter}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "perfect-defended")}}
-      <strong>{{localize "EX2E.SocialResolvedPerfectDefended"}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "resisted-via-motes")}}
-      <strong>{{localize "EX2E.SocialResolvedResistedViaMotes"}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "break-refused")}}
-      <strong>{{motivationBreakRefusedLabel}}</strong>
-      {{/if}}
-      {{#if (eq resolution.outcome "broken")}}
-      <strong>{{motivationBreakBrokenLabel}}</strong>
-      {{/if}}
-    </div>
-
-    {{#if canReverse}}
-    {{#unless reversed}}
-    <div class="social-reverse-row">
-      <button type="button" class="btn-roll btn-social-reverse">{{localize "EX2E.ReverseSocialAttack"}}</button>
-    </div>
-    {{/unless}}
+    {{!-- ── Resolution ── --}}
+    {{#if (eq resolution.outcome "resisted")}}{{ex2eCardBanner state="info" text=(localize "EX2E.ResolutionResisted" wp=resolution.wpSpentByDefender)}}{{/if}}
+    {{#if (eq resolution.outcome "accepted-narration")}}
+      {{#if (eq intent "build")}}{{ex2eCardBanner state="info" text=(localize "EX2E.ResolutionAcceptedBuild")}}{{else}}{{ex2eCardBanner state="info" text=(localize "EX2E.ResolutionAcceptedCompel")}}{{/if}}
     {{/if}}
+    {{#if (eq resolution.outcome "accepted-ablation")}}{{ex2eCardBanner state="info" text=(localize "EX2E.ResolutionAblation" name=resolution.erodedIntimacyName after=resolution.ablationDamageAfter)}}{{/if}}
+    {{#if (eq resolution.outcome "accepted-eroded")}}{{ex2eCardBanner state="info" text=(localize "EX2E.ResolutionEroded" name=resolution.erodedIntimacyName before=resolution.erodedIntimacyStrengthBefore after=resolution.erodedIntimacyStrengthAfter)}}{{/if}}
+    {{#if (eq resolution.outcome "perfect-defended")}}{{ex2eCardBanner state="info" text=(localize "EX2E.SocialResolvedPerfectDefended")}}{{/if}}
+    {{#if (eq resolution.outcome "resisted-via-motes")}}{{ex2eCardBanner state="info" text=(localize "EX2E.SocialResolvedResistedViaMotes")}}{{/if}}
+    {{#if (eq resolution.outcome "break-refused")}}{{ex2eCardBanner state="info" text=motivationBreakRefusedLabel}}{{/if}}
+    {{#if (eq resolution.outcome "broken")}}{{ex2eCardBanner state="warning" text=motivationBreakBrokenLabel}}{{/if}}
 
-    {{#if (and isGM hasIllusion)}}
     {{#unless reversed}}
-    <div class="social-disbelieve-row">
-      <button type="button" class="btn-roll btn-social-disbelieve">
+    {{#if (or canReverse (and isGM hasIllusion))}}
+    <div class="ex2e-card__actions">
+      {{#if canReverse}}
+      <button type="button" class="ex2e-btn ex2e-btn--danger btn-social-reverse">{{localize "EX2E.ReverseSocialAttack"}}</button>
+      {{/if}}
+      {{#if (and isGM hasIllusion)}}
+      <button type="button" class="ex2e-btn btn-social-disbelieve">
         <i class="fa-solid fa-eye-slash"></i> {{localize "EX2E.DisbelieveIllusion"}}
       </button>
+      {{/if}}
     </div>
+    {{/if}}
     {{/unless}}
     {{/if}}
-
-    {{#if reversed}}
-    <div class="social-resolution reversed"><em>{{localize "EX2E.SocialAttackReversed"}}</em></div>
     {{/if}}
-    {{/if}}
-    {{/if}}
-    {{/if}}
-  </div>
-</div>
+  {{/if}}
+{{/ex2eCard}}

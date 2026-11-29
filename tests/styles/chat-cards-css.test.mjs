@@ -37,4 +37,11 @@ describe("_chat-cards.css", () => {
   it("has light-mode banner overrides", () => {
     expect(css).toMatch(/body\.ex2e-light-mode \.ex2e-card__banner--success/);
   });
+
+  it("has the Phase 1b shell components", () => {
+    for (const sel of [
+      ".ex2e-card__chips", ".ex2e-card__chip", ".ex2e-card__note--accent",
+      ".ex2e-card__section > .ex2e-card__actions", ".ex2e-btn--icon", ".ex2e-btn s",
+    ]) expect(css, sel).toContain(sel);
+  });
 });
