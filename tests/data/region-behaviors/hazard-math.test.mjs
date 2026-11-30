@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hazardAction, hazardPoolSize, hazardTraumaLabelKey, hazardTraumaLabel, hazardDamageMessage } from "../../../module/data/region-behaviors/hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardTraumaLabelKey, hazardTraumaLabel, hazardDamageMessage, resolveHazardName } from "../../../module/data/region-behaviors/hazard-math.mjs";
 
 describe("hazardAction", () => {
   it("immune wins even for a player-owned actor with difficulty", () => {
@@ -80,5 +80,20 @@ describe("hazardTraumaLabel", () => {
   it("hazardDamageMessage with undefined type gives an empty type", () => {
     expect(hazardDamageMessage({ actorName: "Sole", hits: 2, traumaType: undefined, hazardName: "X" }, i18n))
       .toContain("type=,");
+  });
+});
+
+describe("resolveHazardName", () => {
+  it("prefers the button's data-hazard-name", () => {
+    expect(resolveHazardName("Lava", "Old Flavor")).toBe("Lava");
+  });
+  it("falls back to the .roll-flavor text of a card posted before Phase 2, trimmed", () => {
+    expect(resolveHazardName(undefined, "  Acid Pit \n")).toBe("Acid Pit");
+    expect(resolveHazardName("   ", "Acid Pit")).toBe("Acid Pit");
+  });
+  it("falls back to 'Hazard' when both are empty or missing", () => {
+    expect(resolveHazardName("", "   ")).toBe("Hazard");
+    expect(resolveHazardName(undefined, undefined)).toBe("Hazard");
+    expect(resolveHazardName(null, null)).toBe("Hazard");
   });
 });

@@ -1,183 +1,147 @@
-<div class="mass-combat-result unit-action">
-  <h3 class="mc-action-title">
-    {{attackerName}} — {{#if (eq actionKey "charge")}}{{localize "EX2E.ActionCharge"}}
-    {{else if (eq actionKey "change-formation")}}{{localize "EX2E.ActionChangeFormation"}}
-    {{else if (eq actionKey "disengage")}}{{localize "EX2E.ActionDisengage"}}
-    {{else if (eq actionKey "split")}}{{localize "EX2E.ActionSplitUnit"}}
-    {{else if (eq actionKey "merge")}}{{localize "EX2E.ActionMergeUnits"}}
-    {{else if (eq actionKey "rally")}}{{localize "EX2E.ActionRally"}}
-    {{else if (eq actionKey "disband")}}{{localize "EX2E.UnitDisbanded"}}
-    {{else if (eq actionKey "exhaustion")}}{{localize "EX2E.RollExhaustion"}}
-    {{else if (eq actionKey "signal")}}{{localize "EX2E.ActionSignal"}}
-    {{else if (eq actionKey "turn")}}{{localize "EX2E.ActionTurn"}}
-    {{/if}}
-  </h3>
+{{!-- Unit action result card: Charge, Change Formation, Disengage, Split, Merge,
+      Rally, Disband, Exhaustion, Signal, Turn. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by module/rolls/unit-action-roll.mjs; actionKey picks the branch.
+      Order for every action: action section (name + roll) → outcome banner →
+      warning banner(s) → detail section. The action name is a plain
+      .ex2e-card__label div: a hash argument (label=) cannot hold an #if.
+      Outcome boxes are shell banners, so they stay readable in both themes. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-flag" title=attackerName cardClass="mass-combat-result unit-action"}}
 
-  {{!-- Roll summary row --}}
-  {{#unless (eq actionKey "disband")}}{{#unless (eq actionKey "signal")}}
-  <div class="mc-roll-row">
-    <span class="mc-label">{{localize "EX2E.Pool"}}: {{pool}}</span>
-    <span class="mc-label">{{localize "EX2E.Successes"}}: {{successes}}</span>
-    <span class="mc-label">{{localize "EX2E.Difficulty"}}: {{difficulty}}</span>
-  </div>
-  {{/unless}}{{/unless}}
-
-  {{!-- Dice details --}}
-  {{#unless (eq actionKey "disband")}}{{#unless (eq actionKey "signal")}}
-  {{#if diceDetails}}
-  <div class="mc-dice-row dice-results">
-    {{#each diceDetails as |d|}}
-      <div class="mc-die die-result {{d.cls}}">{{d.face}}</div>
-    {{/each}}
-  </div>
-  {{/if}}
-  {{/unless}}{{/unless}}
-
-  {{!-- Charge result --}}
-  {{#if (eq actionKey "charge")}}
-  <div class="mc-result-box {{#if success}}charge-success{{else}}charge-fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.ChargeSuccess"}}</strong>
-      {{#if enduranceCost}}<p>{{localize "EX2E.Endurance"}}: {{enduranceBefore}} → {{enduranceAfter}}</p>{{/if}}
-    {{else}}
-      <strong>{{localize "EX2E.ChargeFail"}}</strong>
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Change Formation result --}}
-  {{#if (eq actionKey "change-formation")}}
-  <div class="mc-result-box {{#if success}}formation-success{{else}}formation-fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.FormationChanged"}}</strong>
-      <p>{{localize "EX2E.Formation"}}: <span class="formation-tag">{{newFormation}}</span></p>
-    {{else}}
-      <strong>{{localize "EX2E.FormationChangeFailed"}}</strong>
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Disengage result --}}
-  {{#if (eq actionKey "disengage")}}
-  <div class="mc-result-box {{#if success}}disengage-success{{else}}disengage-fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.DisengageSuccess"}}</strong>
-      <p>{{localize "EX2E.Target"}}: {{defenderName}}</p>
-    {{else}}
-      <strong>{{localize "EX2E.DisengageFailed"}}</strong>
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Split result --}}
-  {{#if (eq actionKey "split")}}
-  <div class="mc-result-box {{#if success}}split-result success{{else}}split-result fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.SplitSuccess"}}</strong>
-      <p>{{attackerName}}: {{localize "EX2E.Magnitude"}} {{parentMagAfter}}</p>
-      <p>{{newUnitName}}: {{localize "EX2E.NewUnitMagnitude"}} {{newUnitMag}}</p>
-    {{else}}
-      <strong>{{localize "EX2E.SplitHesitates"}}</strong>
-      <p class="hesitation-warning">{{localize "EX2E.UnitHesitates"}}</p>
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Merge result --}}
-  {{#if (eq actionKey "merge")}}
-  {{!-- Roll for target unit --}}
-  {{#if targetDiceDetails}}
-  <div class="mc-roll-row">
-    <span class="mc-label">{{defenderName}} {{localize "EX2E.Pool"}}: {{targetPool}}</span>
-    <span class="mc-label">{{localize "EX2E.Successes"}}: {{targetSuccesses}}</span>
-  </div>
-  <div class="mc-dice-row dice-results">
-    {{#each targetDiceDetails as |d|}}
-      <div class="mc-die die-result {{d.cls}}">{{d.face}}</div>
-    {{/each}}
-  </div>
-  {{/if}}
-  <div class="mc-result-box {{#if success}}merge-result success{{else}}merge-result failure{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.MergeSuccess"}}</strong>
-      <p>{{localize "EX2E.ResultingMagnitude"}}: {{resultMagnitude}}</p>
-    {{else}}
-      <strong>{{localize "EX2E.MergeFail"}}</strong>
-      <p class="hesitation-warning">{{localize "EX2E.UnitHesitates"}}</p>
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Rally result --}}
-  {{#if (eq actionKey "rally")}}
-  <div class="mc-roll-row">
-    <span class="mc-label">{{localize "EX2E.Pool"}}: {{pool}}</span>
-    <span class="mc-label">{{localize "EX2E.Successes"}}: {{successes}}</span>
-    <span class="mc-label">{{localize "EX2E.Difficulty"}}: {{difficulty}}</span>
-  </div>
-  {{#if diceDetails}}
-  <div class="mc-dice-row dice-results">
-    {{#each diceDetails as |d|}}
-      <div class="mc-die die-result {{d.cls}}">{{d.face}}</div>
-    {{/each}}
-  </div>
-  {{/if}}
-  <div class="mc-result-box {{#if success}}rally-success{{else}}rally-fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.RallySuccess"}}</strong>
-      {{#if (eq subEffect "organisation")}}
-        <p>{{localize "EX2E.Relays"}}: {{relaysBefore}} → {{relaysAfter}}</p>
-      {{else if (eq subEffect "numbers")}}
-        <p>{{localize "EX2E.Magnitude"}}: {{magnitudeBefore}} → {{magnitudeAfter}}</p>
-      {{else}}
-        <p>{{localize "EX2E.Endurance"}}: {{enduranceBefore}} → {{enduranceAfter}}</p>
-      {{/if}}
-      {{#if hesitationCleared}}<p class="hesitation-note">{{localize "EX2E.RallyHesitationCleared"}}</p>{{/if}}
-    {{else}}
-      <strong>{{localize "EX2E.RallyFailed"}}</strong>
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Disband result --}}
   {{#if (eq actionKey "disband")}}
-  <div class="mc-result-box disband-result">
-    <strong>{{attackerName}} {{localize "EX2E.UnitDisbanded"}}</strong>
-    <p>{{localize "EX2E.Magnitude"}}: 0</p>
-  </div>
-  {{/if}}
+  {{!-- ── Disband: no roll ── --}}
+  {{ex2eCardBanner state="botch" text=(localize "EX2E.UnitDisbandedBanner") detail=(concat attackerName " " (localize "EX2E.UnitDisbanded"))}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Magnitude"}}</span><span>0</span></div>
+  {{/ex2eCardSection}}
+  {{else}}
 
-  {{!-- Exhaustion result --}}
-  {{#if (eq actionKey "exhaustion")}}
-  <div class="mc-result-box {{#if success}}exhaustion-success{{else}}exhaustion-fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.ExhaustionSuccess"}}</strong>
-      <p>{{localize "EX2E.Endurance"}}: {{enduranceBefore}}</p>
+  {{!-- ── Action name + roll (Signal has no roll) ── --}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__label">{{#if (eq actionKey "charge")}}{{localize "EX2E.ActionCharge"}}{{else if (eq actionKey "change-formation")}}{{localize "EX2E.ActionChangeFormation"}}{{else if (eq actionKey "disengage")}}{{localize "EX2E.ActionDisengage"}}{{else if (eq actionKey "split")}}{{localize "EX2E.ActionSplitUnit"}}{{else if (eq actionKey "merge")}}{{localize "EX2E.ActionMergeUnits"}}{{else if (eq actionKey "rally")}}{{localize "EX2E.ActionRally"}}{{else if (eq actionKey "exhaustion")}}{{localize "EX2E.RollExhaustion"}}{{else if (eq actionKey "signal")}}{{localize "EX2E.ActionSignal"}}{{else if (eq actionKey "turn")}}{{localize "EX2E.ActionTurn"}}{{/if}}</div>
+    {{#if (eq actionKey "signal")}}
+    <div class="ex2e-card__description">{{signalText}}</div>
     {{else}}
-      <strong>{{localize "EX2E.ExhaustionFailed"}}</strong>
-      <p>{{localize "EX2E.Endurance"}}: {{enduranceBefore}} → {{enduranceAfter}}</p>
-      {{#if nowFatigued}}
-      <p class="mc-fatigue-warning"><strong>{{localize "EX2E.ExhaustionFatigued"}}</strong></p>
+    <div class="ex2e-card__note">
+      <span>{{localize "EX2E.Pool"}}: {{pool}}</span>
+      <span>{{localize "EX2E.Successes"}}: {{successes}}</span>
+      <span>{{localize "EX2E.Difficulty"}}: {{difficulty}}</span>
+    </div>
+    {{#if diceDetails}}
+    <div class="dice-results">
+      {{#each diceDetails as |d|}}
+      <div class="die-result {{d.cls}}">{{d.face}}</div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/if}}
+    {{#if (eq actionKey "merge")}}{{#if targetDiceDetails}}
+    {{!-- Merge: the target unit rolls too --}}
+    <div class="ex2e-card__note">
+      <span>{{defenderName}} {{localize "EX2E.Pool"}}: {{targetPool}}</span>
+      <span>{{localize "EX2E.Successes"}}: {{targetSuccesses}}</span>
+    </div>
+    <div class="dice-results">
+      {{#each targetDiceDetails as |d|}}
+      <div class="die-result {{d.cls}}">{{d.face}}</div>
+      {{/each}}
+    </div>
+    {{/if}}{{/if}}
+  {{/ex2eCardSection}}
+
+  {{#if (eq actionKey "charge")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.ChargeSuccess")}}
+    {{#if enduranceCost}}
+    {{#ex2eCardSection}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Endurance"}}</span><span>{{enduranceBefore}} → {{enduranceAfter}}</span></div>
+    {{/ex2eCardSection}}
+    {{/if}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.ChargeFail")}}
+    {{/if}}
+
+  {{else if (eq actionKey "change-formation")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.FormationChanged")}}
+    {{#ex2eCardSection}}
+      {{!-- newFormation is a key (none, unordered, skirmish, relaxed, close); EX2E.Formation<Key> is its label --}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Formation"}}</span><span class="formation-tag">{{localize (concat "EX2E.Formation" (capitalize newFormation))}}</span></div>
+    {{/ex2eCardSection}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.FormationChangeFailed")}}
+    {{/if}}
+
+  {{else if (eq actionKey "disengage")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.DisengageSuccess")}}
+    {{#ex2eCardSection}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Target"}}</span><span>{{defenderName}}</span></div>
+    {{/ex2eCardSection}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.DisengageFailed")}}
+    {{/if}}
+
+  {{else if (eq actionKey "split")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.SplitSuccess")}}
+    {{#ex2eCardSection}}
+      <div class="ex2e-card__kv"><span>{{attackerName}}</span><span>{{localize "EX2E.Magnitude"}} {{parentMagAfter}}</span></div>
+      <div class="ex2e-card__kv"><span>{{newUnitName}}</span><span>{{localize "EX2E.NewUnitMagnitude"}} {{newUnitMag}}</span></div>
+    {{/ex2eCardSection}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.SplitHesitates")}}
+    {{ex2eCardBanner state="warning" text=(localize "EX2E.UnitHesitates")}}
+    {{/if}}
+
+  {{else if (eq actionKey "merge")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.MergeSuccess")}}
+    {{#ex2eCardSection}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.ResultingMagnitude"}}</span><span>{{resultMagnitude}}</span></div>
+    {{/ex2eCardSection}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.MergeFail")}}
+    {{ex2eCardBanner state="warning" text=(localize "EX2E.UnitHesitates")}}
+    {{/if}}
+
+  {{else if (eq actionKey "rally")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.RallySuccess")}}
+    {{#ex2eCardSection}}
+      {{#if (eq subEffect "organisation")}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Relays"}}</span><span>{{relaysBefore}} → {{relaysAfter}}</span></div>
+      {{else if (eq subEffect "numbers")}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Magnitude"}}</span><span>{{magnitudeBefore}} → {{magnitudeAfter}}</span></div>
+      {{else}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Endurance"}}</span><span>{{enduranceBefore}} → {{enduranceAfter}}</span></div>
       {{/if}}
-    {{/if}}
-  </div>
-  {{/if}}
-
-  {{!-- Signal result --}}
-  {{#if (eq actionKey "signal")}}
-  <div class="mc-result-box signal-result">
-    <p>{{signalText}}</p>
-  </div>
-  {{/if}}
-
-  {{!-- Turn result --}}
-  {{#if (eq actionKey "turn")}}
-  <div class="mc-result-box {{#if success}}turn-success{{else}}turn-fail{{/if}}">
-    {{#if success}}
-      <strong>{{localize "EX2E.TurnSuccess"}}</strong>
+      {{#if hesitationCleared}}<div class="ex2e-card__note ex2e-card__note--accent hesitation-note"><i class="fa-solid fa-check"></i>{{localize "EX2E.RallyHesitationCleared"}}</div>{{/if}}
+    {{/ex2eCardSection}}
     {{else}}
-      <strong>{{localize "EX2E.TurnFailed"}}</strong>
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.RallyFailed")}}
     {{/if}}
-  </div>
+
+  {{else if (eq actionKey "exhaustion")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.ExhaustionSuccess")}}
+    {{#ex2eCardSection}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Endurance"}}</span><span>{{enduranceBefore}}</span></div>
+    {{/ex2eCardSection}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.ExhaustionFailed")}}
+    {{#if nowFatigued}}{{ex2eCardBanner state="warning" text=(localize "EX2E.ExhaustionFatigued")}}{{/if}}
+    {{#ex2eCardSection}}
+      <div class="ex2e-card__kv"><span>{{localize "EX2E.Endurance"}}</span><span>{{enduranceBefore}} → {{enduranceAfter}}</span></div>
+    {{/ex2eCardSection}}
+    {{/if}}
+
+  {{else if (eq actionKey "turn")}}
+    {{#if success}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.TurnSuccess")}}
+    {{else}}
+    {{ex2eCardBanner state="failure" text=(localize "EX2E.TurnFailed")}}
+    {{/if}}
   {{/if}}
-</div>
+
+  {{/if}}{{!-- /else disband --}}
+{{/ex2eCard}}

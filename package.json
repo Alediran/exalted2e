@@ -8,7 +8,8 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
-    "test:quench": "node tools/ci/run-quench.mjs"
+    "test:quench": "node tools/ci/run-quench.mjs",
+    "lang:sort": "node tools/ci/lang-sort.mjs write"
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.3",

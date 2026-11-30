@@ -1,5 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
-import { itemDescription } from "../helpers/localize-description.mjs";
+import { enrichedItemDescription } from "../helpers/localize-description.mjs";
 
 /**
  * Activate a Resplendency: spend its parent destiny's Endurance, roll any
@@ -63,7 +63,8 @@ export async function activateResplendency(resplendency, destiny) {
     }]);
   }
 
-  // Chat card.
+  // Chat card. The description is trusted HTML for the template block body.
+  const description = await enrichedItemDescription(resplendency);
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/resplendency-activation.hbs",
     {
@@ -77,7 +78,7 @@ export async function activateResplendency(resplendency, destiny) {
       enduranceLeft: have - cost,
       paradoxGained,
       keyword: resplendency.system.keyword,
-      description: itemDescription(resplendency)
+      description
     }
   );
   await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });

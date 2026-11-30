@@ -1086,8 +1086,3 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   background: rgba(120, 30, 140, 0.18);
   border-color: #7a1e8c;
 }
-.ex2e-roll-card.gremlin-syndrome-card .gremlin-actions {
-  margin-top: 6px;
-  display: flex;
-  justify-content: center;
-}

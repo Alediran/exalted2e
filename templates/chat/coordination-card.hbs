@@ -1,30 +1,15 @@
-<div class="ex2e-roll-card ex2e-coordination-card">
-  <div class="card-header">
-    <span class="roll-actor">{{coordinatorName}}</span>
-    <span class="roll-flavor">{{localize "EX2E.CoordinatedAttack"}}</span>
-  </div>
-
-  <div class="pool-summary">
-    {{pool}}d10 ({{localize "EX2E.AttrCharisma"}} + {{localize "EX2E.AbilityWar"}}) —
-    {{localize "EX2E.CoordinationDifficulty"}}: {{difficulty}}
-  </div>
-
-  <div class="attack-resolution">
-    {{#if success}}
-    <div class="roll-result success">
-      <span class="result-label success-label">
-        <i class="fa-solid fa-people-group"></i>
-        {{successes}} {{localize "EX2E.Successes"}} →
-        {{localize "EX2E.CoordinationDVReduction" amount=dvReduction tick=tick}}
-      </span>
-    </div>
-    <div class="coord-target-row">{{localize "EX2E.Target"}}: <strong>{{targetName}}</strong></div>
-    {{else}}
-    <div class="roll-result failure">
-      <span class="result-label failure-label">
-        <i class="fa-solid fa-xmark"></i> {{failLabel}}
-      </span>
-    </div>
-    {{/if}}
-  </div>
-</div>
+{{!-- Coordinated attack card. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by ActionQuickbar._handleCoordinate (ui/action-quickbar.mjs).
+      Nothing reads it back. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-people-group" title=(localize "EX2E.CoordinatedAttack") subtitle=coordinatorName cardClass="ex2e-coordination-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Pool"}}</span><span>{{pool}}d10 ({{localize "EX2E.AttrCharisma"}} + {{localize "EX2E.AbilityWar"}})</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.CoordinationDifficulty"}}</span><span>{{difficulty}}</span></div>
+    {{#if success}}<div class="ex2e-card__kv coord-target-row"><span>{{localize "EX2E.Target"}}</span><span>{{targetName}}</span></div>{{/if}}
+  {{/ex2eCardSection}}
+  {{#if success}}
+  {{ex2eCardBanner state="success" text=(concat successes " " (localize "EX2E.Successes")) detail=(ifThen dvReduction (localize "EX2E.CoordinationDVReduction" amount=dvReduction tick=tick) "")}}
+  {{else}}
+  {{ex2eCardBanner state="failure" text=failLabel}}
+  {{/if}}
+{{/ex2eCard}}

@@ -68,18 +68,43 @@ export function registerRegionBehaviors(context) {
       });
       assert.ok(beh, "hazardDamage behavior was created on the region");
 
-      // Invoke the registered TOKEN_TURN_START handler with the real behavior
-      // document as `this` (the chain reads this.system / this.parent.parent).
-      const handler = HazardDamageBehaviorType.events[CONST.REGION_EVENTS.TOKEN_TURN_START];
-      assert.isFunction(handler, "TOKEN_TURN_START handler is registered");
+      assert.isFunction(HazardDamageBehaviorType.events[CONST.REGION_EVENTS.TOKEN_TURN_START],
+        "TOKEN_TURN_START handler is registered");
 
+      // Dispatch the way Foundry does (RegionBehavior#_handleRegionEvent calls the
+      // static handler with the system model as `this`). Calling the handler with
+      // the document hid the this.system bug.
+      assert.isFunction(beh._handleRegionEvent, "RegionBehavior#_handleRegionEvent exists");
       const before = game.messages.size;
-      await handler.call(beh, {
+      await beh._handleRegionEvent({
         name: CONST.REGION_EVENTS.TOKEN_TURN_START,
         data: { token: { actor } },   // the handler reads only token.actor
         user: game.user,
       });
       assert.ok(game.messages.size > before, "a chat card was posted after hazard-damage apply");
+    });
+
+    // ── [RB-3] hazardDamage resist path names the region ─────────────────────
+    it("[RB-3] hazardDamage resist path posts a resistance card that names the region", async () => {
+      // A player-owned actor with resistDifficulty > 0 takes the "resist" branch.
+      const actor = await createTempCharacter({ name: "Q-HazardResist-Actor", playerOwner: true });
+      const { region, beh } = await makeRegionWithBehavior("Q-HazardResist-Region", {
+        name: "Q-HazardResist",
+        type: "hazardDamage",
+        system: { damagePool: "3", traumaType: "lethal", resistDifficulty: 2,
+                  damageOnEntry: false, isSupernatural: false },
+      });
+      const before = game.messages.size;
+      await beh._handleRegionEvent({
+        name: CONST.REGION_EVENTS.TOKEN_TURN_START,
+        data: { token: { actor } },
+        user: game.user,
+      });
+      assert.equal(game.messages.size, before + 1, "one resistance card posted");
+      const msg = game.messages.contents.at(-1);
+      assert.include(msg.content, "Q-HazardResist-Region", "hazard name is the region name, not the scene");
+      assert.include(msg.content, `data-behavior-id="${beh.id}"`);
+      assert.include(msg.content, `data-region-id="${region.id}"`);
     });
 
   });

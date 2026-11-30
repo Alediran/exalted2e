@@ -18,7 +18,7 @@ import {
   _patternBitePending,
   _resonanceEruptionPending,
 } from "./hooks/actor-lifecycle.mjs";
-import { registerChatCardHooks, wireAttackSuccess } from "./hooks/chat-cards.mjs";
+import { registerChatCardHooks, wireAttackSuccess, handleRecordGmPoolRollRequest } from "./hooks/chat-cards.mjs";
 import { runMigrations } from "./migration/runner.mjs";
 import { _seedEffectsCompendium, _seedTheCircleFolder } from "./setup/seeders.mjs";
 import { registerUiButtonHooks } from "./hooks/ui-buttons.mjs";
@@ -26,6 +26,7 @@ import { registerRegionHooks } from "./hooks/regions.mjs";
 import { registerCombatFlowHooks } from "./hooks/combat-flow.mjs";
 import { registerCombatTrackerHooks, wireCombatHud } from "./hooks/combat-hud.mjs";
 import { wireDescriptionLangToggle } from "./ui/description-lang-toggle.mjs";
+import { handleSetCardStateRequest } from "./helpers/card-state.mjs";
 
 // ── Init Hook ──────────────────────────────────────────────────────────────
 Hooks.once("init", function () {
@@ -69,7 +70,18 @@ Hooks.once("ready", async function () {
   // ── Socket: GM proxy for countermagic operations on foreign documents ───
   game.socket.on("system.exalted2e", async (payload) => {
     if (!game.user.isGM) return;
-    if (payload.targetGmId && game.user.id !== payload.targetGmId) return;
+    if (!payload) return;
+    if (payload?.targetGmId && game.user.id !== payload?.targetGmId) return;
+
+    if (payload?.action === "setCardState") {
+      await handleSetCardStateRequest(payload);
+      return;
+    }
+
+    if (payload?.action === "recordGmPoolRoll") {
+      await handleRecordGmPoolRollRequest(payload);
+      return;
+    }
 
     if (payload?.action === "dispelSpellEffect") {
       const { actorId, effectId } = payload;

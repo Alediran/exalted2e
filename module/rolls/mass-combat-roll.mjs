@@ -8,6 +8,7 @@ import {
   computeRoutPool,
   computeFormationRoutMod,
   computeRoutMagLoss,
+  computeHealthAfterRout,
   computeHeroNetDamage
 } from "./mass-combat-math.mjs";
 
@@ -81,6 +82,7 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
     healthBefore:       targetIsUnit ? def.health.value : 0,
     healthMax:          targetIsUnit ? def.health.max : 0,
     healthAfter:        targetIsUnit ? def.health.value : 0,
+    healthAfterDamage:  targetIsUnit ? def.health.value : 0,
     magBefore:          targetIsUnit ? def.magnitude.value : 0,
     magAfterDamage:     targetIsUnit ? def.magnitude.value : 0,
     magLostToDamage:    0,
@@ -131,6 +133,7 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
       const { newHealth, magLost } = computeHealthTrackMagLoss(
         def.health.value, def.health.max, state.netDamage, def.magnitude.value
       );
+      state.healthAfterDamage = newHealth;
       state.healthAfter     = newHealth;
       state.magLostToDamage = magLost;
       state.magAfterDamage  = Math.max(0, def.magnitude.value - magLost);
@@ -156,8 +159,8 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
 
         if (!state.routHolds) {
           state.hesitating  = true;
-          state.healthAfter = def.health.max;
         }
+        state.healthAfter = computeHealthAfterRout(state.healthAfterDamage, def.health.max, state.routHolds);
       } else {
         state.magAfterRout = state.magAfterDamage;
       }
@@ -275,6 +278,7 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     healthBefore:       def.health.value,
     healthMax:          def.health.max,
     healthAfter:        def.health.value,
+    healthAfterDamage:  def.health.value,
     magBefore:          def.magnitude.value,
     magAfterDamage:     def.magnitude.value,
     magLostToDamage:    0,
@@ -314,6 +318,7 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     const { newHealth, magLost } = computeHealthTrackMagLoss(
       def.health.value, def.health.max, state.netDamage, def.magnitude.value
     );
+    state.healthAfterDamage = newHealth;
     state.healthAfter     = newHealth;
     state.magLostToDamage = magLost;
     state.magAfterDamage  = Math.max(0, def.magnitude.value - magLost);
@@ -339,8 +344,8 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
 
       if (!state.routHolds) {
         state.hesitating  = true;
-        state.healthAfter = def.health.max;
       }
+      state.healthAfter = computeHealthAfterRout(state.healthAfterDamage, def.health.max, state.routHolds);
     } else {
       state.magAfterRout = state.magAfterDamage;
     }

@@ -7,7 +7,7 @@ import { ex2eCan }       from "../../helpers/permissions.mjs";
 import { canEquipToSlot } from "../../helpers/equip-slots.mjs";
 import { buildXpCostRows } from "../../helpers/xp-cost-table.mjs";
 import { spellInitiationStatus } from "../../helpers/spell-helpers.mjs";
-import { _greaterSignPrereqMet, dedupStackableCharms, animaPowerCost, buildPurchaseLogRows, buildEffectsData, buildAbilityGroups } from "../../helpers/character-sheet-helpers.mjs";
+import { _greaterSignPrereqMet, dedupStackableCharms, animaPowerCost, buildPurchaseLogRows, buildEffectsData, buildAbilityGroups, GREATER_SIGN_ICONS, greaterSignCardContext } from "../../helpers/character-sheet-helpers.mjs";
 import { evalMaxPurchases } from "../../helpers/charm-tree-builder.mjs";
 import { buildComboPreviewRows } from "../../helpers/combo-display.mjs";
 import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
@@ -27,16 +27,20 @@ import { exceedsCraftCap, artifactSuccessTarget, effectiveArtifactAbilityReqs, m
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-const _GREATER_SIGN_ICONS = {
-  journeys: "fa-route",
-  serenity: "fa-venus",
-  battles:  "fa-mars",
-  secrets:  "fa-eye",
-  endings:  "fa-hourglass-end",
-};
+// Moved to helpers/character-sheet-helpers.mjs; the alias keeps the sheet's
+// Greater Sign list (_prepareContext) unchanged.
+const _GREATER_SIGN_ICONS = GREATER_SIGN_ICONS;
 
 // _greaterSignPrereqMet moved to module/helpers/character-sheet-helpers.mjs
 // (imported + re-exported above for Vitest + external-importer compatibility).
+
+/** Render the Greater Sign card. Used on activation and again on Reverse. */
+export async function _renderGreaterSignCard(item, { reversed = false } = {}) {
+  return foundry.applications.handlebars.renderTemplate(
+    "systems/exalted2e/templates/chat/greater-sign-activation-card.hbs",
+    greaterSignCardContext(item, { reversed })
+  );
+}
 
 export async function _activateGreaterSign(actor, item) {
   const conflict = actor.items.some(i =>
@@ -69,10 +73,7 @@ export async function _activateGreaterSign(actor, item) {
   }]);
   await item.update({ "system.active": true });
 
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/greater-sign-activation-card.hbs",
-    { name: item.name, icon: _GREATER_SIGN_ICONS[item.system.caste] ?? "fa-star", reversed: false }
-  );
+  const content = await _renderGreaterSignCard(item, { reversed: false });
   await ChatMessage.create({
     content,
     speaker: ChatMessage.getSpeaker({ actor }),

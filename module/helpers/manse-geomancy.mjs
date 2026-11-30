@@ -110,3 +110,8 @@ export function simulateManseDamage({ rating = 0, powerFailures = 0, damage = 0,
 export function manseSoakRef(fragility) {
   return ({ 0: "12L/18B", 1: "6L/9B", 2: "—", 3: "—" })[Math.max(0, Math.min(3, parseInt(fragility) || 0))];
 }
+
+/** Chat-card subtitle for manse cards: "<manse> · <owner>", or whichever part exists. */
+export function manseCardSubtitle(manseName, actorName) {
+  return [manseName, actorName].map(s => String(s ?? "").trim()).filter(Boolean).join(" · ");
+}

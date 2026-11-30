@@ -45,3 +45,15 @@ export function hazardTraumaLabel(traumaType, i18n) {
   const key = hazardTraumaLabelKey(traumaType);
   return key ? i18n.localize(key) : String(traumaType ?? "");
 }
+
+/**
+ * Hazard name for the resist handler (hooks/chat-cards.mjs). The migrated
+ * card carries it on the button as data-hazard-name; cards posted before the
+ * Phase 2 migration only have it as `.roll-flavor` text. Empty → "Hazard".
+ */
+export function resolveHazardName(dataName, legacyFlavorText) {
+  const fromData = String(dataName ?? "").trim();
+  if (fromData) return fromData;
+  const fromFlavor = String(legacyFlavorText ?? "").trim();
+  return fromFlavor || "Hazard";
+}

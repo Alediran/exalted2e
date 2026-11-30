@@ -1,12 +1,8 @@
-<div class="ex2e-roll-card resonance-eruption-card">
-  <div class="card-header">
-    <img src="{{actor.img}}" class="roll-card-actor-img" alt="{{actor.name}}">
-    <span class="roll-actor">{{actor.name}}</span>
-  </div>
-  <div class="card-body">
-    <p class="eruption-label">{{localize "EX2E.ResonanceEruption"}}</p>
-    <p class="eruption-level">
-      {{localize "EX2E.EruptionEssenceLevel"}}: <strong>{{essenceLevel}}</strong>
-    </p>
-  </div>
-</div>
+{{!-- Abyssal Resonance eruption (Limit reached 10). Shell: ex2eCard (helpers/handlebars.mjs).
+      Data: _triggerResonanceEruption (hooks/actor-lifecycle.mjs). No buttons: the GM
+      allocates the eruption in EruptionAllocationDialog. --}}
+{{#ex2eCard family="anima" img=actor.img title=(localize "EX2E.ResonanceEruption") subtitle=actor.name cardClass="resonance-eruption-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.EruptionEssenceLevel"}}</span><span>{{essenceLevel}}</span></div>
+  {{/ex2eCardSection}}
+{{/ex2eCard}}

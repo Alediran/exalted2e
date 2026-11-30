@@ -1,19 +1,27 @@
-<div class="ex2e-roll-card ex2e-hazard-resistance-card">
-  <div class="card-header">
-    <span class="roll-flavor">{{hazardName}}</span>
-  </div>
-  <div class="card-body" style="padding: 6px 8px;">
-    <p>{{localize "EX2E.HazardResistPrompt"}} <strong>{{difficulty}}</strong></p>
-    <p><em>{{traumaLine}}</em></p>
-    <button class="ex2e-hazard-resist-btn"
+{{!-- Hazard resist prompt. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by #postResistanceCard (data/region-behaviors/hazard-damage.mjs)
+      for a player-owned actor when resistDifficulty > 0. The resist handler
+      (hooks/chat-cards.mjs, "Hazard Resistance Roll") finds the card by
+      .ex2e-hazard-resistance-card and reads every value from the button's
+      data-*, including data-hazard-name. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-triangle-exclamation" title=hazardName cardClass="ex2e-hazard-resistance-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.HazardResistPrompt"}}</span><span>{{difficulty}}</span></div>
+    <div class="ex2e-card__note">{{traumaLine}}</div>
+  {{/ex2eCardSection}}
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn ex2e-btn--primary ex2e-hazard-resist-btn"
             data-action="rollHazardResistance"
+            data-card-state="resisted.{{actorId}}"
+            data-done-label="{{localize "EX2E.Rolled"}}"
             data-actor-id="{{actorId}}"
             data-region-id="{{regionId}}"
             data-behavior-id="{{behaviorId}}"
+            data-hazard-name="{{hazardName}}"
             data-damage-pool="{{damagePool}}"
             data-trauma-type="{{traumaType}}"
             data-resist-difficulty="{{difficulty}}">
-      {{localize "EX2E.RollResistance"}}
+      <i class="fa-solid fa-shield"></i> {{localize "EX2E.RollResistance"}}
     </button>
   </div>
-</div>
+{{/ex2eCard}}

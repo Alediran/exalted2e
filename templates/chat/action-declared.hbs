@@ -1,18 +1,9 @@
-<div class="ex2e-roll-card ex2e-action-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{localize "EX2E.ActionDeclared"}}</span>
-  </div>
-
-  <div class="action-card-summary">
-    <div class="action-line">
-      <span class="action-label">{{label}}</span>
-    </div>
-    <div class="action-stats">
-      <span><strong>{{localize "EX2E.Speed"}}:</strong> {{speed}}</span>
-      {{#if dvPenalty}}
-      <span><strong>{{localize "EX2E.DvPenalty"}}:</strong> −{{dvPenalty}}</span>
-      {{/if}}
-    </div>
-  </div>
-</div>
+{{!-- Action declared card. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by ActionQuickbar._postActionCard and _handleAbort
+      (ui/action-quickbar.mjs). Nothing reads this card back. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-hourglass-half" title=label subtitle=(concat actorName " · " (localize "EX2E.ActionDeclared")) cardClass="ex2e-action-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Speed"}}</span><span>{{speed}}</span></div>
+    {{#if dvPenalty}}<div class="ex2e-card__kv"><span>{{localize "EX2E.DvPenalty"}}</span><span>−{{dvPenalty}}</span></div>{{/if}}
+  {{/ex2eCardSection}}
+{{/ex2eCard}}

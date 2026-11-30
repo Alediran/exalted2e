@@ -159,7 +159,9 @@ export function computeAttackOutcome(attack) {
   } else {
     data.mundaneWeaponBreaks = false;
   }
-  data.hardnessStops = hit && !perfectSoak && (attack.targetHardness ?? 0) > data.rawDamagePool;
+  // Raw damage must be higher than Hardness to cause any damage.
+  const targetHardness = attack.targetHardness ?? 0;
+  data.hardnessStops = hit && !perfectSoak && targetHardness > 0 && data.rawDamagePool <= targetHardness;
   data.defenseLabelKey = {
     dodge:  "EX2E.DodgeDV",
     parry:  "EX2E.ParryDV",

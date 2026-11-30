@@ -1,18 +1,14 @@
-<div class="ex2e-roll-card ex2e-stunt-reward-card">
-  <div class="card-header">
-    <i class="fa-solid fa-masks-theater"></i>
-    <span class="card-title">{{localize "EX2E.StuntRewardCardTitle"}}</span>
-    {{#if actorName}}<span class="card-actor">{{actorName}}</span>{{/if}}
-  </div>
-  <ul class="stunt-reward-list">
+{{!-- Stunt reward card. Shell: ex2eCard (helpers/handlebars.mjs).
+      Posted by _postCard (combat/stunt-payment.mjs). Quench finds it by the
+      ex2e-stunt-reward-card class in message.content (tests/quench/_helpers/stunts.mjs). --}}
+{{#ex2eCard family="roll" icon="fa-solid fa-masks-theater" title=(localize "EX2E.StuntRewardCardTitle") subtitle=actorName cardClass="ex2e-stunt-reward-card"}}
+  {{#ex2eCardSection}}
     {{#each rewards as |r|}}
-    <li>{{localize "EX2E.StuntRewardLine" stunt=r.stunt motes=r.motes wp=r.willpower}}</li>
+    <div class="stunt-reward-line">{{localize "EX2E.StuntRewardLine" stunt=r.stunt motes=r.motes wp=r.willpower}}</div>
     {{/each}}
-  </ul>
-  {{#if hasWaste}}
-  <div class="stunt-reward-waste">
-    {{#if wastedMotes}}<div>{{localize "EX2E.StuntRewardWasted" n=wastedMotes}} ({{localize "EX2E.StuntRewardMotes"}})</div>{{/if}}
-    {{#if wastedWillpower}}<div>{{localize "EX2E.StuntRewardWasted" n=wastedWillpower}} ({{localize "EX2E.StuntRewardWillpower"}})</div>{{/if}}
-  </div>
-  {{/if}}
-</div>
+    {{#if hasWaste}}
+    {{#if wastedMotes}}<div class="ex2e-card__note stunt-reward-waste"><span>{{localize "EX2E.StuntRewardMotes"}}</span><span>{{localize "EX2E.StuntRewardWasted" n=wastedMotes}}</span></div>{{/if}}
+    {{#if wastedWillpower}}<div class="ex2e-card__note stunt-reward-waste"><span>{{localize "EX2E.StuntRewardWillpower"}}</span><span>{{localize "EX2E.StuntRewardWasted" n=wastedWillpower}}</span></div>{{/if}}
+    {{/if}}
+  {{/ex2eCardSection}}
+{{/ex2eCard}}
