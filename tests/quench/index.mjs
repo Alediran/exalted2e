@@ -82,6 +82,8 @@ import { registerActorSheets }     from "./sheets/actor-sheets.mjs";
 import { registerFairfolkSheet }   from "./sheets/fairfolk-sheet.mjs";
 import { registerSplatRelocation } from "./sheets/splat-relocation.mjs";
 import { registerChatCardShell }   from "./sheets/chat-card-shell.mjs";
+import { registerChatCardPhase2 }  from "./sheets/chat-card-phase2.mjs";
+import { registerChatCardBugfix }  from "./sheets/chat-card-bugfix.mjs";
 import { registerDialogShells }    from "./dialogs/dialog-shells.mjs";
 import { registerAppShells }        from "./apps/app-shells.mjs";
 import { registerMigrationRunner }  from "./migration/runner.mjs";
@@ -201,6 +203,8 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.fairfolk.sheet",   registerFairfolkSheet,   { displayName: "Fair Folk sheet — caste assignment + render" });
   registerBatch("exalted2e.splat-relocation", registerSplatRelocation, { displayName: "Splat fields relocated (no Splat tab)" });
   registerBatch("exalted2e.chat-card-shell", registerChatCardShell, { displayName: "Chat card shell (Phase 1)" });
+  registerBatch("exalted2e.chat-card-phase2", registerChatCardPhase2, { displayName: "Chat card shell (Phase 2)" });
+  registerBatch("exalted2e.chat-card-bugfix", registerChatCardBugfix, { displayName: "Chat card bug fixes" });
   registerBatch("exalted2e.dialog-shells",    registerDialogShells,    { displayName: "Dialog shells (render)" });
   registerBatch("exalted2e.app-shells",       registerAppShells,       { displayName: "App shells (render)" });
   registerBatch("exalted2e.migration.runner", registerMigrationRunner, { displayName: "Migration runner (smoke)" });

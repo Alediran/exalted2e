@@ -1,33 +1,26 @@
-<div class="chat-card blasphemy-alert ex2e-roll-card">
-  <h3 class="card-header">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    {{localize "EX2E.BlasphemyAlertHeader"}}
-  </h3>
-  <div class="card-content">
-    <div class="blasphemy-row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-      <img src="{{charmImg}}" class="item-img" alt="{{charmName}}">
-      <div>
-        <strong>{{infernalName}}</strong>
-        ({{localize "EX2E.BlasphemyEssence"}}: {{essence}})
-        — <em>{{charmName}}</em>
-      </div>
+{{!-- Blasphemy alert (GM whisper). Shell: ex2eCard (helpers/handlebars.mjs).
+      Posted by postBlasphemyAlert (rolls/blasphemy.mjs). The Roll Sensing handler
+      (hooks/chat-cards.mjs) finds the button by data-action and reads
+      data-infernal-id and data-essence. --}}
+{{#ex2eCard family="gm" gm=true icon="fa-solid fa-triangle-exclamation" title=(localize "EX2E.BlasphemyAlertHeader") subtitle=infernalName cardClass="blasphemy-alert"}}
+  {{#ex2eCardSection}}
+    <div class="blasphemy-row">
+      {{#if charmImg}}<img src="{{charmImg}}" class="ex2e-card__inline-img" alt="">{{/if}}<strong>{{charmName}}</strong>
     </div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.BlasphemyEssence"}}</span><span>{{essence}}</span></div>
     {{#if sceneName}}
-    <p class="blasphemy-scene" style="margin:2px 0">
-      {{localize "EX2E.BlasphemyScene"}}: <strong>{{sceneName}}</strong>
-    </p>
+    <div class="ex2e-card__kv blasphemy-scene"><span>{{localize "EX2E.BlasphemyScene"}}</span><span>{{sceneName}}</span></div>
     {{/if}}
-    <p class="blasphemy-difficulty" style="margin:2px 0">
-      {{localize "EX2E.BlasphemySensingDifficulty"}}: <strong>{{difficulty}}</strong>
-    </p>
-  </div>
-  <div class="card-footer" style="margin-top:8px">
-    <button type="button"
+    <div class="ex2e-card__kv blasphemy-difficulty"><span>{{localize "EX2E.BlasphemySensingDifficulty"}}</span><span>{{difficulty}}</span></div>
+  {{/ex2eCardSection}}
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn ex2e-btn--primary"
             data-action="rollBlasphemySensing"
+            data-card-state="sensing-rolled"
+            data-done-label="{{localize "EX2E.Rolled"}}"
             data-infernal-id="{{infernalId}}"
             data-essence="{{essence}}">
-      <i class="fa-solid fa-eye"></i>
-      {{localize "EX2E.BlasphemyRollSensing"}}
+      <i class="fa-solid fa-eye"></i> {{localize "EX2E.BlasphemyRollSensing"}}
     </button>
   </div>
-</div>
+{{/ex2eCard}}

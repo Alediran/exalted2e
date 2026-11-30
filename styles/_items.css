@@ -162,41 +162,6 @@
   border-radius: var(--ex2e-border-radius-sm);
 }
 
-/* AoE badge on chat cards */
-.exalted2e .spell-aoe-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--ex2e-font-size-sm);
-  color: #e8c75a;
-  background: rgba(201,162,39,0.08);
-  border: 1px solid var(--ex2e-gold-dark);
-  border-radius: 3px;
-  padding: 1px 5px;
-}
-
-/* Per-target results table in AoE chat cards */
-.exalted2e .spell-attack-targets {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 4px;
-  font-size: var(--ex2e-font-size-sm);
-}
-.exalted2e .spell-attack-targets th {
-  text-align: left;
-  color: var(--ex2e-text-secondary);
-  font-weight: normal;
-  border-bottom: 1px solid var(--ex2e-gold-dark);
-  padding: 2px 4px;
-}
-.exalted2e .spell-attack-targets td {
-  padding: 2px 4px;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
-}
-.exalted2e .spell-attack-targets tr:last-child td {
-  border-bottom: none;
-}
-
 .exalted2e.item.charm .charm-attack-tags .tags-list {
   display: flex;
   flex-wrap: wrap;
@@ -1088,22 +1053,14 @@ details.charm-group > summary.charm-group-header {
   white-space: nowrap;
 }
 
-.tier-applied-tag {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 3px;
-  margin-left: 4px;
-  font-size: 0.9em;
-}
-
+/* Charm tier tags on the item chat card: shell chips (.ex2e-card__chip) tinted by tier type. */
 .tier-applied-tag.tier-type-passive {
-  background: rgba(0, 100, 200, 0.15);
-  color: #0064c8;
+  border-color: var(--ex2e-dmg-bashing);
+  color:        color-mix(in srgb, var(--ex2e-dmg-bashing) 60%, var(--ex2e-text-primary));
 }
-
 .tier-applied-tag.tier-type-active {
-  background: rgba(200, 100, 0, 0.15);
-  color: #c86400;
+  border-color: var(--ex2e-solar-color);
+  color:        color-mix(in srgb, var(--ex2e-solar-color) 60%, var(--ex2e-text-primary));
 }
 
 /* ── Resplendent Destiny ────────────────────────────────────────────────── */

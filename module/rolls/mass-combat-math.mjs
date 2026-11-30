@@ -72,6 +72,12 @@ export function computeRoutMagLoss(routDiff, routSuccesses) {
   return Math.max(0, routDiff - routSuccesses);
 }
 
+// A failed rout check costs Magnitude, and a unit that loses Magnitude starts a
+// fresh health track. A rout that holds keeps the post-damage health.
+export function computeHealthAfterRout(healthAfterDamage, healthMax, routHolds) {
+  return routHolds ? healthAfterDamage : healthMax;
+}
+
 export function computeUnitParryDV(commanderParryDV, closeCombatRating) {
   return Math.floor(commanderParryDV + closeCombatRating / 2);
 }

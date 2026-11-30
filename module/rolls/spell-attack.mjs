@@ -1,6 +1,7 @@
 import { ExaltedRoll }           from "./exalted-roll.mjs";
 import { evaluateCharmFormula }  from "../documents/item.mjs";
 import { pickTargetActor }       from "../helpers/targeting.mjs";
+import { spellTargetSoak, spellDamageAfterSoak } from "./spell-attack-math.mjs";
 
 /**
  * Full attack pipeline for spells with spellAttack.enabled === true.
@@ -11,7 +12,8 @@ import { pickTargetActor }       from "../helpers/targeting.mjs";
  *   3. Prompt for stunt level + DV type (Dodge / Parry)
  *   4. Roll dice pool
  *   5. Compare successes to target DV
- *   6. If hit: evaluate damage formula with @successes = excess, roll damage
+ *   6. If hit: evaluate raw damage with @successes = excess, apply the
+ *      target's Hardness and soak (minimum = Overwhelming), roll the rest
  *   7. Post spell-attack-result chat card
  *
  * @param {object} actor  - Foundry Actor (must be type "character" or "npc")
@@ -98,20 +100,36 @@ ${hasTargets ? `
   const damageTypeLabel = game.i18n.localize(damageTypeKey);
 
   const targetResults = [];
+  const damageType = sa.damageType ?? "lethal";
   for (const t of targets) {
     const hitDV  = dvType === "parry" ? (t.currentParryDV ?? 0) : (t.currentDodgeDV ?? 0);
     const hit    = successes > hitDV;
     const excess = hit ? successes - hitDV : 0;
     let damageSuccesses = null;
+    let rawDamage = null, soak = null, hardness = null, postSoakPool = null;
+    let hardnessStops = false, minApplied = false;
     if (hit) {
+      // Raw damage = the spell's damage formula (Overwhelming is a minimum, not extra dice).
       const dmgRollData = { ...rollData, successes: excess };
-      const damagePool  = Math.max(1,
-        evaluateCharmFormula(sa.damage, dmgRollData, 0) + (sa.overwhelming ?? 0)
-      );
-      const damageRoll  = await new ExaltedRoll({ pool: damagePool }).evaluate();
-      damageSuccesses   = damageRoll.successes;
+      rawDamage = Math.max(0, evaluateCharmFormula(sa.damage, dmgRollData, 0));
+      ({ soak, hardness } = spellTargetSoak(t, damageType, {
+        ignoresArmor:    !!sa.ignoresArmor,
+        attackerBonuses: actor.system?.bonuses ?? {},
+      }));
+      ({ hardnessStops, pool: postSoakPool, minApplied } = spellDamageAfterSoak({
+        raw: rawDamage, soak, hardness, minimum: sa.overwhelming ?? 0,
+      }));
+      if (postSoakPool > 0) {
+        const damageRoll = await new ExaltedRoll({ pool: postSoakPool }).evaluate();
+        damageSuccesses  = damageRoll.successes;
+      } else {
+        damageSuccesses = 0;
+      }
     }
-    targetResults.push({ targetName: t.name, hit, hitDV, damageSuccesses });
+    targetResults.push({
+      targetName: t.name, hit, hitDV, damageSuccesses,
+      rawDamage, soak, hardness, postSoakPool, hardnessStops, minApplied,
+    });
   }
 
   // Legacy single-target fields for the no-target case
@@ -141,6 +159,12 @@ ${hasTargets ? `
       hit:            singleResult?.hit        ?? null,
       hitDV:          singleResult?.hitDV      ?? null,
       damageSuccesses:singleResult?.damageSuccesses ?? null,
+      rawDamage:      singleResult?.rawDamage     ?? null,
+      soak:           singleResult?.soak          ?? null,
+      hardness:       singleResult?.hardness      ?? null,
+      postSoakPool:   singleResult?.postSoakPool  ?? null,
+      hardnessStops:  singleResult?.hardnessStops ?? false,
+      minApplied:     singleResult?.minApplied    ?? false,
       damageTypeLabel,
       ignoresArmor:   sa.ignoresArmor,
     }

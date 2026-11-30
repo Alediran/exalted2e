@@ -1,68 +1,45 @@
-<div class="ex2e-roll-card ex2e-spell-attack-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{localize "EX2E.SpellAttackRoll"}}</span>
-  </div>
-  <div class="spell-cast-summary">
-    <div class="spell-name-row">
-      <span class="spell-name">{{spellName}}</span>
-      {{#if areaLabel}}
-      <span class="spell-meta spell-aoe-badge">
-        <i class="fa-solid fa-burst"></i> {{areaLabel}}
-      </span>
-      {{/if}}
-    </div>
-    <div class="spell-cost-ledger">
-      <span><strong>{{localize "EX2E.Pool"}}:</strong> {{pool}}</span>
-      <span><strong>{{localize "EX2E.Successes"}}:</strong> {{successes}}</span>
-    </div>
+{{!-- Spell attack result. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by rollSpellAttack (rolls/spell-attack.mjs). No handler reads this
+      card, so the old root class rides on cardClass (no outer wrapper).
+      Layout follows attack-result.hbs: roll section, then either one row per
+      area target or a Hit / Miss banner for a single target. --}}
+{{#ex2eCard family="sorcery" icon="fa-solid fa-wand-sparkles" title=spellName subtitle=actorName cardClass="ex2e-spell-attack-card"}}
 
-    {{!-- AoE: one row per target ────────────────────────────────── --}}
-    {{#if isAoe}}
-      {{#if targetResults.length}}
-      <table class="spell-attack-targets">
-        <thead>
-          <tr>
-            <th>{{localize "EX2E.Target"}}</th>
-            <th>{{localize "EX2E.DV"}}</th>
-            <th>{{localize "EX2E.Result"}}</th>
-            <th>{{localize "EX2E.Damage"}}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{#each targetResults as |r|}}
-          <tr>
-            <td>{{r.targetName}}</td>
-            <td>{{r.hitDV}}</td>
-            <td>
-              {{#if r.hit}}<span class="result-success">{{localize "EX2E.Hit"}}</span>
-              {{else}}<span class="result-failure">{{localize "EX2E.Miss"}}</span>{{/if}}
-            </td>
-            <td>{{#if r.damageSuccesses}}{{r.damageSuccesses}}{{../damageTypeLabel}}{{/if}}</td>
-          </tr>
-          {{/each}}
-        </tbody>
-      </table>
-      {{else}}
-      <p class="effect-section-label">{{localize "EX2E.SpellAttackNoTargets"}}</p>
-      {{/if}}
+  {{!-- ── Attack roll ── --}}
+  {{#ex2eCardSection label=(localize "EX2E.AttackRoll")}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Pool"}}</span><span>{{pool}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Successes"}}</span><span>{{successes}}</span></div>
+    {{#unless isAoe}}{{#if targetName}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Target"}}</span><span>{{targetName}}</span></div>{{/if}}{{/unless}}
+    {{#if ignoresArmor}}<div class="ex2e-card__note ex2e-card__note--accent"><i class="fa-solid fa-shield-halved"></i>{{localize "EX2E.SpellAttackIgnoresArmorNote"}}</div>{{/if}}
+  {{/ex2eCardSection}}
 
-    {{!-- Single-target result ────────────────────────────────── --}}
+  {{#if isAoe}}
+  {{!-- ── Area: one row per target. Use the block param `r` and @root, not ../ paths. ── --}}
+  {{#ex2eCardSection label=(localize "EX2E.AreaAttack")}}
+    {{#if areaLabel}}<div class="ex2e-card__note"><i class="fa-solid fa-burst"></i> {{areaLabel}}</div>{{/if}}
+    {{#each targetResults as |r|}}
+    <div class="spell-attack-target-row ex2e-card__kv">
+      <span>{{r.targetName}}</span>
+      <span>{{#if r.hit}}{{localize "EX2E.Hit"}}{{else}}{{localize "EX2E.Miss"}}{{/if}} ({{localize "EX2E.DV"}} {{r.hitDV}}){{#if r.hit}}{{#if r.hardnessStops}} · {{localize "EX2E.HardnessStopsAttack"}}{{else}} · {{r.damageSuccesses}} {{@root.damageTypeLabel}} ({{r.postSoakPool}}d10){{#if r.minApplied}} · {{localize "EX2E.SpellMinimumDamage"}}{{/if}}{{/if}}{{/if}}</span>
+    </div>
     {{else}}
-      {{#if targetName}}
-      <div class="spell-cost-ledger">
-        <span class="spell-meta">→ {{targetName}}</span>
-        {{#if hit}}<span class="result-success">{{localize "EX2E.Hit"}} ({{localize "EX2E.DV"}} {{hitDV}})</span>
-        {{else}}<span class="result-failure">{{localize "EX2E.Miss"}} ({{localize "EX2E.DV"}} {{hitDV}})</span>{{/if}}
-        {{#if damageSuccesses}}
-        <span><strong>{{localize "EX2E.Damage"}}:</strong> {{damageSuccesses}}{{damageTypeLabel}}</span>
-        {{/if}}
-      </div>
-      {{/if}}
-    {{/if}}
-
-    {{#if ignoresArmor}}
-    <p class="effect-section-label">{{localize "EX2E.SpellAttackIgnoresArmorNote"}}</p>
-    {{/if}}
-  </div>
-</div>
+    <div class="ex2e-card__note"><em>{{localize "EX2E.SpellAttackNoTargets"}}</em></div>
+    {{/each}}
+  {{/ex2eCardSection}}
+  {{else if targetName}}
+  {{!-- ── Single target ── --}}
+  {{#if hit}}
+  {{ex2eCardBanner state="success" text=(localize "EX2E.Hit") detail=(concat (localize "EX2E.DV") " " hitDV)}}
+  {{#if hardnessStops}}
+  {{ex2eCardBanner state="failure" text=(localize "EX2E.HardnessStopsAttack") detail=(concat (localize "EX2E.Hardness") " " hardness)}}
+  {{else}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv spell-attack-damage-pool"><span>{{localize "EX2E.DamagePool"}}</span><span>{{postSoakPool}}d10 ({{rawDamage}} − {{soak}} {{localize "EX2E.Soak"}}){{#if minApplied}} · {{localize "EX2E.SpellMinimumDamage"}}{{/if}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Damage"}}</span><span>{{damageSuccesses}} {{damageTypeLabel}}</span></div>
+  {{/ex2eCardSection}}
+  {{/if}}
+  {{else}}
+  {{ex2eCardBanner state="failure" text=(localize "EX2E.Miss") detail=(concat (localize "EX2E.DV") " " hitDV)}}
+  {{/if}}
+  {{/if}}
+{{/ex2eCard}}

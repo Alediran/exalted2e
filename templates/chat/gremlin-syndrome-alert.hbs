@@ -1,11 +1,15 @@
-<div class="ex2e-roll-card gremlin-syndrome-card">
-  <div class="card-header">
-    <span class="roll-flavor">{{localize "EX2E.GremlinSyndromeAlertHeader"}}</span>
-  </div>
-  <p>{{bodyText}}</p>
-  <div class="gremlin-actions">
-    <button type="button" data-action="gremlinConvert" data-actor-id="{{actorId}}">
+{{!-- Gremlin Syndrome alert (GM whisper). Shell: ex2eCard (helpers/handlebars.mjs).
+      Posted by postGremlinAlert (combat/gremlin-syndrome.mjs). bodyText is
+      formatted in JS (localize does not interpolate there). The Convert handler
+      (hooks/chat-cards.mjs) finds the button by data-action, reads data-actor-id,
+      and disables it for non-GMs and once the message flag says resolved. --}}
+{{#ex2eCard family="gm" gm=true icon="fa-solid fa-skull" title=(localize "EX2E.GremlinSyndromeAlertHeader") subtitle=actorName cardClass="gremlin-syndrome-card"}}
+  {{#ex2eCardSection}}
+    <div>{{bodyText}}</div>
+  {{/ex2eCardSection}}
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn ex2e-btn--danger" data-action="gremlinConvert" data-actor-id="{{actorId}}">
       <i class="fa-solid fa-skull"></i> {{localize "EX2E.GremlinConvertButton"}}
     </button>
   </div>
-</div>
+{{/ex2eCard}}

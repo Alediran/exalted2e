@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { ghostBindingTerm, formatBindingDuration } from "./summon-duration.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = (() => {
   const api = foundry.applications.api;
@@ -131,11 +132,9 @@ class GhostContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#outcome === null) return;
 
     const essence = this.#actor.system.essence?.value ?? 1;
-    let bindingDuration = null;
-    if (this.#outcome === "caster") {
-      const weeks = Math.max(1, this.#casterWp * essence);
-      bindingDuration = `${weeks} week${weeks !== 1 ? "s" : ""}`;
-    }
+    const bindingDuration = this.#outcome === "caster"
+      ? formatBindingDuration(ghostBindingTerm({ casterWp: this.#casterWp, essence }), game.i18n)
+      : null;
 
     const outcomeText = this.#outcome === "caster"
       ? game.i18n.format("EX2E.GhostSummonResultBound",  { ghost: this.#ghostName, duration: bindingDuration })

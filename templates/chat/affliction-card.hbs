@@ -1,10 +1,10 @@
-<div class="ex2e-roll-card affliction-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{title}}</span>
-  </div>
-  <div class="affliction-card-body">
-    {{#each lines}}<div>{{this}}</div>{{/each}}
-    {{#if warning}}<div class="limit-break-warning">{{warning}}</div>{{/if}}
-  </div>
-</div>
+{{!-- Poison / disease result. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by _card (combat/affliction.mjs) for afflictTargets,
+      advanceAffliction and treatAffliction. `title` and `lines` are already
+      localized by the caller. `warning` is optional (no caller sets it yet). --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-biohazard" title=title subtitle=actorName cardClass="affliction-card"}}
+  {{#ex2eCardSection label=(localize "EX2E.AfflictionsHeader")}}
+    {{#each lines as |line|}}<div>{{line}}</div>{{/each}}
+  {{/ex2eCardSection}}
+  {{#if warning}}{{ex2eCardBanner state="warning" text=warning}}{{/if}}
+{{/ex2eCard}}

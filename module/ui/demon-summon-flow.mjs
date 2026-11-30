@@ -1,4 +1,6 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { demonSummonOutcome } from "../helpers/summon-math.mjs";
+import { formatBindingDuration } from "./summon-duration.mjs";
 
 /**
  * Entry point called by _createSpellEffectAe when spellSubtype === "demon-summoning".
@@ -18,24 +20,20 @@ export async function demonSummonFlow(actor, spell) {
   // Difficulty scales with circle: 1→3, 2→5, 3→7
   const difficulty = circle === 1 ? 3 : circle === 2 ? 5 : 7;
 
-  const result = await new ExaltedRoll({ pool }).evaluate();
-  const net    = result.successes - difficulty;
+  const result  = await new ExaltedRoll({ pool }).evaluate();
+  // A botch is its own outcome: the demon arrives unbound and may be hostile.
+  const outcome = demonSummonOutcome({ successes: result.successes, difficulty, isBotch: !!result.botch });
 
-  let bindingDuration;
-  if (result.botch || net < 0) {
-    bindingDuration = null;
-  } else if (net === 0) {
-    bindingDuration = `${circle} week${circle !== 1 ? "s" : ""}`;
-  } else if (net === 1) {
-    bindingDuration = `${circle} month${circle !== 1 ? "s" : ""}`;
-  } else {
-    bindingDuration = `${circle} year${circle !== 1 ? "s" : ""}`;
-  }
+  const bindingDuration = outcome.state === "bound"
+    ? formatBindingDuration({ unit: outcome.unit, count: circle }, game.i18n)
+    : null;
 
   const circleLabel = game.i18n.localize(`EX2E.DemonSummonCircle${circle}`);
-  const outcomeText = bindingDuration
-    ? game.i18n.format("EX2E.DemonSummonResultBound",  { demon: demonName, duration: bindingDuration })
-    : game.i18n.format("EX2E.DemonSummonResultFailed", { demon: demonName });
+  const outcomeText = outcome.state === "bound"
+    ? game.i18n.format("EX2E.DemonSummonResultBound",   { demon: demonName, duration: bindingDuration })
+    : outcome.state === "botched"
+      ? game.i18n.format("EX2E.DemonSummonResultBotched", { demon: demonName })
+      : game.i18n.format("EX2E.DemonSummonResultFailed",  { demon: demonName });
 
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/demon-summon-result.hbs",
@@ -48,7 +46,9 @@ export async function demonSummonFlow(actor, spell) {
       successes:    result.successes,
       difficulty,
       outcomeText,
-      bound:        !!bindingDuration,
+      outcome:      outcome.state,
+      bound:        outcome.state === "bound",
+      botched:      outcome.state === "botched",
     }
   );
   await ChatMessage.create({

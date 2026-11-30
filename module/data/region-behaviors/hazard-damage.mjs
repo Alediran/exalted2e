@@ -16,13 +16,16 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     };
   }
 
+  // Foundry calls these with the system model as `this`
+  // (RegionBehavior#_handleRegionEvent): fields are this.<field>,
+  // this.parent is the behavior document, this.parent.parent the Region.
   static events = {
     [CONST.REGION_EVENTS.TOKEN_ENTER]:      this.#onTokenEnter,
     [CONST.REGION_EVENTS.TOKEN_TURN_START]: this.#onTurnStart,
   };
 
   static async #onTokenEnter(event) {
-    if (!this.system.damageOnEntry) return;
+    if (!this.damageOnEntry) return;
     await HazardDamageBehaviorType.#applyOrPrompt.call(this, event.data.token);
   }
 
@@ -37,9 +40,9 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     if (!actor) return;
 
     const action = hazardAction({
-      immune:           checkHazardImmunity(actor, this.system.isSupernatural),
+      immune:           checkHazardImmunity(actor, this.isSupernatural),
       hasPlayerOwner:   actor.hasPlayerOwner,
-      resistDifficulty: this.system.resistDifficulty,
+      resistDifficulty: this.resistDifficulty,
     });
 
     if (action === "immune") {
@@ -62,7 +65,7 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     const { ExaltedRoll } = await import("../../rolls/exalted-roll.mjs");
     const hazardName = this.parent?.parent?.name ?? "Hazard";
     const rollData   = actor.getRollData?.() ?? {};
-    const poolSize   = hazardPoolSize(this.system.damagePool, rollData, evaluateCharmFormula);
+    const poolSize   = hazardPoolSize(this.damagePool, rollData, evaluateCharmFormula);
     const roll       = new ExaltedRoll({
       pool:       poolSize,
       flavor:     hazardName,
@@ -72,12 +75,12 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     const result = await roll.evaluate();
     await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
     if (result.successes > 0) {
-      await actor.applyDamage(result.successes, this.system.traumaType);
+      await actor.applyDamage(result.successes, this.traumaType);
     }
     const msg = hazardDamageMessage({
       actorName:  foundry.utils.escapeHTML(actor.name),
       hits:       result.successes,
-      traumaType: this.system.traumaType,
+      traumaType: this.traumaType,
       hazardName: foundry.utils.escapeHTML(hazardName),
     }, game.i18n);
     if (msg) {
@@ -99,12 +102,12 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
         actorId:     actor.id,
         regionId,
         behaviorId,
-        damagePool:  this.system.damagePool,
-        traumaType:  this.system.traumaType,
+        damagePool:  this.damagePool,
+        traumaType:  this.traumaType,
         traumaLine:  game.i18n.format("EX2E.HazardTraumaLine", {
-          type: hazardTraumaLabel(this.system.traumaType, game.i18n),
+          type: hazardTraumaLabel(this.traumaType, game.i18n),
         }),
-        difficulty:  this.system.resistDifficulty,
+        difficulty:  this.resistDifficulty,
       }
     );
     await ChatMessage.create({

@@ -12,6 +12,24 @@ export function _greaterSignPrereqMet(actor, caste) {
   return Object.values(colleges).reduce((s, v) => s + (v ?? 0), 0) >= 15;
 }
 
+/** Font Awesome icon per Sidereal caste (Greater Sign cards and sheet list). */
+export const GREATER_SIGN_ICONS = {
+  journeys: "fa-route",
+  serenity: "fa-venus",
+  battles:  "fa-mars",
+  secrets:  "fa-eye",
+  endings:  "fa-hourglass-end",
+};
+
+/** Template context for greater-sign-activation-card.hbs. */
+export function greaterSignCardContext(item, { reversed = false } = {}) {
+  return {
+    name:     item?.name ?? "",
+    icon:     GREATER_SIGN_ICONS[item?.system?.caste] ?? "fa-star",
+    reversed: !!reversed,
+  };
+}
+
 /**
  * Collapse permanent + Stackable charms with the same name into one
  * representative + count. Returns `{ stackCounts: { repId: count }, stackHidden: Set<id> }`.

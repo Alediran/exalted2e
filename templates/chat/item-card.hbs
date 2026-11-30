@@ -22,7 +22,7 @@
   {{/if}}
   {{#if activation.tiersApplied.length}}
   {{#ex2eCardSection label=(localize "EX2E.UpgradesApplied")}}
-    <div>{{#each activation.tiersApplied}}<span class="tier-applied-tag tier-type-{{this.type}}">{{this.label}}</span>{{/each}}</div>
+    <div class="ex2e-card__chips">{{#each activation.tiersApplied}}<span class="ex2e-card__chip tier-applied-tag tier-type-{{this.type}}">{{this.label}}</span>{{/each}}</div>
   {{/ex2eCardSection}}
   {{/if}}
   {{#if canReverse}}

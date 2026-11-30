@@ -1,37 +1,34 @@
-<div class="ex2e-roll-card ex2e-limit-break-card">
-  <div class="card-header">
-    <h3 class="ex2e-limit-break-header">{{localize "EX2E.LimitBreak"}} — {{actor.name}}</h3>
-  </div>
-
+{{!-- Limit Break (Full Break / Partial Control). Shell: ex2eCard (helpers/handlebars.mjs).
+      Data: _postLimitBreakCard (hooks/actor-lifecycle.mjs); re-rendered by _resolveLimitBreak
+      (hooks/chat-cards.mjs). The handler finds the card by .ex2e-limit-break-card and the
+      two choice buttons by data-action. --}}
+{{#ex2eCard family="anima" icon="fa-solid fa-heart-crack" title=(localize "EX2E.LimitBreak") subtitle=actor.name cardClass="ex2e-limit-break-card"}}
   {{#if virtueFlaw}}
-    <div class="ex2e-limit-break-flaw-row">
-      <strong>{{virtueFlaw.name}}</strong>
-      · {{localizedVirtue}} {{virtueRating}}
-    </div>
-    <div class="ex2e-limit-break-description">
-      {{{enrichedDescription}}}
-    </div>
+  {{#ex2eCardSection label=(localize "EX2E.VirtueFlaw")}}
+    <div class="ex2e-card__kv"><span>{{virtueFlaw.name}}</span><span>{{localizedVirtue}} {{virtueRating}}</span></div>
+    {{#if enrichedDescription}}<div class="ex2e-card__description">{{{enrichedDescription}}}</div>{{/if}}
+  {{/ex2eCardSection}}
 
-    {{#if resolved}}
-      <div class="ex2e-limit-break-resolved">
-        {{#if (eq choice "full")}}
-          {{localize "EX2E.LimitBreakResolvedFull" value=virtueRating}}
-        {{else}}
-          {{localize "EX2E.LimitBreakResolvedPartial"}}
-        {{/if}}
-      </div>
+  {{#if resolved}}
+    {{#if (eq choice "full")}}
+    {{ex2eCardBanner state="success" text=(localize "EX2E.LimitBreakResolvedFull" value=virtueRating)}}
     {{else}}
-      <div class="ex2e-limit-break-buttons">
-        <button type="button" class="btn-roll" data-action="limitBreakFull">
-          {{localize "EX2E.LimitBreakFull" value=virtueRating}}
-        </button>
-        <button type="button" class="btn-roll" data-action="limitBreakPartial">
-          {{localize "EX2E.LimitBreakPartial"}}
-        </button>
-      </div>
+    {{ex2eCardBanner state="info" text=(localize "EX2E.LimitBreakResolvedPartial")}}
     {{/if}}
+  {{else}}
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn" data-action="limitBreakFull">
+      <i class="fa-solid fa-burst"></i> {{localize "EX2E.LimitBreakFull" value=virtueRating}}
+    </button>
+    <button type="button" class="ex2e-btn" data-action="limitBreakPartial">
+      <i class="fa-solid fa-hand"></i> {{localize "EX2E.LimitBreakPartial"}}
+    </button>
+  </div>
+  {{/if}}
 
   {{else}}
-    <p class="ex2e-limit-break-no-flaw">{{localize "EX2E.LimitBreakNoFlaw"}}</p>
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__note"><em>{{localize "EX2E.LimitBreakNoFlaw"}}</em></div>
+  {{/ex2eCardSection}}
   {{/if}}
-</div>
+{{/ex2eCard}}

@@ -1,10 +1,10 @@
-<div class="ex2e-roll-card ex2e-mass-guard-card">
-  <div class="card-header">
-    <span class="roll-flavor"><i class="fa-solid fa-shield"></i> {{localize "EX2E.MassGuardCardTitle"}}</span>
-  </div>
-  <ul class="mass-guard-list">
-    {{#each names}}
-    <li>{{this}}</li>
-    {{/each}}
-  </ul>
-</div>
+{{!-- Mass Guard card: one card for all combatants put on Guard at once.
+      Shell: ex2eCard (helpers/handlebars.mjs). Rendered by applyMassGuard
+      (combat/mass-guard.mjs) with { names }. No buttons. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-shield" title=(localize "EX2E.MassGuardCardTitle") cardClass="ex2e-mass-guard-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__chips mass-guard-list">
+      {{#each names}}<span class="ex2e-card__chip">{{this}}</span>{{/each}}
+    </div>
+  {{/ex2eCardSection}}
+{{/ex2eCard}}

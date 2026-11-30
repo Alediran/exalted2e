@@ -209,6 +209,23 @@ describe("computeAttackOutcome", () => {
     expect(out.hardnessStops).toBe(true);
   });
 
+  // Raw damage must be higher than Hardness to cause damage.
+  it("hardness stops damage when rawDamagePool equals targetHardness", () => {
+    const out = computeAttackOutcome({
+      ...baseAttack,
+      addStrength:    false,
+      defense:        { type: "dodge", dv: 4 }
+    });
+    expect(out.rawDamagePool).toBe(9);
+    expect(computeAttackOutcome({ ...baseAttack, addStrength: false, targetHardness: 9, defense: { type: "dodge", dv: 4 } }).hardnessStops).toBe(true);
+    expect(computeAttackOutcome({ ...baseAttack, addStrength: false, targetHardness: 8, defense: { type: "dodge", dv: 4 } }).hardnessStops).toBe(false);
+  });
+
+  it("zero hardness never reports a hardness stop", () => {
+    const out = computeAttackOutcome({ ...baseAttack, targetHardness: 0, defense: { type: "dodge", dv: 4 } });
+    expect(out.hardnessStops).toBe(false);
+  });
+
   it("addStrength false excludes strengthValue from rawDamagePool", () => {
     const out = computeAttackOutcome({
       ...baseAttack,

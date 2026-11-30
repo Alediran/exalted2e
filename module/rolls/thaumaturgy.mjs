@@ -14,6 +14,7 @@ export function computeThaumPool(attrVal, occultVal, artDeg) {
 // ── Async Foundry function ─────────────────────────────────────────────────
 
 import { ExaltedRoll } from "./exalted-roll.mjs";
+import { enrichedItemDescription } from "../helpers/localize-description.mjs";
 
 /**
  * Perform a thaumaturgy procedure roll for the given actor.
@@ -65,7 +66,7 @@ export async function rollProcedure(actor, procedureItem) {
       successes:     result.successes,
       success,
       botch,
-      effectText:    sys.description,
+      effectText:    success ? await enrichedItemDescription(procedureItem) : "",
     }
   );
   await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });

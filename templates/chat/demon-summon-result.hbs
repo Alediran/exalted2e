@@ -1,17 +1,19 @@
-<div class="ex2e-roll-card ex2e-spell-cast-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{spellName}}</span>
-  </div>
-  <div class="spell-cast-summary">
-    <div class="spell-name-row">
-      <span class="spell-name">{{demonName}}</span>
-      <span class="spell-meta">{{circleLabel}}</span>
-    </div>
-    <div class="spell-cost-ledger">
-      <span><strong>Pool:</strong> {{pool}}</span>
-      <span><strong>Successes:</strong> {{successes}} / {{difficulty}}</span>
-    </div>
-    <p style="margin:4px 0;font-style:italic">{{outcomeText}}</p>
-  </div>
-</div>
+{{!-- Demon summoning result. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by demonSummonFlow (ui/demon-summon-flow.mjs). No handler reads it.
+      Context flags: bound / botched (outcome = "bound" | "failed" | "botched").
+      Drops the old ex2e-spell-cast-card root class (nothing reads it here). --}}
+{{#ex2eCard family="sorcery" icon="fa-solid fa-fire-flame-curved" title=(or spellName (localize "EX2E.DemonSummonSetupTitle")) subtitle=actorName cardClass="ex2e-demon-summon-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.DemonSummonDemonName"}}</span><span>{{demonName}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.DemonSummonCircle"}}</span><span>{{circleLabel}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Pool"}}</span><span>{{pool}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Successes"}}</span><span>{{successes}} / {{difficulty}}</span></div>
+  {{/ex2eCardSection}}
+  {{#if bound}}
+  {{ex2eCardBanner state="success" text=(localize "EX2E.CardBound") detail=outcomeText}}
+  {{else if botched}}
+  {{ex2eCardBanner state="botch" text=(localize "EX2E.CardBotch") detail=outcomeText}}
+  {{else}}
+  {{ex2eCardBanner state="failure" text=(localize "EX2E.CardNotBound") detail=outcomeText}}
+  {{/if}}
+{{/ex2eCard}}
