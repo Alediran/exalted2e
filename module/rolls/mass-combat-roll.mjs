@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
+import { cardActorKeyId } from "../helpers/card-state.mjs";
 import { checkAndDisband } from "./unit-action-roll.mjs";
 import {
   computeEffectiveCCR,
@@ -98,10 +99,10 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
     fatiguePenalty,
     showExhaustionButtons: true,
     attackerIsUnit:        true,
-    attackerActorId:       unitActor.id,
+    attackerActorId:       cardActorKeyId(unitActor),
     attackerCharged,
     defenderIsUnit:        targetIsUnit,
-    defenderActorId:       defenderActor.id,
+    defenderActorId:       cardActorKeyId(defenderActor),
     defChokepoint:         targetIsUnit ? (def.chokepoint        ?? false) : false,
     defChokeMaxAttackers:  targetIsUnit ? (def.chokeMaxAttackers ?? 1)     : 1,
     defChokepointLabel:    (targetIsUnit && def.chokepoint)
@@ -295,7 +296,7 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     attackerIsUnit:        false,
     attackerCharged:       false,
     defenderIsUnit:        true,
-    defenderActorId:       unitActor.id,
+    defenderActorId:       cardActorKeyId(unitActor),
     defChokepoint:         def.chokepoint        ?? false,
     defChokeMaxAttackers:  def.chokeMaxAttackers ?? 1,
     defChokepointLabel:    def.chokepoint

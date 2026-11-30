@@ -1,5 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
-import { parseAfflictionDamage, poisonNetDamage, damageTypeLabel } from "./affliction-math.mjs";
+import { parseAfflictionDamage, poisonNetDamage, damageTypeInline } from "./affliction-math.mjs";
 
 function _resPool(actor) {
   return Math.max(1, (actor.system.attributes?.stamina?.value ?? 0) + (actor.system.abilities?.resistance?.value ?? 0));
@@ -78,7 +78,7 @@ export async function advanceAffliction(actor, effectId) {
     if (net > 0) await actor.applyDamage(net, a.damageType);
 
     const left = (a.remainingIntervals ?? 1) - 1;
-    const dmgLine = game.i18n.format("EX2E.PoisonTickDamage", { damage: net, type: damageTypeLabel(a.damageType, game.i18n) });
+    const dmgLine = game.i18n.format("EX2E.PoisonTickDamage", { damage: net, type: damageTypeInline(a.damageType, game.i18n) });
     if (left <= 0) {
       await ae.delete();
       await _card(

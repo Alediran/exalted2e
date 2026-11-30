@@ -1,7 +1,8 @@
 import { evaluateCharmFormula } from "../../documents/item.mjs";
 import { checkHazardImmunity } from "../../helpers/hazard-immunity.mjs";
-import { hazardAction, hazardPoolSize, hazardTraumaLabel } from "./hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardTraumaLine } from "./hazard-math.mjs";
 import { postNotice } from "../../helpers/notice-cards.mjs";
+import { cardActorKeyId } from "../../helpers/card-state.mjs";
 
 export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
 
@@ -91,14 +92,12 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
       "systems/exalted2e/templates/chat/hazard-resistance.hbs",
       {
         hazardName,
-        actorId:     actor.id,
+        actorId:     cardActorKeyId(actor),
         regionId,
         behaviorId,
         damagePool:  this.damagePool,
         traumaType:  this.traumaType,
-        traumaLine:  game.i18n.format("EX2E.HazardTraumaLine", {
-          type: hazardTraumaLabel(this.traumaType, game.i18n),
-        }),
+        traumaLine:  hazardTraumaLine(this.traumaType, game.i18n),
         difficulty:  this.resistDifficulty,
       }
     );

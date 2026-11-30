@@ -2323,7 +2323,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <input type="text" name="name" required placeholder="${game.i18n.localize("EX2E.ArtifactProjectNamePlaceholder")}">
       </div>
       <div class="form-group">
-        <label>${game.i18n.localize("EX2E.ArtifactRating")}</label>
+        <label>${game.i18n.localize("EX2E.ArtifactRatingShort")}</label>
         <div class="artifact-pip-rating">${ratingPips}</div>
       </div>
       <div class="form-group">

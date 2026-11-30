@@ -24,3 +24,14 @@ export function damageTypeLabel(type, i18n) {
   const key = DAMAGE_TYPE_KEYS[type];
   return key ? i18n.localize(key) : String(type ?? "");
 }
+
+/**
+ * Damage-type label for the middle of a sentence ("3 daño letal tras
+ * resistencia"). Same lookup as damageTypeLabel, then lower-cased in the
+ * current language. Use damageTypeLabel for a standalone label.
+ * @param {string|undefined} type
+ * @param {{ localize: Function, lang?: string }} i18n  game.i18n
+ */
+export function damageTypeInline(type, i18n) {
+  return damageTypeLabel(type, i18n).toLocaleLowerCase(i18n?.lang);
+}

@@ -3,11 +3,16 @@
 // Each task adds its own describe() block inside registerChatCardBugfix.
 // sweep() does not delete chat messages: every test deletes the messages it
 // creates (see the finally blocks).
-import { sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
-import { assertTestWorld }     from "../_helpers/world.mjs";
+import { sweep, cleanupOnAfter, register } from "../_helpers/cleanup.mjs";
+import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
-import { setCardState, getCardState } from "../../../module/helpers/card-state.mjs";
-import { applyGmPoolRoll, handleRecordGmPoolRollRequest, _postStatusResistCard } from "../../../module/hooks/chat-cards.mjs";
+import { setCardState, getCardState, cardActorKeyId, resolveCardActor } from "../../../module/helpers/card-state.mjs";
+import {
+  applyGmPoolRoll, handleRecordGmPoolRollRequest, _postStatusResistCard,
+  applyActOfVillainyResult, handleResolveActOfVillainyRequest, applyGreaterSignReverse,
+  syncGmPoolButton, refreshGmPoolButtons,
+} from "../../../module/hooks/chat-cards.mjs";
+import { damageTypeInline }      from "../../../module/combat/affliction-math.mjs";
 import { ExaltedRoll }           from "../../../module/rolls/exalted-roll.mjs";
 import { resolveUserActor }      from "../../../module/helpers/targeting.mjs";
 
@@ -33,6 +38,18 @@ async function renderToElement(path, context) {
   div.innerHTML = html;
   return div;
 }
+
+/** Place an UNLINKED token for `actor` on the fixture scene. Auto-cleaned. */
+async function placeUnlinkedToken(actor, { x = 100, y = 100 } = {}) {
+  const scene = getTestScene();
+  const proto = await actor.getTokenDocument({ x, y, name: actor.name });
+  const data  = proto.toObject();
+  data.actorLink = false;
+  const [doc] = await scene.createEmbeddedDocuments("Token", [data]);
+  register(doc);
+  return doc;
+}
+
 const TPL = name => `systems/exalted2e/templates/chat/${name}.hbs`;
 
 export function registerChatCardBugfix(context) {
@@ -650,9 +667,9 @@ export function registerChatCardBugfix(context) {
         const text = contentElement(msg).textContent;
         // damage "0" makes net damage 0 whatever the resist roll is.
         const expected = game.i18n.format("EX2E.PoisonTickDamage",
-          { damage: 0, type: game.i18n.localize("EX2E.DamageLethal") });
-        assert.include(text, expected, "tick line uses the EX2E.DamageLethal label");
-        assert.notInclude(text, " lethal ", "raw schema key is not shown");
+          { damage: 0, type: damageTypeInline("lethal", game.i18n) });
+        assert.include(text, expected, "tick line uses the lower-case EX2E.DamageLethal label");
+        assert.notInclude(text, "EX2E.", "no raw lang key is shown");
       } finally {
         await deleteNewMessages(before);
       }
@@ -782,6 +799,316 @@ export function registerChatCardBugfix(context) {
       } finally {
         await deleteNewMessages(before);
       }
+    });
+  });
+
+  describe("Actor-owner proxy: Act of Villainy and Greater Sign", () => {
+    before(() => assertTestWorld());
+    afterEach(async () => { await sweep(); });
+
+    const OWNER = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
+    // A player who is not the author and not a GM. The permission check reads only id, isGM and role.
+    const stubPlayer = () => ({ id: "qCb2PlayerStub01", isGM: false, role: CONST.USER_ROLES.PLAYER });
+
+    async function postVillainyCard(actor, { pool = 4, stunt = 0 } = {}) {
+      const aov = {
+        actorId: actor.id, actorName: actor.name, pool, stunt,
+        selectedVirtues: [{ key: "valor", label: "EX2E.VirtueValor", value: pool }], rolled: false,
+      };
+      return ChatMessage.create({
+        content: await foundry.applications.handlebars.renderTemplate(TPL("act-of-villainy-card"), aov),
+        flags: { exalted2e: { actOfVillainy: aov } },
+      });
+    }
+
+    async function activateSign(name) {
+      const actor = await createTempCharacter({ name });
+      await actor.update({
+        "system.exaltType":    "sidereal",
+        "system.essence.value": 4,
+        "system.motes.peripheral.value": 20,
+        "system.splat.sidereal.colleges.journeys.the_captain":     3,
+        "system.splat.sidereal.colleges.journeys.the_gull":        3,
+        "system.splat.sidereal.colleges.journeys.the_mast":        3,
+        "system.splat.sidereal.colleges.journeys.the_messenger":   3,
+        "system.splat.sidereal.colleges.journeys.the_ships_wheel": 3,
+      });
+      const [item] = await actor.createEmbeddedDocuments("Item", [{
+        name: `${name} Greater Sign`, type: "animapower",
+        system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
+      }]);
+      const { _activateGreaterSign } = await import("../../../module/sheets/actor/character-sheet.mjs");
+      assert.isTrue(await _activateGreaterSign(actor, item), "activation succeeded");
+      const msg = await waitFor(() => game.messages.contents
+        .findLast(m => m.flags?.exalted2e?.signActivation?.itemId === item.id));
+      return { actor, item, msg };
+    }
+
+    it("[CB2-AV-1] an actor owner who is not the author resolves the card through the GM-side function", async () => {
+      const actor = await createTempCharacter({ name: "Q-CB2AV1" });
+      await actor.update({ "system.limit": 5, ownership: { default: OWNER() } });
+      const before = new Set(game.messages.map(m => m.id));
+      const msg = await postVillainyCard(actor);
+      try {
+        assert.isTrue(await applyActOfVillainyResult(msg, { successes: 2 }, stubPlayer()), "accepted");
+        assert.equal(actor.system.limit, 3, "Limit lowered by the successes");
+        const fresh = game.messages.get(msg.id);
+        assert.isTrue(fresh.flags.exalted2e.actOfVillainy.rolled, "flag says rolled");
+        assert.notInclude(fresh.content, 'data-action="rollActOfVillainy"', "stored content has no Roll button");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+
+    it("[CB2-AV-2] a user who does not own the actor is rejected and nothing changes", async () => {
+      const actor = await createTempCharacter({ name: "Q-CB2AV2" });
+      await actor.update({ "system.limit": 5 });
+      const before = new Set(game.messages.map(m => m.id));
+      const msg = await postVillainyCard(actor);
+      try {
+        assert.isFalse(await applyActOfVillainyResult(msg, { successes: 2 }, stubPlayer()), "rejected");
+        assert.equal(actor.system.limit, 5, "Limit unchanged");
+        assert.isFalse(game.messages.get(msg.id).flags.exalted2e.actOfVillainy.rolled, "still open");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+
+    it("[CB2-AV-3] too many successes and a second resolve are rejected; the socket entry validates the payload", async () => {
+      const actor = await createTempCharacter({ name: "Q-CB2AV3" });
+      await actor.update({ "system.limit": 9 });
+      const before = new Set(game.messages.map(m => m.id));
+      const msg = await postVillainyCard(actor, { pool: 4 });
+      try {
+        assert.isFalse(await applyActOfVillainyResult(msg, { successes: 99 }, game.user), "99 successes is above the cap");
+        assert.equal(actor.system.limit, 9, "Limit unchanged");
+
+        assert.isFalse(await handleResolveActOfVillainyRequest({ messageId: msg.id, userId: game.user.id, successes: -1 }),
+          "bad payload rejected");
+        assert.isTrue(await handleResolveActOfVillainyRequest({ messageId: msg.id, userId: game.user.id, successes: 3 }),
+          "socket entry resolves the card");
+        assert.equal(actor.system.limit, 6);
+        assert.isFalse(await applyActOfVillainyResult(msg, { successes: 3 }, game.user), "second resolve rejected");
+        assert.equal(actor.system.limit, 6, "Limit lowered once");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+
+    it("[CB2-GS-1] an actor owner who is not the author reverses the Greater Sign through the GM-side function", async () => {
+      const before = new Set(game.messages.map(m => m.id));
+      try {
+        const { actor, item, msg } = await activateSign("Q-CB2GS1");
+        await actor.update({ ownership: { default: OWNER() } });
+        assert.isTrue(await applyGreaterSignReverse(msg, stubPlayer()), "accepted");
+
+        const stored = document.createElement("div");
+        stored.innerHTML = game.messages.get(msg.id).content;
+        const btn = stored.querySelector(".btn-reverse-sign");
+        assert.isTrue(btn.disabled, "stored button is disabled");
+        assert.isTrue(btn.classList.contains("is-reversed"), "stored button has the reversed style");
+        assert.isTrue(game.messages.get(msg.id).flags.exalted2e.signActivation.reversed, "flag says reversed");
+        assert.isFalse(actor.items.get(item.id).system.active, "sign is inactive");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+
+    it("[CB2-GS-2] a non-owner is rejected, and a second reverse is rejected", async () => {
+      const before = new Set(game.messages.map(m => m.id));
+      try {
+        const { actor, item, msg } = await activateSign("Q-CB2GS2");
+        assert.isFalse(await applyGreaterSignReverse(msg, stubPlayer()), "non-owner rejected");
+        assert.isFalse(game.messages.get(msg.id).flags.exalted2e.signActivation.reversed, "still active");
+        assert.isTrue(actor.items.get(item.id).system.active, "sign still active on the actor");
+
+        assert.isTrue(await applyGreaterSignReverse(msg, game.user), "GM reverse works");
+        assert.isFalse(await applyGreaterSignReverse(msg, game.user), "second reverse rejected");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+  });
+
+  describe("Unlinked tokens", () => {
+    before(() => assertTestWorld());
+    afterEach(async () => { await sweep(); });
+
+    async function postKeyPoolCard() {
+      const cardData = {
+        description: "Q CB2-KEY pool", traits: ["strength"], traitLabels: ["strength"], traitList: "strength",
+        difficulty: 2, rolls: []
+      };
+      const content = await foundry.applications.handlebars.renderTemplate(TPL("gm-roll-pool-card"), cardData);
+      return ChatMessage.create({
+        content,
+        flags:   { exalted2e: { gmRollPool: cardData } },
+        speaker: ChatMessage.getSpeaker({ user: game.user })
+      });
+    }
+
+    it("[CB2-KEY-1] cardActorKeyId and resolveCardActor tell an unlinked token from its base actor", async () => {
+      const actor = await createTempCharacter({ name: "Q-CB2KEY1" });
+      const tok   = await placeUnlinkedToken(actor);
+      assert.isTrue(tok.actor.isToken, "token actor is synthetic");
+      assert.equal(cardActorKeyId(actor), actor.id, "world actor keeps its id");
+      assert.equal(cardActorKeyId(tok.actor), tok.id, "token actor uses the token id");
+      assert.notEqual(tok.id, actor.id);
+      assert.equal(resolveCardActor(actor.id)?.uuid, actor.uuid, "base id resolves to the world actor");
+      assert.equal(resolveCardActor(tok.id)?.uuid, tok.actor.uuid, "token id resolves to the token actor");
+      assert.isNull(resolveCardActor("zzzzzzzzzzzzzzzz"), "unknown id gives null");
+    });
+
+    it("[CB2-KEY-2] a status resist roll for a token stores state under the token id and hits the token actor", async () => {
+      const actor = await createTempCharacter({ name: "Q-CB2KEY2" });
+      const tok   = await placeUnlinkedToken(actor);
+      const before = new Set(game.messages.map(m => m.id));
+      const status = "Q-CB2KEY2-Status";
+      try {
+        await _postStatusResistCard({
+          targetActorId: cardActorKeyId(tok.actor), targetName: tok.actor.name, attackerName: "Q CB2KEY2 Attacker",
+          charmName: "Q CB2KEY2 Charm", status, resistPool: "0", onFail: "applyCrippling",
+        });
+        const msg = await waitFor(() => game.messages.contents.findLast(m => !before.has(m.id) && m.flags?.exalted2e?.statusResist));
+        let el = await msg.renderHTML();
+        const btn = el.querySelector(".btn-roll-resist");
+        assert.equal(btn.dataset.cardState, `resisted.${tok.id}`, "button key uses the token id");
+        btn.click();
+
+        await waitFor(() => getCardState(game.messages.get(msg.id), `resisted.${tok.id}`));
+        assert.notOk(getCardState(game.messages.get(msg.id), `resisted.${actor.id}`), "base actor key is not set");
+        await waitFor(() => tok.actor.effects.some(e => e.flags?.exalted2e?.charmStatus === status));
+        assert.isFalse(actor.effects.some(e => e.flags?.exalted2e?.charmStatus === status), "base actor got no status");
+
+        el = await game.messages.get(msg.id).renderHTML();
+        assert.isTrue(el.querySelector(".btn-roll-resist").disabled, "button stays done after re-render");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+
+    it("[CB2-KEY-3] two tokens of one base actor each get their own GM pool row, and the token's own traits set the cap", async () => {
+      const actor = await createTempCharacter({ name: "Q-CB2KEY3", str: 2 });
+      const tokA  = await placeUnlinkedToken(actor, { x: 100, y: 100 });
+      const tokB  = await placeUnlinkedToken(actor, { x: 200, y: 100 });
+      await tokA.actor.update({ "system.attributes.strength.value": 5 });
+      const before = new Set(game.messages.map(m => m.id));
+      const msg = await postKeyPoolCard();
+      const rows = () => game.messages.get(msg.id).flags.exalted2e.gmRollPool.rolls;
+      try {
+        // Token A has Strength 5, so 7 successes is legal. The base actor (Strength 2) caps at 4.
+        assert.isTrue(await applyGmPoolRoll(msg, { actorId: tokA.id, successes: 7 }, game.user), "token A accepted");
+        assert.isFalse(await applyGmPoolRoll(msg, { actorId: tokA.id, successes: 1 }, game.user), "token A cannot roll twice");
+        assert.isTrue(await applyGmPoolRoll(msg, { actorId: tokB.id, successes: 3 }, game.user), "token B has its own row");
+        assert.isFalse(await applyGmPoolRoll(msg, { actorId: tokB.id, successes: 7 }, game.user), "token B is capped by its own Strength");
+        assert.deepEqual(rows().map(r => r.actorId).sort(), [tokA.id, tokB.id].sort(), "rows are keyed by token id");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+  });
+
+  describe("GM pool button follows the viewer", () => {
+    before(() => assertTestWorld());
+    afterEach(async () => { await sweep(); });
+
+    async function postBtnPoolCard() {
+      const cardData = {
+        description: "Q CB2-BTN pool", traits: ["strength"], traitLabels: ["strength"], traitList: "strength",
+        difficulty: 2, rolls: []
+      };
+      const content = await foundry.applications.handlebars.renderTemplate(TPL("gm-roll-pool-card"), cardData);
+      return ChatMessage.create({
+        content,
+        flags:   { exalted2e: { gmRollPool: cardData } },
+        speaker: ChatMessage.getSpeaker({ user: game.user })
+      });
+    }
+
+    it("[CB2-BTN-1] syncGmPoolButton shows done for the actor that rolled and open again for another actor", async () => {
+      const a = await createTempCharacter({ name: "Q-CB2BTN1-A" });
+      const b = await createTempCharacter({ name: "Q-CB2BTN1-B" });
+      const before = new Set(game.messages.map(m => m.id));
+      const msg = await postBtnPoolCard();
+      try {
+        assert.isTrue(await applyGmPoolRoll(msg, { actorId: a.id, successes: 1 }, game.user));
+        const fresh = game.messages.get(msg.id);
+        const el    = await fresh.renderHTML();
+        const btn   = el.querySelector(".btn-gm-pool-roll");
+        const openLabel = btn.textContent.trim();
+
+        syncGmPoolButton(fresh, btn, a);
+        assert.isTrue(btn.disabled, "disabled for the actor that rolled");
+        assert.isTrue(btn.classList.contains("ex2e-btn--done"));
+        assert.include(btn.textContent, game.i18n.localize("EX2E.GmRollRolled"));
+
+        syncGmPoolButton(fresh, btn, b);
+        assert.isFalse(btn.disabled, "enabled again for another actor");
+        assert.isFalse(btn.classList.contains("ex2e-btn--done"));
+        assert.equal(btn.textContent.trim(), openLabel, "original label is back");
+        assert.ok(btn.querySelector("i.fa-dice"), "icon is back");
+
+        syncGmPoolButton(fresh, btn, a);
+        assert.isTrue(btn.disabled, "done again when the first actor is selected again");
+      } finally {
+        await deleteNewMessages(before);
+      }
+    });
+
+    it("[CB2-BTN-2] refreshGmPoolButtons updates the cards that are in the DOM", async () => {
+      const a = await createTempCharacter({ name: "Q-CB2BTN2-A" });
+      const b = await createTempCharacter({ name: "Q-CB2BTN2-B" });
+      const before = new Set(game.messages.map(m => m.id));
+      const msg = await postBtnPoolCard();
+      let el = null;
+      try {
+        assert.isTrue(await applyGmPoolRoll(msg, { actorId: a.id, successes: 1 }, game.user));
+        el = await game.messages.get(msg.id).renderHTML();
+        el.dataset.messageId ||= msg.id;
+        document.body.append(el);
+        const btn = el.querySelector(".btn-gm-pool-roll");
+
+        refreshGmPoolButtons(a);
+        assert.isTrue(btn.disabled, "done for the actor that rolled");
+        refreshGmPoolButtons(b);
+        assert.isFalse(btn.disabled, "open for the other actor");
+        refreshGmPoolButtons(null);
+        assert.isFalse(btn.disabled, "open with no actor");
+      } finally {
+        el?.remove();
+        await deleteNewMessages(before);
+      }
+    });
+  });
+
+  describe("Sentence text", () => {
+    before(() => assertTestWorld());
+    afterEach(async () => { await sweep(); });
+
+    it("[CB2-LBL-1] the poison tick sentence uses a lower-case damage type in the current language", () => {
+      const label  = game.i18n.localize("EX2E.DamageLethal");
+      const inline = damageTypeInline("lethal", game.i18n);
+      assert.equal(inline, label.toLocaleLowerCase(game.i18n.lang), "label is lower-cased");
+      const line = game.i18n.format("EX2E.PoisonTickDamage", { damage: 3, type: inline });
+      assert.include(line, inline, "sentence carries the lower-case type");
+      assert.notInclude(line, label === inline ? "\u0000" : label, "sentence does not carry the capitalized label");
+    });
+  });
+
+  describe("Crafting labels", () => {
+    before(() => assertTestWorld());
+    afterEach(async () => { await sweep(); });
+
+    it("[CB2-ART-1] the crafting dialog shows the short Rating label", async () => {
+      const short = game.i18n.localize("EX2E.ArtifactRatingShort");
+      assert.notEqual(short, "EX2E.ArtifactRatingShort", "key exists");
+      assert.notEqual(short, game.i18n.localize("EX2E.ArtifactRating"), "short differs from the full label");
+      const el = await renderToElement("systems/exalted2e/templates/dialog/artifact-crafting-dialog.hbs", {
+        phase: "preroll", project: { name: "Q CB2 Project", rating: 3, material: "" },
+      });
+      const labels = [...el.querySelectorAll(".artifact-project-info .label")].map(n => n.textContent.trim());
+      assert.include(labels, short, "dialog row uses the short label");
+      assert.notInclude(labels, game.i18n.localize("EX2E.ArtifactRating"), "dialog row does not use the full label");
     });
   });
 

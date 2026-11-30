@@ -9,7 +9,7 @@ import { evaluateCharmFormula } from "../documents/item.mjs";
 import { ex2eCan }          from "../helpers/permissions.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
 import { isOathBotchEligible } from "../helpers/oath-botch.mjs";
-import { applyCardState, getCardState, setCardState, beginCardAction, endCardAction } from "../helpers/card-state.mjs";
+import { applyCardState, getCardState, setCardState, beginCardAction, endCardAction, cardActorKeyId, resolveCardActor } from "../helpers/card-state.mjs";
 import { computeAttackOutcome } from "../rolls/attack-math.mjs";
 import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
@@ -31,12 +31,19 @@ import { Step2SocialDefenseDialog } from "../dialogs/step2-social-defense-dialog
 import { computeGmRollPool } from "../dialogs/gm-roll-pool-dialog.mjs";
 import {
   hasActorRolled,
+  gmPoolButtonState,
   isPendingFresh,
   canRecordPoolRoll,
   appendPoolRoll,
   maxPoolSuccesses,
   isValidPoolRollPayload
 } from "../helpers/gm-roll-pool.mjs";
+import {
+  isValidVillainyPayload,
+  isValidSignReversePayload,
+  canResolveVillainy,
+  canReverseSign
+} from "../helpers/card-proxy.mjs";
 import { rollExhaustion }    from "../rolls/unit-action-roll.mjs";
 import { getTargetPenaltyChanges, collectStatusApplyCharms } from "../rolls/charm-event-math.mjs";
 import { resistPoolDice, statusResistOutcome, resistStateKey, pickResistPool } from "../rolls/status-resist-math.mjs";
@@ -276,7 +283,7 @@ async function _applyOverdriveDamageRecovery(targetActor, effectivePool) {
 // stored resistDice, so the card and the roll always match.
 // Exported for Quench (CB-RS-3).
 export async function _postStatusResistCard({ targetActorId, targetName, attackerName, charmName, status, resistPool, onFail }) {
-  const target     = game.actors.get(targetActorId);
+  const target     = resolveCardActor(targetActorId);
   const resistDice = resistPoolDice(evaluateCharmFormula(resistPool, target?.getRollData?.() ?? {}, 0));
   const data = { targetActorId, targetName, attackerName, charmName, status, resistPool, resistDice, onFail };
   const content = await foundry.applications.handlebars.renderTemplate(
@@ -547,6 +554,9 @@ const _gmPoolQueues = new Map();
 
 /** Show the Roll button as done for this viewer. Keeps the leading icon. */
 function _markGmPoolButtonRolled(btn) {
+  // Keep the open markup once, so the button can be restored when the viewer switches token.
+  if (btn.dataset.openHtml === undefined) btn.dataset.openHtml = btn.innerHTML;
+  btn.dataset.gmPoolDone = "1";
   btn.disabled = true;
   btn.classList.add("ex2e-btn--done");
   const icon = btn.querySelector("i");
@@ -554,10 +564,54 @@ function _markGmPoolButtonRolled(btn) {
   if (icon) btn.prepend(icon);
 }
 
+/** Undo _markGmPoolButtonRolled. Does nothing for a button this code did not mark. */
+function _restoreGmPoolButton(btn) {
+  if (btn.dataset.gmPoolDone !== "1") return;
+  btn.innerHTML = btn.dataset.openHtml ?? btn.innerHTML;
+  btn.disabled = false;
+  btn.classList.remove("ex2e-btn--done");
+  delete btn.dataset.gmPoolDone;
+}
+
+/**
+ * Set one Roll button for one viewer actor (default: the selected token's
+ * actor, else the user's character). Called on render and on token selection.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} btn
+ * @param {Actor|null} [viewActor]
+ */
+export function syncGmPoolButton(message, btn, viewActor = resolveUserActor()) {
+  const record = message?.flags?.exalted2e?.gmRollPool;
+  if (!record || !btn) return;
+  const viewId  = viewActor ? cardActorKeyId(viewActor) : null;
+  const viewKey = viewId ? `${message.id}:${viewId}` : null;
+  if (viewKey && hasActorRolled(record, viewId)) _gmPoolPending.delete(viewKey);
+  const state = gmPoolButtonState({
+    record,
+    actorId: viewId,
+    pending: !!viewKey && _isGmPoolPending(viewKey)
+  });
+  if (state === "rolled") _markGmPoolButtonRolled(btn);
+  else _restoreGmPoolButton(btn);
+}
+
+/**
+ * Re-evaluate every GM roll pool button that is in the DOM (chat log and pop-outs).
+ * Called from the existing controlToken callback in hooks/combat-hud.mjs.
+ * @param {Actor|null} [viewActor]
+ */
+export function refreshGmPoolButtons(viewActor = resolveUserActor()) {
+  for (const btn of document.querySelectorAll("[data-message-id] .btn-gm-pool-roll")) {
+    const id      = btn.closest("[data-message-id]")?.dataset.messageId;
+    const message = id ? game.messages.get(id) : null;
+    if (message) syncGmPoolButton(message, btn, viewActor);
+  }
+}
+
 async function _applyGmPoolRollNow(message, actorId, successes, user) {
   const fresh  = game.messages.get(message.id) ?? message;
   const record = fresh.flags?.exalted2e?.gmRollPool;
-  const actor  = game.actors.get(actorId);
+  const actor  = resolveCardActor(actorId);
   const pool   = actor ? computeGmRollPool(actor, record?.traits ?? []) : 0;
 
   const check = canRecordPoolRoll(record, {
@@ -572,7 +626,7 @@ async function _applyGmPoolRollNow(message, actorId, successes, user) {
     return false;
   }
 
-  const updatedRecord = appendPoolRoll(record, { actorId: actor.id, actorName: actor.name, successes });
+  const updatedRecord = appendPoolRoll(record, { actorId, actorName: actor.name, successes });
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/gm-roll-pool-card.hbs",
     updatedRecord
@@ -634,6 +688,153 @@ export async function handleRecordGmPoolRollRequest(payload) {
   const user    = game.users.get(payload.userId);
   if (!message || !user) return false;
   return applyGmPoolRoll(message, { actorId: payload.actorId, successes: payload.successes }, user);
+}
+
+// ── Actor-owner proxy: Act of Villainy and Greater Sign ────────────────────
+// A user who owns the actor but did not post the card cannot update it. The
+// click handler calls the request function. When the user can update the
+// message it runs the apply function at once. Otherwise it sends a socket
+// action and the GM client runs the same apply function. The GM trusts
+// payload.userId (Foundry does not say who sent a socket message), so the
+// apply functions check that the user owns the actor.
+
+/** messageId -> tail of the write queue for that message, so two requests never overlap. */
+const _proxyQueues = new Map();
+
+function _serialForMessage(messageId, task) {
+  const prev  = _proxyQueues.get(messageId) ?? Promise.resolve();
+  const run   = prev.catch(() => {}).then(task);
+  _proxyQueues.set(messageId, run);
+  const clear = () => { if (_proxyQueues.get(messageId) === run) _proxyQueues.delete(messageId); };
+  run.then(clear, clear);
+  return run;
+}
+
+/**
+ * GM side. Record the Act of Villainy roll: lower Limit and re-render the card.
+ * @param {ChatMessage} message
+ * @param {{ successes: number }} data
+ * @param {User} user  the user who clicked Roll
+ * @returns {Promise<boolean>} true when the card was updated
+ */
+export async function applyActOfVillainyResult(message, { successes } = {}, user = game.user) {
+  if (!message?.id) return false;
+  return _serialForMessage(message.id, async () => {
+    const fresh = game.messages.get(message.id) ?? message;
+    const aov   = fresh.flags?.exalted2e?.actOfVillainy;
+    const actor = aov?.actorId ? game.actors.get(aov.actorId) : null;
+    const check = canResolveVillainy(aov, {
+      userOwnsActor: !!(actor && user && actor.testUserPermission(user, "OWNER")),
+      successes
+    });
+    if (!check.ok) {
+      console.warn(`Exalted 2e | Act of Villainy: roll rejected (${check.reason})`,
+        { messageId: message.id, userId: user?.id });
+      return false;
+    }
+    await _resolveActOfVillainy(fresh, successes);
+    return true;
+  });
+}
+
+/**
+ * Client side. Write the result directly when this user can update the card,
+ * else ask the active GM through the socket.
+ * @returns {Promise<boolean|"socket">} true when written, "socket" when sent, false when nobody could take it
+ */
+export async function requestActOfVillainyResult(message, { successes }) {
+  if (message.canUserModify(game.user, "update")) {
+    return applyActOfVillainyResult(message, { successes }, game.user);
+  }
+  const gm = game.users.activeGM;
+  if (!gm) {
+    ui.notifications.warn(game.i18n.localize("EX2E.CardStateNoGM"));
+    return false;
+  }
+  game.socket.emit("system.exalted2e", {
+    action:     "resolveActOfVillainy",
+    messageId:  message.id,
+    successes,
+    userId:     game.user.id,
+    targetGmId: gm.id
+  });
+  return "socket";
+}
+
+/** Socket entry for `resolveActOfVillainy` (called from module/exalted2e.mjs). */
+export async function handleResolveActOfVillainyRequest(payload) {
+  if (!game.user.isGM) return false;
+  if (!isValidVillainyPayload(payload)) return false;
+  const message = game.messages.get(payload.messageId);
+  const user    = game.users.get(payload.userId);
+  if (!message || !user) return false;
+  return applyActOfVillainyResult(message, { successes: payload.successes }, user);
+}
+
+/**
+ * GM side. Reverse a Greater Sign activation and re-render the card as reversed.
+ * @param {ChatMessage} message
+ * @param {User} user  the user who clicked Reverse
+ * @returns {Promise<boolean>} true when the sign was reversed
+ */
+export async function applyGreaterSignReverse(message, user = game.user) {
+  if (!message?.id) return false;
+  return _serialForMessage(message.id, async () => {
+    const fresh  = game.messages.get(message.id) ?? message;
+    const record = fresh.flags?.exalted2e?.signActivation;
+    const actor  = record?.actorId ? game.actors.get(record.actorId) : null;
+    const item   = record?.itemId ? actor?.items.get(record.itemId) : null;
+    const check  = canReverseSign(record, {
+      userOwnsActor: !!(actor && user && actor.testUserPermission(user, "OWNER")),
+      itemExists:    !!item
+    });
+    if (!check.ok) {
+      console.warn(`Exalted 2e | Greater Sign: reverse rejected (${check.reason})`,
+        { messageId: message.id, userId: user?.id });
+      return false;
+    }
+    const { _reverseGreaterSignActivation, _renderGreaterSignCard } = await import(
+      "../sheets/actor/character-sheet.mjs"
+    );
+    await _reverseGreaterSignActivation(actor, item);
+    // Re-render the card with the same renderer as the activation, so the
+    // reversed state is in the stored content and survives every render.
+    const content = await _renderGreaterSignCard(item, { reversed: true });
+    await fresh.update({
+      content,
+      flags: { exalted2e: { signActivation: { ...record, reversed: true } } }
+    });
+    return true;
+  });
+}
+
+/** Client side. Same shape as requestActOfVillainyResult. */
+export async function requestGreaterSignReverse(message) {
+  if (message.canUserModify(game.user, "update")) {
+    return applyGreaterSignReverse(message, game.user);
+  }
+  const gm = game.users.activeGM;
+  if (!gm) {
+    ui.notifications.warn(game.i18n.localize("EX2E.CardStateNoGM"));
+    return false;
+  }
+  game.socket.emit("system.exalted2e", {
+    action:     "reverseGreaterSign",
+    messageId:  message.id,
+    userId:     game.user.id,
+    targetGmId: gm.id
+  });
+  return "socket";
+}
+
+/** Socket entry for `reverseGreaterSign` (called from module/exalted2e.mjs). */
+export async function handleReverseGreaterSignRequest(payload) {
+  if (!game.user.isGM) return false;
+  if (!isValidSignReversePayload(payload)) return false;
+  const message = game.messages.get(payload.messageId);
+  const user    = game.users.get(payload.userId);
+  if (!message || !user) return false;
+  return applyGreaterSignReverse(message, user);
 }
 
 // ── Chat-card hook registrations ───────────────────────────────────────────
@@ -776,33 +977,30 @@ export function registerChatCardHooks() {
           }
           const item = record.itemId ? actor.items.get(record.itemId) : null;
           if (!item) return;
-          if (!message.canUserModify(game.user, "update")) {
-            ui.notifications.warn(game.i18n.localize("EX2E.CardCannotUpdate"));
+          if (!message.canUserModify(game.user, "update") && !game.users.activeGM) {
+            ui.notifications.warn(game.i18n.localize("EX2E.CardStateNoGM"));
             return;
           }
 
           const btn = ev.currentTarget;
-          btn.disabled = true; // prevent double-click while async work runs
+          btn.disabled = true; // prevent double-click while the request runs
 
-          let reversed = false;
           try {
-            const { _reverseGreaterSignActivation, _renderGreaterSignCard } = await import(
-              "../sheets/actor/character-sheet.mjs"
-            );
-            await _reverseGreaterSignActivation(actor, item);
-            reversed = true;
-            // Re-render the card with the same renderer as the activation, so the
-            // reversed state is in the stored content and survives every render.
-            const content = await _renderGreaterSignCard(item, { reversed: true });
-            await message.update({
-              content,
-              flags: { exalted2e: { signActivation: { ...record, reversed: true } } }
-            });
-
-            ui.notifications.info(game.i18n.localize("EX2E.GreaterSignReversed"));
+            const done = await requestGreaterSignReverse(message);
+            if (done) {
+              ui.notifications.info(game.i18n.localize("EX2E.GreaterSignReversed"));
+            } else {
+              btn.disabled = false;
+            }
+            if (done === "socket") {
+              // The GM may reject the request. Free the button when the card never changes.
+              setTimeout(() => {
+                if (!game.messages.get(message.id)?.flags?.exalted2e?.signActivation?.reversed) btn.disabled = false;
+              }, 10000);
+            }
           } catch (err) {
             console.error("exalted2e | Greater Sign reverse failed", err);
-            if (!reversed) btn.disabled = false;
+            btn.disabled = false;
           }
         });
       }
@@ -1758,9 +1956,9 @@ export function registerChatCardHooks() {
       const resistPool = btn.dataset.resistPool;
       const onFail     = btn.dataset.onFail;
       const status     = btn.dataset.status;
-      const target     = game.actors.get(targetId);
+      const target     = resolveCardActor(targetId);
       if (!target) return;
-      const stateKey = resistStateKey(target.id);
+      const stateKey = resistStateKey(targetId);
       if (!target.isOwner) {
         ui.notifications.warn(game.i18n.localize("EX2E.NotOwner"));
         return;
@@ -2329,18 +2527,18 @@ export function registerChatCardHooks() {
           ?.addEventListener("click", async (ev) => {
             const btn = ev.currentTarget;
             if (btn.disabled) return;
-            if (!message.canUserModify(game.user, "update")) {
-              ui.notifications.warn(game.i18n.localize("EX2E.CardCannotUpdate"));
-              return;
-            }
-            btn.disabled = true;
 
             const actor = game.actors.get(aov.actorId);
             if (!actor?.isOwner) {
               ui.notifications.warn(game.i18n.localize("EX2E.NotOwner"));
-              btn.disabled = false;
               return;
             }
+            // Check for a GM before rolling, so a roll is never posted and then lost.
+            if (!message.canUserModify(game.user, "update") && !game.users.activeGM) {
+              ui.notifications.warn(game.i18n.localize("EX2E.CardStateNoGM"));
+              return;
+            }
+            btn.disabled = true;
 
             let rolled = false;
             try {
@@ -2354,7 +2552,8 @@ export function registerChatCardHooks() {
               const result = await roll.evaluate();
               await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
               rolled = true;
-              await _resolveActOfVillainy(message, result.successes);
+              const sent = await requestActOfVillainyResult(message, { successes: result.successes ?? 0 });
+              if (!sent) ui.notifications.warn(game.i18n.localize("EX2E.GmRollNotRecorded"));
             } catch (err) {
               console.error("exalted2e | Act of Villainy roll failed", err);
               if (!rolled) btn.disabled = false;
@@ -2452,7 +2651,7 @@ export function registerChatCardHooks() {
         if (btn.disabled) return;
         const actorId = btn.dataset.actorId;
         const charged = btn.dataset.charged === "true";
-        const actor   = game.actors.get(actorId);
+        const actor   = resolveCardActor(actorId);
         if (!actor || !actor.isOwner) return;
         if (stateKey && !message.canUserModify(game.user, "update") && !game.users.activeGM) {
           ui.notifications.warn(game.i18n.localize("EX2E.CardStateNoGM"));
@@ -2485,17 +2684,8 @@ export function registerChatCardHooks() {
     if (!btn) return;
 
     // Per viewer: done when this viewer's actor already rolled or has a roll in flight.
-    const record    = message.flags?.exalted2e?.gmRollPool;
-    const viewActor = resolveUserActor();
-    if (record && viewActor) {
-      const viewKey = `${message.id}:${viewActor.id}`;
-      if (hasActorRolled(record, viewActor.id)) {
-        _gmPoolPending.delete(viewKey);
-        _markGmPoolButtonRolled(btn);
-      } else if (_isGmPoolPending(viewKey)) {
-        _markGmPoolButtonRolled(btn);
-      }
-    }
+    // syncGmPoolButton runs again when the viewer selects another token.
+    syncGmPoolButton(message, btn);
 
     btn.addEventListener("click", async (ev) => {
       ev.preventDefault();
@@ -2510,8 +2700,9 @@ export function registerChatCardHooks() {
         return;
       }
 
-      const pendingKey = `${message.id}:${actor.id}`;
-      if (hasActorRolled(current, actor.id) || _isGmPoolPending(pendingKey)) {
+      const actorKey   = cardActorKeyId(actor);
+      const pendingKey = `${message.id}:${actorKey}`;
+      if (hasActorRolled(current, actorKey) || _isGmPoolPending(pendingKey)) {
         ui.notifications.warn(game.i18n.format("EX2E.GmRollAlreadyRolled", { name: actor.name }));
         _markGmPoolButtonRolled(btn);
         return;
@@ -2532,11 +2723,12 @@ export function registerChatCardHooks() {
         const result = await roll.evaluate();
         await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
 
-        const sent = await recordGmPoolRoll(message, { actorId: actor.id, successes: result.successes ?? 0 });
+        const sent = await recordGmPoolRoll(message, { actorId: actorKey, successes: result.successes ?? 0 });
         if (sent) {
           _markGmPoolButtonRolled(btn);
         } else {
           _gmPoolPending.delete(pendingKey);
+          _restoreGmPoolButton(btn);
           btn.disabled = false;
           // GM's own path: the write was rejected. (The no-GM case already warned.)
           if (message.canUserModify(game.user, "update")) {
@@ -2546,6 +2738,7 @@ export function registerChatCardHooks() {
       } catch (err) {
         console.error("Exalted 2e | GM roll pool: roll failed", err);
         _gmPoolPending.delete(pendingKey);
+        _restoreGmPoolButton(btn);
         btn.disabled = false;
       }
     });
@@ -2570,7 +2763,7 @@ export function registerChatCardHooks() {
       const difficulty = Number(resistDifficulty) || 0;
       const stateKey   = resistStateKey(actorId);
 
-      const actor = game.actors.get(actorId);
+      const actor = resolveCardActor(actorId);
       if (!actor?.isOwner) {
         ui.notifications.warn(game.i18n.localize("EX2E.NotOwner"));
         b.disabled = false;
@@ -2671,7 +2864,10 @@ export function wireAttackSuccess() {
   Hooks.on("exalted2e.attackSuccess", async ({ attackerActorId, attack }) => {
     const actor = game.actors.get(attackerActorId);
     if (!actor) return;
-    const targetActor = attack.targetId ? game.actors.get(attack.targetId) : null;
+    // targetKeyId is the token id for an unlinked token, so the effects land on the token actor.
+    const targetActor = (attack.targetKeyId ?? attack.targetId)
+      ? resolveCardActor(attack.targetKeyId ?? attack.targetId)
+      : null;
     await actor._fireRecoveryEvent("onAttackSuccess", targetActor);
     if (targetActor) {
       const activatedItems = (attack.attackCharms ?? [])
@@ -2693,7 +2889,7 @@ export function wireAttackSuccess() {
       for (const c of statusCharms) {
         const sa = c.system.statusApply;
         await _postStatusResistCard({
-          targetActorId: targetActor.id,
+          targetActorId: cardActorKeyId(targetActor),
           targetName:    targetActor.name,
           attackerName:  actor.name,
           charmName:     c.name,
