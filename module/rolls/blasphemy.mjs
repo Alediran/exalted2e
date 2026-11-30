@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 /**
  * Post a GM-whisper Blasphemy alert card to chat.
@@ -48,9 +49,7 @@ export async function rollBlasphemySensing(infernalId, essence) {
       && a.id !== infernalId);
 
   if (!celestials.length) {
-    await ChatMessage.create({
-      content: `<p class="blasphemy-no-sensers">${game.i18n.localize("EX2E.BlasphemyNoCelestials")}</p>`,
-    });
+    await postNotice("blasphemyNoCelestials");
     return;
   }
 
@@ -66,10 +65,6 @@ export async function rollBlasphemySensing(infernalId, essence) {
     });
 
     const success = result.successes >= difficulty;
-    const key     = success ? "EX2E.BlasphemySensingSuccess" : "EX2E.BlasphemySensingFailure";
-    await ChatMessage.create({
-      content: `<p class="blasphemy-sensing-result">${game.i18n.format(key, { name: actor.name })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice(success ? "blasphemySensed" : "blasphemyUnaware", { name: actor.name }, { actor });
   }
 }

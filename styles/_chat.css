@@ -32,14 +32,7 @@
   color:      var(--ex2e-text-primary) !important;
 }
 
-/* ── Chat Roll Card ───────────────────────────────────────────────────────── */
-
-.ex2e-roll-card {
-  background:    linear-gradient(135deg, var(--ex2e-bg-darkest) 0%, var(--ex2e-bg-medium) 100%);
-  padding:       var(--ex2e-gap-md);
-  font-family:   var(--ex2e-font-body);
-  color:         var(--ex2e-text-primary);
-}
+/* ── Chat Roll Parts (dice rows, legacy header pieces) ────────────────────── */
 
 .card-header {
   display:        flex;
@@ -64,10 +57,6 @@
 
 .roll-cost  { color: var(--ex2e-dmg-lethal);   font-size: var(--ex2e-font-size-sm); }
 .roll-stunt { color: var(--ex2e-success);       font-size: var(--ex2e-font-size-sm); }
-
-/* Foundry v13 applies an explicit button color that beats inherited values.
-   Override it for all action buttons inside any chat card. */
-.ex2e-roll-card .btn-roll { color: var(--ex2e-gold-bright); }
 
 .card-title {
   font-family: var(--ex2e-font-title);

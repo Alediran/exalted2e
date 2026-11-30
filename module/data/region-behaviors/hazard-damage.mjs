@@ -1,6 +1,7 @@
 import { evaluateCharmFormula } from "../../documents/item.mjs";
 import { checkHazardImmunity } from "../../helpers/hazard-immunity.mjs";
-import { hazardAction, hazardPoolSize, hazardDamageMessage, hazardTraumaLabel } from "./hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardTraumaLabel } from "./hazard-math.mjs";
+import { postNotice } from "../../helpers/notice-cards.mjs";
 
 export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
 
@@ -47,10 +48,7 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
 
     if (action === "immune") {
       const hazardName = this.parent?.parent?.name ?? "Hazard";
-      await ChatMessage.create({
-        content: `<em>${foundry.utils.escapeHTML(actor.name)} ${game.i18n.localize("EX2E.HazardImmune")} ${foundry.utils.escapeHTML(hazardName)}.</em>`,
-        speaker: ChatMessage.getSpeaker({ actor }),
-      });
+      await postNotice("hazardImmune", { actor: actor.name, hazard: hazardName }, { actor });
       return;
     }
 
@@ -77,18 +75,12 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     if (result.successes > 0) {
       await actor.applyDamage(result.successes, this.traumaType);
     }
-    const msg = hazardDamageMessage({
-      actorName:  foundry.utils.escapeHTML(actor.name),
+    await postNotice("hazardDamage", {
+      actor:      actor.name,
       hits:       result.successes,
       traumaType: this.traumaType,
-      hazardName: foundry.utils.escapeHTML(hazardName),
-    }, game.i18n);
-    if (msg) {
-      await ChatMessage.create({
-        content: `<em>${msg}</em>`,
-        speaker: ChatMessage.getSpeaker({ actor }),
-      });
-    }
+      hazard:     hazardName,
+    }, { actor });
   }
 
   static async #postResistanceCard(actor) {

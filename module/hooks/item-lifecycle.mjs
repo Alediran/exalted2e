@@ -8,6 +8,7 @@
 
 import { ex2eCan } from "../helpers/permissions.mjs";
 import { canLearnCelestialMA, canLearnSiderealMA } from "../helpers/ma-validation.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 export function registerItemLifecycleHooks() {
 
@@ -554,10 +555,8 @@ export function registerItemLifecycleHooks() {
         // stat-bonus AEs stamped by this destiny's resplendencies.
         await removeResplendencyEffects(actor, { destinyId: item.id });
       }
-      await ChatMessage.create({
-        content: game.i18n.format("EX2E.ResplendentEndedChat", { identity: item.system.identity || item.name }),
-        speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined,
-      });
+      await postNotice("resplendentEnded",
+        { identity: item.system.identity || item.name }, { actor: actor ?? null });
     } catch (err) {
       _resplendentEndPending.delete(item.id);
       throw err;

@@ -20,7 +20,9 @@ import { bankStuntReward } from "../combat/stunt-payment.mjs";
 import { computeAttackCharmBonus, computeSocialCharmBonus } from "./charm-combat-math.mjs";
 import { aggregateExtraActionsMaxFromAEs, aggregateSpeedModifierFromAEs, getMasteryDiscount, getAttackSuccessMultiplier, getExtraSuccessMultiplierFromCharms, getAttackSuccessBonusFromCharms, getMinimumDamageFromCharms, aggregateRawDamageBonusFromCharms, getEssenceDrainFromCharms, getTargetWillpowerDrainFromCharms, aggregateAbilityDiceBonusFromCharms, getRawDamageMultiplierFromCharms, getPostSoakDamageMultiplierFromCharms, getDamageSuccessMultiplierFromCharms, getIgnoreSoakFromCharms, aggregateSocialSuccessBonusFromCharms, aggregateSocialSuccessMultiplierFromCharms, getClockworkAutoSuccessFromCharms, getHarmImmaterialFromCharms, aggregateCombatDiceBonusFromCharms, hasUpgradeWeaponRangeFromCharms, getMajesticResistanceTypeFromCharms, getAddAppearanceDiceFromCharms, aggregateIncomingAttackDicePenaltyFromCharms, hasMakesAttackUnexpectedFromItems, hasFirstAttackUnexpectedFromCharms, aggregateJoinBattleSuccessBonusFromCharms } from "./charm-passive-math.mjs";
 import { evaluateCharmFormula, sendCombinedActivationCard } from "../documents/item.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 import { getTerrainBonuses } from "../helpers/terrain.mjs";
+import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
 /**
  * ExaltedRoll – Handles the Exalted 2e d10 dice pool mechanic.
@@ -399,15 +401,11 @@ export class ExaltedRoll {
         const resistedNames = miResistedIds
           .map(id => actor.effects.get(id)?.name ?? "?")
           .join(", ");
-        await ChatMessage.create({
-          content: game.i18n.format("EX2E.ResistanceSpentWP", {
-            name:  actor.name,
-            wp:    miWpToResist,
-            charm: resistedNames,
-          }),
-          whisper: ChatMessage.getWhisperRecipients("GM"),
-          speaker: ChatMessage.getSpeaker({ actor }),
-        });
+        await postNotice("resistanceSpentWP", {
+          name:  actor.name,
+          wp:    miWpToResist,
+          charm: resistedNames,
+        }, { actor, whisper: ChatMessage.getWhisperRecipients("GM") });
       }
       // Delete resisted Compel AEs; Servitude carries gmOnlyRemoval and must be lifted by the GM.
       const compelIds = miResistedIds.filter(id => {
@@ -1473,22 +1471,11 @@ export class ExaltedRoll {
       : 0;
 
     // ── Build chat content ────────────────────────────────────────────────
-    const hitLabel = hit
-      ? `<strong style="color:green">${game.i18n.localize("EX2E.Hit")}</strong>`
-      : `<strong style="color:crimson">${game.i18n.localize("EX2E.Miss")}</strong>`;
-    let content = `<div class="attack-result">
-      <h3>${actor.name} — ${attack.name}</h3>
-      <p>Pool ${pool}${woundPenalty ? ` (−${woundPenalty} wound penalty)` : ""} → <strong>${successes}</strong> successes</p>
-      <p>vs ${target.name} DV ${targetDV} — ${hitLabel}</p>`;
-
-    if (hit) {
-      if (hardnessStops) {
-        content += `<p>Raw ${rawPool}${dmgType} — stopped by hardness ${targetHardness}</p>`;
-      } else {
-        content += `<p>Raw ${rawPool}${dmgType} − soak ${targetSoak} = <strong>${finalDamage}${dmgType}</strong></p>`;
-      }
-    }
-    content += `</div>`;
+    const content = buildNpcAttackHtml({
+      actorName: actor.name, attackName: attack.name, pool, woundPenalty, successes,
+      targetName: target.name, targetDV, hit, hardnessStops,
+      rawPool, dmgType, targetHardness, targetSoak, finalDamage,
+    }, game.i18n);
 
     const message = await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),

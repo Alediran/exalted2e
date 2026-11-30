@@ -6,6 +6,7 @@
 import { CharmTreeDialog } from "../apps/charm-tree-dialog.mjs";
 import { ImportDialog }    from "../apps/import-dialog.mjs";
 import { _getTheCircleFolder, _isInTheCircle } from "../setup/seeders.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 // ── The Circle — party helpers ─────────────────────────────────────────────
 
@@ -95,11 +96,8 @@ async function _onCircleAwardXp() {
     });
   }
   const charNames = chars.map(a => a.name).join(", ");
-  const noteStr   = note ? ` (${note})` : "";
-  await ChatMessage.create({
-    content: `<p><strong>${game.i18n.format("EX2E.CircleXPAwarded", { xp, note: noteStr })}</strong><br>${charNames}</p>`,
-    style:   CONST.CHAT_MESSAGE_STYLES.OTHER,
-  });
+  await postNotice("circleXpAwarded", { xp, note, names: charNames },
+    { style: CONST.CHAT_MESSAGE_STYLES.OTHER });
 }
 
 async function _onCircleRest() {
@@ -124,10 +122,7 @@ async function _onCircleRest() {
       "system.scenePeripheral":         0,
     });
   }
-  await ChatMessage.create({
-    content: `<p>${game.i18n.localize("EX2E.CircleRestComplete")}</p>`,
-    style:   CONST.CHAT_MESSAGE_STYLES.OTHER,
-  });
+  await postNotice("circleRestComplete", {}, { style: CONST.CHAT_MESSAGE_STYLES.OTHER });
 }
 
 // ── GM Scene Controls: Place Hazard (one button per shape) ─────────────────

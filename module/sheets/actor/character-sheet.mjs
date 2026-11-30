@@ -22,6 +22,7 @@ import { sanctifyOathBinding } from "../../helpers/oath.mjs";
 import { CraftingRollDialog }     from "../../dialogs/crafting-roll-dialog.mjs";
 import { ArtifactCraftingDialog } from "../../dialogs/artifact-crafting-dialog.mjs";
 import { ResplendentParadoxDialog } from "../../dialogs/resplendent-paradox-dialog.mjs";
+import { postNotice } from "../../helpers/notice-cards.mjs";
 import { exceedsCraftCap, artifactSuccessTarget, effectiveArtifactAbilityReqs, meetsArtifactAbilityReqs, workshopDiceMod, assistantBonusSuccesses, actorHasWordsAsWorkshop } from "../../helpers/crafting-helpers.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -1959,8 +1960,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     if (sys.active) {
       await item.update({ "system.active": false });
-      const msg = game.i18n.format("EX2E.AnimaPowerDeactivated", { name: actor.name, power: item.name });
-      ChatMessage.create({ content: msg, speaker: ChatMessage.getSpeaker({ actor }) });
+      await postNotice("animaPowerDeactivated", { name: actor.name, power: item.name }, { actor });
       return;
     }
 
@@ -1983,8 +1983,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     await item.update({ "system.active": true });
-    const msg = game.i18n.format("EX2E.AnimaPowerActivated", { name: actor.name, power: item.name });
-    ChatMessage.create({ content: msg, speaker: ChatMessage.getSpeaker({ actor }) });
+    await postNotice("animaPowerActivated", { name: actor.name, power: item.name }, { actor });
   }
 
   static async #onViewAnimaPower(event, target) {
@@ -2630,10 +2629,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.update({ "system.trainingLedger": null });
     await actor.update({ "system.trainingLedger": ledger });
 
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format("EX2E.TrainingStarted", { actor: actor.name, charm: charm.name })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("trainingStarted", { actor: actor.name, charm: charm.name }, { actor });
   }
 
   static async #onCompleteTraining(_event, target) {
@@ -2650,10 +2646,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.update({ "system.trainingLedger": null });
     await actor.update({ "system.trainingLedger": ledger });
 
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format("EX2E.TrainingCompleted", { actor: actor.name, charm: entry.charmName })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("trainingCompleted", { actor: actor.name, charm: entry.charmName }, { actor });
   }
 
   static async #onAddCripplingInjury() {

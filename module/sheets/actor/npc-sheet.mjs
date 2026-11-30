@@ -5,6 +5,7 @@ import { editImageAction } from "../_edit-image.mjs";
 import { ex2eCan } from "../../helpers/permissions.mjs";
 import { parseCostFormula } from "../../rolls/activation-ledger.mjs";
 import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
+import { buildItemChatHtml } from "../../helpers/inline-cards.mjs";
 
 const { ActorSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -238,9 +239,14 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const TextEditor = foundry.applications.ux.TextEditor.implementation;
     const powers     = item.system.powers     ? await TextEditor.enrichHTML(item.system.powers,     enrichOpts) : "";
     const desc       = item.system.description ? await TextEditor.enrichHTML(itemDescription(item), enrichOpts) : "";
+    const typeLabel = game.i18n.localize(CONFIG.Item?.typeLabels?.[item.type] ?? item.type);
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.document }),
-      content: `<h2>${item.name}</h2>${powers}${desc}`,
+      content: buildItemChatHtml({
+        itemName: item.name, itemImg: item.img, itemType: item.type,
+        actorName: this.document.name, typeLabel,
+        powersHtml: powers, descriptionHtml: desc,
+      }, game.i18n),
       flags:   { exalted2e: { itemId: item.id, actorId: this.document.id } }
     });
   }
