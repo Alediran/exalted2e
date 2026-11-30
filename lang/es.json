@@ -360,6 +360,7 @@
     "ArtifactProjectNamePlaceholder": "ej. Gran Daiklava de Orichalco",
     "ArtifactRating": "Calificación de Artefacto",
     "ArtifactRatingBlockedTooltip": "Requiere Artesanía {craft}, Conocimiento {lore}, Ocultismo {occult}",
+    "ArtifactRatingShort": "Valoración",
     "ArtifactRoll": "Lanzar Temporada",
     "ArtifactRollAttribute": "Atributo de Tirada",
     "ArtifactSaveAndAbandon": "Abandonar Proyecto",

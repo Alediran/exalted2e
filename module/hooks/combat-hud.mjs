@@ -13,6 +13,7 @@ import { refreshTokenAnimaGlow } from "../ui/token-anima-glow.mjs";
 import { CountermagicDialog } from "../dialogs/countermagic-dialog.mjs";
 import { MassCombatActionDialog } from "../apps/mass-combat-action-dialog.mjs";
 import { HeroMassCombatDialog }   from "../apps/hero-mass-combat-dialog.mjs";
+import { refreshGmPoolButtons }   from "./chat-cards.mjs";
 
 // ── Combat Tracker Controls ────────────────────────────────────────────────
 // Inject two Exalted-specific buttons into the combat tracker:
@@ -280,7 +281,13 @@ export function wireCombatHud() {
   Hooks.on("combatStart",     _refreshAllCombatTokenRings);
   // Token selection — out-of-combat the quickbar resolves its actor from
   // the controlled token first, so refresh whenever selection changes.
-  Hooks.on("controlToken",      hudRefresh);
+  // The token change also decides which actor the GM roll pool buttons show as rolled.
+  // queueMicrotask lets Foundry finish updating the controlled set first.
+  const controlRefresh = () => {
+    hudRefresh();
+    queueMicrotask(() => refreshGmPoolButtons());
+  };
+  Hooks.on("controlToken",      controlRefresh);
   // Reflect DV-penalty AE changes (e.g., after rolling an attack, or
   // when a flurry DV AE is stamped) so the pending indicator updates.
   Hooks.on("createActiveEffect", hudRefresh);

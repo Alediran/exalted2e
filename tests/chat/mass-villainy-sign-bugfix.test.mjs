@@ -143,9 +143,9 @@ describe("Greater Sign: the card is re-rendered as reversed", () => {
 
   it("the Reverse handler re-renders the content", () => {
     const h = slice(read("module/hooks/chat-cards.mjs"),
-      "// ── Reverse Greater Sign activation", "// ── Reverse spell cast");
+      "export async function applyGreaterSignReverse", "export async function requestGreaterSignReverse");
     expect(h).toContain("_renderGreaterSignCard(item, { reversed: true })");
-    expect(h).toMatch(/message\.update\(\{\s*content,/);
+    expect(h).toMatch(/fresh\.update\(\{\s*content,/);
   });
 
   it("activation and reverse share one renderer", () => {
@@ -159,22 +159,29 @@ describe("Greater Sign: the card is re-rendered as reversed", () => {
 describe("Card update permission guard", () => {
   const cc = read("module/hooks/chat-cards.mjs");
   const sign = slice(cc, "// ── Reverse Greater Sign activation", "// ── Reverse spell cast");
-  const aovClick = slice(cc, "await _resolveActOfVillainy(message, result.successes)", "\n    });");
 
-  it("Greater Sign Reverse checks canUserModify before any refund", () => {
+  it("Greater Sign Reverse asks for a GM proxy instead of failing for a non-author", () => {
     expect(sign).toContain('canUserModify(game.user, "update")');
-    expect(sign).toContain("EX2E.CardCannotUpdate");
-    expect(sign.indexOf("canUserModify")).toBeLessThan(sign.indexOf("_reverseGreaterSignActivation(actor, item)"));
+    expect(sign).toContain("requestGreaterSignReverse(message)");
+    expect(sign).toContain("EX2E.CardStateNoGM");
+    expect(sign).not.toContain("EX2E.CardCannotUpdate");
     expect(sign).toContain("Greater Sign reverse failed");
-    expect(sign).toContain("let reversed = false;");
   });
 
-  it("Act of Villainy click checks canUserModify before the roll", () => {
-    const h = slice(cc, "[data-action='rollActOfVillainy']", "_resolveActOfVillainy(message, result.successes)");
+  it("the GM-side reverse checks ownership before any refund", () => {
+    const g = slice(cc, "export async function applyGreaterSignReverse", "export async function requestGreaterSignReverse");
+    expect(g).toContain("canReverseSign(");
+    expect(g.indexOf("canReverseSign(")).toBeLessThan(g.indexOf("_reverseGreaterSignActivation(actor, item)"));
+  });
+
+  it("Act of Villainy click checks for a GM before the roll and uses the proxy", () => {
+    const h = slice(cc, "[data-action='rollActOfVillainy']", "if (aov?.rolled)");
     expect(h).toContain('canUserModify(game.user, "update")');
-    expect(h).toContain("EX2E.CardCannotUpdate");
+    expect(h).toContain("EX2E.CardStateNoGM");
+    expect(h).toContain("requestActOfVillainyResult(message");
+    expect(h).not.toContain("EX2E.CardCannotUpdate");
     expect(h).toContain("let rolled = false;");
-    expect(aovClick).toBeTruthy();
+    expect(h.indexOf("EX2E.CardStateNoGM")).toBeLessThan(h.indexOf("roll.evaluate()"));
   });
 
   it("EX2E.CardCannotUpdate exists in both languages", () => {

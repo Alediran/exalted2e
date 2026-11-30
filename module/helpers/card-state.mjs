@@ -36,6 +36,41 @@ export function getCardState(message, key) {
 }
 
 /**
+ * Id to use for an actor in card state keys, GM pool rows and card records.
+ * An unlinked token has a synthetic actor whose `id` is the base actor id, so
+ * two tokens of one base actor would share a key. For that case use the token
+ * id. A world actor and a linked token actor keep `actor.id`, so keys on old
+ * cards still match. Both ids are 16 letters or digits, so they pass
+ * isValidCardStateKey.
+ * @param {Actor|null|undefined} actor
+ * @returns {string}
+ */
+export function cardActorKeyId(actor) {
+  if (!actor) return "";
+  if (actor.isToken && actor.token?.id) return actor.token.id;
+  return actor.id ?? "";
+}
+
+/**
+ * Find the actor behind a card key id: a world actor first, then an unlinked
+ * token actor (viewed scene first, then every scene).
+ * @param {string} id
+ * @param {object} [g=globalThis.game]  injected so Vitest can pass a fake game
+ * @returns {Actor|null}
+ */
+export function resolveCardActor(id, g = globalThis.game) {
+  if (!id || typeof id !== "string") return null;
+  const world = g?.actors?.get?.(id);
+  if (world) return world;
+  const scenes = [g?.canvas?.scene, ...(g?.scenes?.contents ?? [])].filter(Boolean);
+  for (const scene of scenes) {
+    const actor = scene.tokens?.get?.(id)?.actor;
+    if (actor) return actor;
+  }
+  return null;
+}
+
+/**
  * Decide if a user may set a card state key on a message.
  * Keys that start with `resisted` or `exhaustion` carry an actor id as the
  * second segment, and the user must own that actor.
@@ -97,7 +132,7 @@ export async function handleSetCardStateRequest({ messageId, key, value, userId 
   const allowed = canUserSetCardState({
     key,
     userCanSeeMessage: _messageVisibleTo(message, user),
-    ownsActor: id => !!game.actors.get(id)?.testUserPermission(user, "OWNER"),
+    ownsActor: id => !!resolveCardActor(id)?.testUserPermission(user, "OWNER"),
   });
   if (!allowed) return;
   await message.update({ [cardStateUpdatePath(key)]: value });

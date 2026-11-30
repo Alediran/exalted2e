@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hazardAction, hazardPoolSize, hazardTraumaLabelKey, hazardTraumaLabel, hazardDamageMessage, resolveHazardName } from "../../../module/data/region-behaviors/hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardTraumaLabelKey, hazardTraumaLabel, hazardDamageMessage, hazardTraumaInline, hazardTraumaLine, resolveHazardName } from "../../../module/data/region-behaviors/hazard-math.mjs";
 
 describe("hazardAction", () => {
   it("immune wins even for a player-owned actor with difficulty", () => {
@@ -54,7 +54,7 @@ describe("hazardDamageMessage", () => {
 
   it("formats actor, hits, localized type and hazard", () => {
     expect(hazardDamageMessage({ ...base, hits: 3 }, i18n))
-      .toBe("F(EX2E.HazardDamageMsg):actor=Sole,hits=3,type=L(EX2E.DamageLethal),hazard=Lava Field");
+      .toBe("F(EX2E.HazardDamageMsg):actor=Sole,hits=3,type=l(ex2e.damagelethal),hazard=Lava Field");
   });
 
   it("returns null when there are no hits (no damage message on 0 successes)", () => {
@@ -80,6 +80,25 @@ describe("hazardTraumaLabel", () => {
   it("hazardDamageMessage with undefined type gives an empty type", () => {
     expect(hazardDamageMessage({ actorName: "Sole", hits: 2, traumaType: undefined, hazardName: "X" }, i18n))
       .toContain("type=,");
+  });
+});
+
+describe("hazard sentence casing", () => {
+  const es = {
+    lang: "es",
+    localize: k => ({ "EX2E.DamageLethal": "Letal" })[k] ?? k,
+    format: (k, d) => k === "EX2E.HazardTraumaLine" ? `daño ${d.type}`.replace(/^d/, "D")
+      : `${d.actor} recibe ${d.hits} de daño ${d.type} de ${d.hazard}.`,
+  };
+  it("lower-cases the type inside the damage sentence", () => {
+    expect(hazardDamageMessage({ actorName: "Sole", hits: 2, traumaType: "lethal", hazardName: "Lava" }, es))
+      .toBe("Sole recibe 2 de daño letal de Lava.");
+  });
+  it("hazardTraumaInline lower-cases; hazardTraumaLine keeps the line start capitalised", () => {
+    expect(hazardTraumaInline("lethal", es)).toBe("letal");
+    expect(hazardTraumaLine("lethal", es)).toBe("Daño letal");
+    const en = { lang: "en", localize: () => "Lethal", format: (k, d) => `${d.type} damage` };
+    expect(hazardTraumaLine("lethal", en)).toBe("Lethal damage");
   });
 });
 

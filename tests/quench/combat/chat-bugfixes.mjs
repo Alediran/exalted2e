@@ -77,7 +77,8 @@ export function registerChatBugfixes(context) {
       const { hazardDamageMessage } = await import("../../../module/data/region-behaviors/hazard-math.mjs");
       const text = hazardDamageMessage({ actorName: "Sole", hits: 2, traumaType: "lethal", hazardName: "Lava" }, game.i18n);
       assert.notInclude(text, "undefined");
-      assert.include(text, game.i18n.localize("EX2E.DamageLethal"));
+      // The type is lower-case inside the sentence ("takes 2 lethal damage").
+      assert.include(text, game.i18n.localize("EX2E.DamageLethal").toLowerCase());
       assert.include(text, "Lava");
     });
   });

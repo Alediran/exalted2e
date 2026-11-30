@@ -4,7 +4,7 @@
  * The card record lives on `message.flags.exalted2e.gmRollPool`:
  *   { description, traits, traitLabels, traitList, difficulty, rolls: [] }
  * and, optionally, `actorIds: string[]` when the card is limited to a list.
- * Each roll row is { actorId, actorName, successes, pass }.
+ * Each roll row is { actorId, actorName, successes, pass }. `actorId` is the card key id (cardActorKeyId in card-state.mjs: the token id for an unlinked token, else the actor id). `actorIds` holds key ids too.
  *
  * No Foundry globals here, so Vitest can test it directly.
  */
@@ -22,6 +22,18 @@ export function hasActorRolled(record, actorId) {
 /** True when a pending timestamp is younger than `ttlMs`. */
 export function isPendingFresh(ts, now, ttlMs) {
   return typeof ts === "number" && now - ts >= 0 && now - ts < ttlMs;
+}
+
+/**
+ * Decide how the Roll button looks for one viewer.
+ * "rolled": the viewer's actor already has a row, or a roll is in flight.
+ * "open": anything else (no actor, no record, not rolled yet).
+ * @param {{ record?: object|null, actorId?: string|null, pending?: boolean }} args
+ * @returns {"rolled"|"open"}
+ */
+export function gmPoolButtonState({ record = null, actorId = null, pending = false } = {}) {
+  if (!record || !actorId) return "open";
+  return hasActorRolled(record, actorId) || pending ? "rolled" : "open";
 }
 
 /** Highest legal success count for a pool: 10s count double, empty pool rolls 1 die. */

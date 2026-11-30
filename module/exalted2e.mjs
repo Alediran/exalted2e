@@ -18,7 +18,7 @@ import {
   _patternBitePending,
   _resonanceEruptionPending,
 } from "./hooks/actor-lifecycle.mjs";
-import { registerChatCardHooks, wireAttackSuccess, handleRecordGmPoolRollRequest } from "./hooks/chat-cards.mjs";
+import { registerChatCardHooks, wireAttackSuccess, handleRecordGmPoolRollRequest, handleResolveActOfVillainyRequest, handleReverseGreaterSignRequest } from "./hooks/chat-cards.mjs";
 import { runMigrations } from "./migration/runner.mjs";
 import { _seedEffectsCompendium, _seedTheCircleFolder } from "./setup/seeders.mjs";
 import { registerUiButtonHooks } from "./hooks/ui-buttons.mjs";
@@ -80,6 +80,16 @@ Hooks.once("ready", async function () {
 
     if (payload?.action === "recordGmPoolRoll") {
       await handleRecordGmPoolRollRequest(payload);
+      return;
+    }
+
+    if (payload?.action === "resolveActOfVillainy") {
+      await handleResolveActOfVillainyRequest(payload);
+      return;
+    }
+
+    if (payload?.action === "reverseGreaterSign") {
+      await handleReverseGreaterSignRequest(payload);
       return;
     }
 

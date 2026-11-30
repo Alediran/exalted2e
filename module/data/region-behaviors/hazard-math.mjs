@@ -36,8 +36,23 @@ export function hazardTraumaLabelKey(traumaType) {
  */
 export function hazardDamageMessage({ actorName, hits, traumaType, hazardName }, i18n) {
   if (!(hits > 0)) return null;
-  const type = hazardTraumaLabel(traumaType, i18n);
+  const type = hazardTraumaInline(traumaType, i18n);
   return i18n.format("EX2E.HazardDamageMsg", { actor: actorName, hits, type, hazard: hazardName });
+}
+
+/** Trauma label lower-cased for use inside a sentence ("2 letal damage"). */
+export function hazardTraumaInline(traumaType, i18n) {
+  return hazardTraumaLabel(traumaType, i18n).toLocaleLowerCase(i18n?.lang);
+}
+
+/**
+ * Trauma line on the resistance card ("Daño letal" / "Lethal damage"). The
+ * type is lower-cased inside the template, then the first letter of the whole
+ * line is capitalized, so it reads right in either word order.
+ */
+export function hazardTraumaLine(traumaType, i18n) {
+  const line = i18n.format("EX2E.HazardTraumaLine", { type: hazardTraumaInline(traumaType, i18n) });
+  return line.charAt(0).toLocaleUpperCase(i18n?.lang) + line.slice(1);
 }
 
 /** Localized trauma label; raw string for unknown types, "" for undefined. */

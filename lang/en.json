@@ -360,6 +360,7 @@
     "ArtifactProjectNamePlaceholder": "e.g. Orichalcum Grand Daiklave",
     "ArtifactRating": "Artifact Rating",
     "ArtifactRatingBlockedTooltip": "Requires Craft {craft}, Lore {lore}, Occult {occult}",
+    "ArtifactRatingShort": "Rating",
     "ArtifactRoll": "Roll Season",
     "ArtifactRollAttribute": "Roll Attribute",
     "ArtifactSaveAndAbandon": "Abandon Project",

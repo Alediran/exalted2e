@@ -21,6 +21,7 @@ import { computeAttackCharmBonus, computeSocialCharmBonus } from "./charm-combat
 import { aggregateExtraActionsMaxFromAEs, aggregateSpeedModifierFromAEs, getMasteryDiscount, getAttackSuccessMultiplier, getExtraSuccessMultiplierFromCharms, getAttackSuccessBonusFromCharms, getMinimumDamageFromCharms, aggregateRawDamageBonusFromCharms, getEssenceDrainFromCharms, getTargetWillpowerDrainFromCharms, aggregateAbilityDiceBonusFromCharms, getRawDamageMultiplierFromCharms, getPostSoakDamageMultiplierFromCharms, getDamageSuccessMultiplierFromCharms, getIgnoreSoakFromCharms, aggregateSocialSuccessBonusFromCharms, aggregateSocialSuccessMultiplierFromCharms, getClockworkAutoSuccessFromCharms, getHarmImmaterialFromCharms, aggregateCombatDiceBonusFromCharms, hasUpgradeWeaponRangeFromCharms, getMajesticResistanceTypeFromCharms, getAddAppearanceDiceFromCharms, aggregateIncomingAttackDicePenaltyFromCharms, hasMakesAttackUnexpectedFromItems, hasFirstAttackUnexpectedFromCharms, aggregateJoinBattleSuccessBonusFromCharms } from "./charm-passive-math.mjs";
 import { evaluateCharmFormula, sendCombinedActivationCard } from "../documents/item.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { cardActorKeyId } from "../helpers/card-state.mjs";
 import { getTerrainBonuses } from "../helpers/terrain.mjs";
 import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
@@ -668,6 +669,7 @@ export class ExaltedRoll {
     let targetParryDV  = null;
     let targetName     = null;
     let targetId       = null;
+    let targetKeyId    = null;
     let targetSoak     = 0;
     let targetHardness = 0;
     // Soak has a value per damage type (bashing/lethal/aggravated). Hardness
@@ -714,6 +716,7 @@ export class ExaltedRoll {
     }
     if (targetActor) {
       targetId   = targetActor.id;
+      targetKeyId = cardActorKeyId(targetActor);
       targetName = targetActor.name;
       const tSys = targetActor.system;
       // DVs go through the actor's current getters so any active effect
@@ -1308,6 +1311,7 @@ export class ExaltedRoll {
       strengthValue:       strVal,
       overwhelming:        mode.overwhelming ?? 1,
       targetId,
+      targetKeyId,
       targetName,
       targetDodgeDV,
       targetParryDV,
