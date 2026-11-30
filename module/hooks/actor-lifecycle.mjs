@@ -11,6 +11,7 @@ import { itemDescription }    from "../helpers/localize-description.mjs";
 import { unarmedWeaponData }  from "../migration/unarmed-weapon.mjs";
 import { _isInTheCircle }     from "../setup/seeders.mjs";
 import { checkHazardImmunity } from "../helpers/hazard-immunity.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 // ── Unarmed Attacks ────────────────────────────────────────────────────────
 // Every character carries an "Unarmed Attacks" weapon item with Clinch,
@@ -121,10 +122,7 @@ async function _triggerPatternBite(actor) {
     }
   }
   if (!table) {
-    await ChatMessage.create({
-      content:  game.i18n.localize("EX2E.PatternBiteFallback"),
-      speaker:  ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("patternBite", {}, { actor });
   } else {
     await table.draw();
   }

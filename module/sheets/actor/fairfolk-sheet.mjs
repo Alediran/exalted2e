@@ -8,6 +8,7 @@ import { resolveXpCosts } from "../../helpers/xp-cost-defaults.mjs";
 import { evaluateCharmPrereqs } from "../../helpers/charm-prereqs.mjs";
 import { evalMaxPurchases } from "../../helpers/charm-tree-builder.mjs";
 import { buildComboPreviewRows } from "../../helpers/combo-display.mjs";
+import { postNotice } from "../../helpers/notice-cards.mjs";
 
 const { ActorSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -501,10 +502,7 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ledger.splice(idx, 1);
     await actor.update({ "system.trainingLedger": null });
     await actor.update({ "system.trainingLedger": ledger });
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format("EX2E.TrainingCompleted", { actor: actor.name, charm: entry.charmName })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor })
-    });
+    await postNotice("trainingCompleted", { actor: actor.name, charm: entry.charmName }, { actor });
   }
 
   static #onOpenCharmTree(event, target) {
@@ -628,9 +626,6 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.update({ "system.trainingLedger": null });
     await actor.update({ "system.trainingLedger": ledger });
 
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format("EX2E.TrainingStarted", { actor: actor.name, charm: charm.name })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor })
-    });
+    await postNotice("trainingStarted", { actor: actor.name, charm: charm.name }, { actor });
   }
 }

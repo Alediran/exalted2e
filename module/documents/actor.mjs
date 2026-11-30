@@ -8,6 +8,7 @@ import { findBackgroundRating } from "../helpers/background-rating.mjs";
 import { isCharmPassivelyActive, aggregateMoveBonusFromCharms, aggregateDVBonusFormulaFromCharms, aggregateAbilityMaxOverridesFromCharms, aggregateDVPenaltyReductionFromCharms, aggregateOnslaughtPenaltyReductionFromCharms, getDVPenaltyIgnoreFromCharms, aggregateMentalDVBonusFromCharms, hasOnslaughtToDVPenaltyFromCharms, hasDetectDematerializedFromCharms } from "../rolls/charm-passive-math.mjs";
 import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtueRecoveryCharms } from "../rolls/charm-event-math.mjs";
 import { evaluateCharmFormula } from "./item.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 const ANIMA_ORDER = { none: 0, glowing: 1, burning: 2, bonfire: 3, totemic: 4 };
 function _animaLevel(key) { return ANIMA_ORDER[key] ?? 0; }
@@ -431,8 +432,7 @@ export class ExaltedActor extends Actor {
 
     if (_animaLevel(animaKey) >= _animaLevel(threshold) && !item.system.active) {
       await item.update({ "system.active": true });
-      const msg = game.i18n.format("EX2E.AnimaPowerAutoActivated", { power: item.name });
-      ChatMessage.create({ content: msg, speaker: ChatMessage.getSpeaker({ actor: this }) });
+      await postNotice("animaPowerAutoActivated", { power: item.name }, { actor: this });
     } else if (animaKey === "none" && item.system.active) {
       await item.update({ "system.active": false });
     }

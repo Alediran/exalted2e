@@ -11,7 +11,9 @@ import { resolveUserActor } from "../helpers/targeting.mjs";
 import { isOathBotchEligible } from "../helpers/oath-botch.mjs";
 import { applyCardState, getCardState, setCardState, beginCardAction, endCardAction } from "../helpers/card-state.mjs";
 import { computeAttackOutcome } from "../rolls/attack-math.mjs";
-import { hazardDamageMessage, resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
+import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
+import { buildOathBotchHtml, buildAreaResistHtml } from "../helpers/inline-cards.mjs";
 import { planLedgerRefund } from "../rolls/activation-ledger.mjs";
 import { countSuccesses }   from "../rolls/dice-math.mjs";
 import { isCharmPassivelyActive, aggregatePostSoakDamageReductionFromCharms, aggregateMinimumDamageReductionFromCharms, aggregateCoDRawDamageReductionFromCharms, getPostSoakDamageReductionPerMoteFromCharms, hasShapingImmunityFromCharms, hasLimitBreakInfluenceImmunityFromCharms, getIntimacyProtectionFromCharms } from "../rolls/charm-passive-math.mjs";
@@ -1488,7 +1490,9 @@ export function registerChatCardHooks() {
 
       // Post resist roll result to chat.
       await ChatMessage.create({
-        content: `<div class="ex2e-roll-card">${target.name}: ${successes} ${game.i18n.localize("EX2E.Successes")} vs ${game.i18n.localize("EX2E.AreaResist")} (diff ${areaResist.difficulty})</div>`,
+        content: buildAreaResistHtml({
+          targetName: target.name, successes, difficulty: areaResist.difficulty ?? 1, passed,
+        }, game.i18n),
         rolls: [result.foundryRoll],
         sound: CONFIG.sounds.dice,
         speaker: ChatMessage.getSpeaker({ actor: target }),
@@ -1791,13 +1795,8 @@ export function registerChatCardHooks() {
 
         const outcome = statusResistOutcome({ pool, successes, negatesCrippling });
         if (outcome.autoFail) {
-          await ChatMessage.create({
-            content: `<em>${game.i18n.format("EX2E.StatusResistAutoFail", {
-              name:   foundry.utils.escapeHTML(target.name),
-              status: foundry.utils.escapeHTML(status ?? ""),
-            })}</em>`,
-            speaker,
-          });
+          await postNotice("statusResistAutoFail",
+            { name: target.name, status: status ?? "" }, { actor: target });
         }
         if (outcome.applyStatus) await _applyStatusEffect(target, onFail, status);
         rolled = true;
@@ -2213,15 +2212,9 @@ export function registerChatCardHooks() {
       const successes = result.successes ?? 0;
       if (successes >= diff) {
         await targetAE.delete();
-        await ChatMessage.create({
-          content:  game.i18n.format("EX2E.IllusionDisbelievedSuccess", { charm: targetAE.name }),
-          speaker:  ChatMessage.getSpeaker({ actor: defender }),
-        });
+        await postNotice("illusionDisbelieved", { charm: targetAE.name }, { actor: defender });
       } else {
-        await ChatMessage.create({
-          content:  game.i18n.localize("EX2E.IllusionHolds"),
-          speaker:  ChatMessage.getSpeaker({ actor: defender }),
-        });
+        await postNotice("illusionHolds", {}, { actor: defender });
       }
     });
 
@@ -2397,10 +2390,8 @@ export function registerChatCardHooks() {
           (el.querySelector(".message-content") ?? el).appendChild(btn);
 
           btn.addEventListener("click", async () => {
-            const title = `${game.i18n.localize("EX2E.OathBotchCardTitle")} — ${speakerActor.name}`;
-            const body  = game.i18n.format("EX2E.OathBotchCardBody", { n });
             await ChatMessage.create({
-              content: `<div class="ex2e-oath-botch-card"><h3>${title}</h3><p><em>${descriptions}</em></p><p>${body}</p></div>`,
+              content: buildOathBotchHtml({ actorName: speakerActor.name, descriptions, n }, game.i18n),
               speaker: ChatMessage.getSpeaker({ actor: speakerActor }),
               flags: {
                 exalted2e: {
@@ -2438,10 +2429,7 @@ export function registerChatCardHooks() {
         await message.setFlag("exalted2e", "gremlinSyndrome", {
           ...(message.flags?.exalted2e?.gremlinSyndrome ?? {}), resolved: true
         });
-        await ChatMessage.create({
-          content: game.i18n.format("EX2E.GremlinConverted", { name: actor.name }),
-          speaker: ChatMessage.getSpeaker({ actor })
-        });
+        await postNotice("gremlinConverted", { name: actor.name }, { actor });
       } catch (err) {
         console.error("exalted2e | Gremlin Convert failed:", err);
         btn.disabled = false;   // re-enable so the GM can retry
@@ -2608,10 +2596,7 @@ export function registerChatCardHooks() {
         const regionName = resolveHazardName(b.dataset.hazardName, card.querySelector(".roll-flavor")?.textContent);
 
         if (result.successes >= difficulty) {
-          await ChatMessage.create({
-            content: `<em>${foundry.utils.escapeHTML(actor.name)} ${game.i18n.localize("EX2E.HazardResisted")} (${foundry.utils.escapeHTML(regionName)}).</em>`,
-            speaker: ChatMessage.getSpeaker({ actor }),
-          });
+          await postNotice("hazardResisted", { actor: actor.name, hazard: regionName }, { actor });
         } else {
           const rollData  = actor.getRollData?.() ?? {};
           const poolSize  = Math.max(1, evaluateCharmFormula(damagePool, rollData, 5));
@@ -2621,18 +2606,12 @@ export function registerChatCardHooks() {
           if (dmgResult.successes > 0) {
             await actor.applyDamage(dmgResult.successes, traumaType);
           }
-          const msg = hazardDamageMessage({
-            actorName:  foundry.utils.escapeHTML(actor.name),
+          await postNotice("hazardDamage", {
+            actor:      actor.name,
             hits:       dmgResult.successes,
             traumaType,
-            hazardName: foundry.utils.escapeHTML(regionName),
-          }, game.i18n);
-          if (msg) {
-            await ChatMessage.create({
-              content: `<em>${msg}</em>`,
-              speaker: ChatMessage.getSpeaker({ actor }),
-            });
-          }
+            hazard:     regionName,
+          }, { actor });
         }
 
         rolled = true;

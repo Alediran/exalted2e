@@ -1,5 +1,6 @@
 import { planSorceryCommit } from "./sorcery-math.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 /**
  * Sorcery's multi-tick action handler. Registered into
@@ -190,14 +191,11 @@ export async function interruptShaping(combatant, interrupterName = null, action
   const currentTick = combatant.parent?.currentTick ?? 0;
   await combatant.update({ initiative: currentTick });
 
-  const msg = interrupterName
-    ? game.i18n.format("EX2E.ShapingInterruptedBy", { name: interrupterName, spell: resolvedAction.state?.spellName ?? "" })
-    : game.i18n.format("EX2E.ShapingInterrupted", { spell: resolvedAction.state?.spellName ?? "" });
-  await ChatMessage.create({
-    content: `<p>${msg}</p>`,
-    style:   CONST.CHAT_MESSAGE_STYLES.OTHER,
-    speaker: ChatMessage.getSpeaker({ actor: combatant.actor }),
-  });
+  await postNotice(
+    interrupterName ? "shapingInterruptedBy" : "shapingInterrupted",
+    { name: interrupterName ?? "", spell: resolvedAction.state?.spellName ?? "" },
+    { actor: combatant.actor, style: CONST.CHAT_MESSAGE_STYLES.OTHER }
+  );
 }
 
 /**

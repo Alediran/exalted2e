@@ -2,6 +2,7 @@ import { editImageAction } from "../_edit-image.mjs";
 import { ExaltedRoll } from "../../rolls/exalted-roll.mjs";
 import { normalizeDestinyOption, clampParadox } from "../../combat/sidereal-destiny-math.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
+import { postNotice } from "../../helpers/notice-cards.mjs";
 
 const { ItemSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -182,11 +183,9 @@ export class DestinySheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const collegeLabel = game.i18n.localize(
       game.exalted2e.EX2E.siderealColleges?.[item.system.college]?.labelKey ?? item.system.college
     );
-    await ChatMessage.create({
-      content: game.i18n.format("EX2E.ResplendentDonChat",
-        { actor: actor.name, identity: item.system.identity || item.name, college: collegeLabel }),
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("resplendentDon",
+      { actor: actor.name, identity: item.system.identity || item.name, college: collegeLabel },
+      { actor });
   }
 
   static async #onShuckDestiny(_event, _target) {
@@ -196,11 +195,8 @@ export class DestinySheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const { removeIdentityAE } = await import("../../combat/resplendent-destiny.mjs");
     await item.update({ "system.worn": false });
     await removeIdentityAE(actor, item.id);
-    await ChatMessage.create({
-      content: game.i18n.format("EX2E.ResplendentShuckChat",
-        { actor: actor.name, identity: item.system.identity || item.name }),
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("resplendentShuck",
+      { actor: actor.name, identity: item.system.identity || item.name }, { actor });
   }
 
   static async #onSpendEndurance(_event, _target) {
