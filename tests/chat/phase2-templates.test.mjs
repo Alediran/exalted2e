@@ -180,7 +180,7 @@ const MIGRATED = {
     // Roll Sensing handler: hooks/chat-cards.mjs:2385-2394
     'data-action="rollBlasphemySensing"',
     'data-infernal-id="{{infernalId}}"', 'data-essence="{{essence}}"',
-    // content rows (Quench CC2-F-1 reads them)
+    // content rows (Quench CHAT-FAMILY-35 reads them)
     "blasphemy-row", "blasphemy-scene", "blasphemy-difficulty",
     "subtitle=infernalName", "{{charmName}}", "{{charmImg}}", "{{sceneName}}", "{{difficulty}}",
   ],

@@ -9,7 +9,9 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "test:quench": "node tools/ci/run-quench.mjs",
-    "lang:sort": "node tools/ci/lang-sort.mjs write"
+    "lang:sort": "node tools/ci/lang-sort.mjs write",
+    "quench:tags": "node tools/ci/quench-tags.mjs check",
+    "quench:audit": "node tools/ci/quench-tags.mjs report"
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.3",

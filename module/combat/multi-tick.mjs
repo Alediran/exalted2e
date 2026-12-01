@@ -93,6 +93,18 @@ export async function planCommitOther(combatant, pending, flurry) {
  *   flag-clearing update; pass true when called from deleteCombat since
  *   the combatants are being deleted anyway and the update would fail.
  */
+/**
+ * Clears started by the deleteCombat hook that are still running. Foundry does
+ * not wait for hook callbacks, so a caller that must know the work is done
+ * (the Quench cleanup, before it deletes the actors) awaits settlePendingClears().
+ */
+export const pendingClears = new Set();
+
+/** Resolve when every running deleteCombat clear has finished (or failed). */
+export async function settlePendingClears() {
+  await Promise.allSettled([...pendingClears]);
+}
+
 export async function clearAllMultiTickActions(combat, { skipFlagUpdate = false } = {}) {
   if (!combat?.combatants) return;
   for (const c of combat.combatants) {
@@ -100,7 +112,7 @@ export async function clearAllMultiTickActions(combat, { skipFlagUpdate = false 
     if (!action) continue;
     const handler = EX2E.multiTickHandlers[action.actionKey];
     if (typeof handler?.onAbort === "function") {
-      try { await handler.onAbort(c, action, combat); }
+      try { await handler.onAbort(c, action, combat, { combatDeleted: skipFlagUpdate }); }
       catch (err) { console.warn("multi-tick onAbort failed during clear", err); }
     }
     if (!skipFlagUpdate) {

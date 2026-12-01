@@ -18,7 +18,7 @@ export function registerCoordinationTests(context) {
   });
 
   describe("coordination AE expiry", () => {
-    it("AE with expiry.tick=5 persists while newTick=5", async () => {
+    it("[COMBAT-COORD-01] AE with expiry.tick=5 persists while newTick=5", async () => {
       const ae = await target.createEmbeddedDocuments("ActiveEffect", [{
         name: "Test Coordination",
         flags: {
@@ -43,7 +43,7 @@ export function registerCoordinationTests(context) {
       await ae[0].delete();
     });
 
-    it("AE with expiry.tick=4 is removed when newTick=5", async () => {
+    it("[COMBAT-COORD-02] AE with expiry.tick=4 is removed when newTick=5", async () => {
       await target.createEmbeddedDocuments("ActiveEffect", [{
         name: "Test Coordination Expired",
         flags: {

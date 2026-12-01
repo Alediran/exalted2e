@@ -37,25 +37,38 @@ export function registerCombatFlowHooks() {
   // "End Encounter" → delete path as well as out-of-band deletions).
   Hooks.on("deleteCombat", async (combat) => {
     if (!combat?.combatants) return;
-    const { clearAllMultiTickActions } = await import("../combat/multi-tick.mjs");
+    const { clearAllMultiTickActions, pendingClears } = await import("../combat/multi-tick.mjs");
     // skipFlagUpdate: combatants are embedded in the combat being deleted,
     // so updating their flags would fail with "does not exist in combats".
-    await clearAllMultiTickActions(combat, { skipFlagUpdate: true });
+    // The run is tracked so a caller can wait for it (see settlePendingClears).
+    const run = clearAllMultiTickActions(combat, { skipFlagUpdate: true });
+    pendingClears.add(run);
+    try { await run; } finally { pendingClears.delete(run); }
   });
 
   // Clear active clinch flags when combat ends to prevent held actors from
   // remaining in a held state after combat concludes.
   Hooks.on("deleteCombat", async (combat) => {
     if (!combat?.combatants) return;
-    const { releaseClinch } = await import("../rolls/clinch.mjs");
+    const [{ releaseClinch }, { pendingClears }] = await Promise.all([
+      import("../rolls/clinch.mjs"),
+      import("../combat/multi-tick.mjs"),
+    ]);
     const controllers = combat.combatants.filter(
       c => c.flags?.exalted2e?.clinch?.role === "controller"
     );
-    for (const controller of controllers) {
-      const heldId        = controller.flags.exalted2e.clinch.heldCombatantId;
-      const heldCombatant = combat.combatants.get(heldId);
-      await releaseClinch(controller, heldCombatant);
-    }
+    // The combat is already deleted: releaseClinch skips the combatant writes
+    // and only lifts the restrain status. The run is tracked so a caller can
+    // wait for it (see settlePendingClears).
+    const run = (async () => {
+      for (const controller of controllers) {
+        const heldId        = controller.flags.exalted2e.clinch.heldCombatantId;
+        const heldCombatant = combat.combatants.get(heldId);
+        await releaseClinch(controller, heldCombatant);
+      }
+    })();
+    pendingClears.add(run);
+    try { await run; } finally { pendingClears.delete(run); }
   });
   // mountedOn is stored on the actor flag and persists until explicitly dismounted.
 

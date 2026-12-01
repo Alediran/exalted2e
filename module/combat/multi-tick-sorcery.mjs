@@ -1,6 +1,7 @@
 import { planSorceryCommit } from "./sorcery-math.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { shapingTeardownPlan, isActorLive } from "./shaping-teardown.mjs";
 
 /**
  * Sorcery's multi-tick action handler. Registered into
@@ -92,8 +93,8 @@ export const sorceryHandler = {
    * caller (dispatchAbort → quickbar's _handleAbort) clears the flag
    * based on the {clearAction: true} return.
    */
-  async onAbort(combatant, action, _combat) {
-    await interruptShaping(combatant, null, action);
+  async onAbort(combatant, action, _combat, { combatDeleted = false } = {}) {
+    await interruptShaping(combatant, null, action, { combatDeleted });
     return { clearAction: true };
   }
 };
@@ -174,22 +175,36 @@ export async function postCastChatCard(actor, spell, ledger) {
  *
  * @param {object} combatant     - Foundry Combatant
  * @param {string|null} interrupterName - Name of the interrupter (if any)
+ * @param {object|null} action - The multiTickAction to tear down (default: read from the combatant)
+ * @param {object} [options]
+ * @param {boolean} [options.combatDeleted=false] - The combat was already deleted
+ *   (deleteCombat hook), so the combatant is gone: skip every write to it.
+ *   See shaping-teardown.mjs for the rules.
  */
-export async function interruptShaping(combatant, interrupterName = null, action = null) {
+export async function interruptShaping(combatant, interrupterName = null, action = null, { combatDeleted = false } = {}) {
   const resolvedAction = action ?? combatant.flags?.exalted2e?.multiTickAction ?? null;
   if (!resolvedAction) return;
   if (resolvedAction.actionKey !== "sorcery" && resolvedAction.actionKey !== "necromancy") return;
 
-  await refundCommittedCosts(combatant, resolvedAction);
-  await tearDownDvAe(combatant, resolvedAction);
-  await combatant.unsetFlag("exalted2e", "multiTickAction");
-  await combatant.unsetFlag("exalted2e", "pendingAction");
+  const plan = shapingTeardownPlan({
+    combatDeleted,
+    actorLive: isActorLive(combatant.actor, game.actors),
+  });
+
+  if (plan.refund)     await refundCommittedCosts(combatant, resolvedAction);
+  if (plan.tearDownAe) await tearDownDvAe(combatant, resolvedAction);
+  if (plan.clearCombatantFlags) {
+    await combatant.unsetFlag("exalted2e", "multiTickAction");
+    await combatant.unsetFlag("exalted2e", "pendingAction");
+  }
 
   // Reset initiative to the current combat tick so the interrupted sorcerer
   // can act again immediately rather than waiting at the future tick they
   // had committed to for the shaping sequence.
-  const currentTick = combatant.parent?.currentTick ?? 0;
-  await combatant.update({ initiative: currentTick });
+  if (plan.resetInitiative) {
+    const currentTick = combatant.parent?.currentTick ?? 0;
+    await combatant.update({ initiative: currentTick });
+  }
 
   await postNotice(
     interrupterName ? "shapingInterruptedBy" : "shapingInterrupted",

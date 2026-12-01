@@ -31,7 +31,7 @@ export function registerSplatRelocation(context) {
     afterEach(async () => { await sweep(); });
 
     for (const exaltType of ["abyssal", "infernal", "lunar", "alchemical"]) {
-      it(`[SPLATMV1] ${exaltType} sheet has no Splat tab`, async () => {
+      it(`[SHEET-SPLATMOVE-01] ${exaltType} sheet has no Splat tab`, async () => {
         const actor = await createTempCharacter({ name: `Q-SplatMv-${exaltType}` });
         await actor.update({ "system.exaltType": exaltType });
         const el = await renderSheet(actor);
@@ -40,7 +40,7 @@ export function registerSplatRelocation(context) {
       });
     }
 
-    it("[SPLATMV2] Lunar Tell renders in the header with its hide toggle", async () => {
+    it("[SHEET-SPLATMOVE-02] Lunar Tell renders in the header with its hide toggle", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-Tell" });
       await actor.update({ "system.exaltType": "lunar", "system.splat.lunar.tell": "silver eyes" });
       const el = await renderSheet(actor);
@@ -53,7 +53,7 @@ export function registerSplatRelocation(context) {
       await actor.sheet.close();
     });
 
-    it("[SPLATMV3] Lunar Heartsblood library renders on the Inventory tab", async () => {
+    it("[SHEET-SPLATMOVE-03] Lunar Heartsblood library renders on the Inventory tab", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-Heartsblood" });
       await actor.update({ "system.exaltType": "lunar" });
       const el = await renderSheet(actor);
@@ -65,7 +65,7 @@ export function registerSplatRelocation(context) {
       await actor.sheet.close();
     });
 
-    it("[SPLATMV3b] Heartsblood rows show type + attributes and toggle the active form", async () => {
+    it("[SHEET-SPLATMOVE-04] Heartsblood rows show type + attributes and toggle the active form", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-HBRows" });
       await actor.update({ "system.exaltType": "lunar" });
       const [wolf] = await actor.createEmbeddedDocuments("Item", [{
@@ -91,7 +91,7 @@ export function registerSplatRelocation(context) {
       await actor.sheet.close();
     });
 
-    it("[SPLATMV3c] Heartsblood shows an empty state with no forms", async () => {
+    it("[SHEET-SPLATMOVE-05] Heartsblood shows an empty state with no forms", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-HBEmpty" });
       await actor.update({ "system.exaltType": "lunar" });
       const el = await renderSheet(actor);
@@ -99,14 +99,14 @@ export function registerSplatRelocation(context) {
       await actor.sheet.close();
     });
 
-    it("[SPLATMV4] non-Lunar sheets render no Heartsblood section", async () => {
+    it("[SHEET-SPLATMOVE-06] non-Lunar sheets render no Heartsblood section", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-NoHeartsblood" });
       const el = await renderSheet(actor);
       assert.notOk(el.querySelector(".heartsblood-section"));
       await actor.sheet.close();
     });
 
-    it("[SPLATMV5] Infernal Favored Yozi select is in the header; Patron shows on Biography", async () => {
+    it("[SHEET-SPLATMOVE-07] Infernal Favored Yozi select is in the header; Patron shows on Biography", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-Infernal" });
       await actor.update({ "system.exaltType": "infernal", "system.caste": "slayer" });
       await waitFor(() => actor.system.splat.infernal.patron === "malfeas");
@@ -120,7 +120,7 @@ export function registerSplatRelocation(context) {
       await actor.sheet.close();
     });
 
-    it("[SPLATMV6] Abyssal @whispers reads the Whispers Background rating", async () => {
+    it("[SHEET-SPLATMOVE-08] Abyssal @whispers reads the Whispers Background rating", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-Whispers" });
       await actor.update({ "system.exaltType": "abyssal" });
       assert.equal(actor.getRollData().whispers, 0, "0 without a Whispers Background");
@@ -130,7 +130,7 @@ export function registerSplatRelocation(context) {
       assert.equal(actor.getRollData().whispers, 3);
     });
 
-    it("[SPLATMV7] Alchemical permanent Clarity renders as locked boxes on the Clarity track", async () => {
+    it("[SHEET-SPLATMOVE-09] Alchemical permanent Clarity renders as locked boxes on the Clarity track", async () => {
       const actor = await createTempCharacter({ name: "Q-SplatMv-Clarity" });
       // Essence 7, no Exemplars -> permanent Clarity 2.
       await actor.update({ "system.exaltType": "alchemical", "system.essence.value": 7, "system.limit": 0 });

@@ -93,3 +93,46 @@ The `coverage` CI job merges the Vitest + Quench coverage and enforces a **line-
 - The job **fails** (exit 1) when combined line coverage is below the floor — but only when BOTH coverage inputs are present. If a source job (e.g. Quench) produced no coverage artifact, the gate is **skipped** (exit 0) so a degraded run doesn't false-fail on a Vitest-only number.
 - Metric is **lines only** (branch/function coverage is noisier).
 - Every run prints `Combined coverage — lines X%`; ratchet the floor up to ~1 point below X after a green run to lock in gains. The combined html/lcov report still uploads as the `coverage-combined` artifact even on a gate failure.
+
+## Quench tag tools
+
+`tools/ci/quench-tags.mjs` reads the files under `tests/quench/` as text (it never runs them) and checks the tag at the start of every `it()` title. A good tag is `AREA-FEATURE-NN`, for example `[CHAT-GMPOOL-03]`. The allowed `AREA-FEATURE` codes live in `tests/quench/_tags.mjs`.
+
+- `npm run quench:audit` (same as `node tools/ci/quench-tags.mjs report`) writes `docs/quench-audit.md`: totals, a table of tests per file, repeated tags, computed titles, and every test with its tag. It always exits 0.
+- `npm run quench:tags` (same as `node tools/ci/quench-tags.mjs check`) prints the problems and exits 1 when there are any: repeated tags, missing tags, plain-number tags such as `[58]`, tags in the wrong format, unknown codes, and a tag in a file that does not match its code. It exits 0 now that every test has a tag. Run it after you add or change a Quench test.
+
+Vitest has two matching files. `tests/quench/tags.test.mjs` runs the parser on the real tree and fails on any tag problem (`ENFORCE_TAGS` in `tests/quench/_tags.mjs` is `true`). Set it to `false` only to see the problems as a report without failing. `tests/quench/syntax.test.mjs` checks that every Quench file parses, that no helper function is nested by a misplaced brace, and that `tests/quench/index.mjs` imports and registers every `register*` function.
+
+## Quench tests: layout, tags and how to add a test
+
+The Quench files live in feature folders under `tests/quench/`:
+
+| Folder | Holds |
+|---|---|
+| `_helpers/` | shared fixtures (no tests) |
+| `charms/` | charm activation, economics, weapon artifacts, targets, gating, forms, upgrade tiers |
+| `chat-cards/` | card shell, families, notices, GM pool, state, resist, spell and mass cards, i18n |
+| `combat/` | attack pipeline, knockback, DV refresh, clinch, mounted, multi-tick, cover, stunts, HUD smokes |
+| `data/` | attunement, crafting, manse, hearthstone, effect wrappers, purchase mode, migration |
+| `mass/` | mass combat, mass guard, region behaviors |
+| `sheets/` | actor and item sheets, dialogs, apps, charm tree, computed styles |
+| `social/` | social attack and defense, mental influence |
+| `sorcery/` | shaping, countermagic, weaving |
+| `splat/` | per exalt type rules (Lunar, Infernal, Abyssal, Alchemical, Sidereal, ...) |
+| `virtue/` | limit break, oath, virtue channeling, willpower |
+
+Every `it()` title starts with one unique tag `[AREA-FEATURE-NN]`, for example `[CHAT-GMPOOL-03]`. The code `AREA-FEATURE` names the file: `tests/quench/_tags.mjs` maps each code to its folder, its file and a one-line meaning. A file holds the tests of one code only. `NN` counts up in file order.
+
+To add a test:
+
+1. Find the feature in `tests/quench/_tags.mjs`. Put the `it()` in that file, in the right `describe()` block.
+2. Start the title with `[CODE-NN]`. `NN` is one more than the highest number in that file (gaps are fine).
+3. Run `npm run quench:tags`. It must print `quench tags OK`.
+4. A new file needs a new code: add it to `TAG_AREAS` (keep the keys sorted), create the file, export a `registerXxx(context)` function, import it in `tests/quench/index.mjs` under the folder header and add a `registerBatch("exalted2e.<id>", registerXxx, { displayName })` line. Never change an existing batch id: the headless runner and `SKIP_BATCHES` use it.
+5. Run `npm test`.
+
+Old tags (`CB-GP-1`, `[58]`, `CTREE`, ...) are listed in `docs/quench-tag-map.md` (old tag and old place, new tag and new place, one line per test). `docs/` is not in git, so the file lives on the machine that ran the reorganization.
+
+## Quench reorganization tool
+
+`tools/ci/quench-reorg.mjs` and `tools/ci/quench-reorg-manifest.json` did the Phase 2 move (one time). `node tools/ci/quench-reorg.mjs dry-run` prints the plan and `apply` runs it; after `apply` both refuse to run (the tag map has the applied marker). They stay in the repo for history and have Vitest tests (`tests/ci/quench-reorg*.test.mjs`). `docs/quench-reorg-moves.txt` lists every file the move touched. You can delete the tool, the manifest and the two Vitest files when you no longer need them.

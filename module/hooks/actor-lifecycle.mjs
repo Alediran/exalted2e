@@ -204,6 +204,21 @@ const _ANIMA_FLUX_COLORS = {
 
 const _FLUX_TIERS = new Set(["burning", "bonfire", "totemic"]);
 
+/** Flux-tier hook runs that are still working. Foundry does not wait for hooks. */
+export const pendingFluxRuns = new Set();
+
+/** Resolve when every running flux-tier hook has finished (or failed). */
+export async function settlePendingFluxRuns() {
+  await Promise.allSettled([...pendingFluxRuns]);
+}
+
+function trackFluxRun(run) {
+  pendingFluxRuns.add(run);
+  const done = () => pendingFluxRuns.delete(run);
+  run.then(done, done);
+  return run;
+}
+
 /**
  * Create or destroy the Anima Flux Scene Region for a DB actor.
  * Uses an emanation shape with token attachment so Foundry moves the region
@@ -454,7 +469,9 @@ export function registerActorLifecycleHooks() {
   // `options.scenePeripheralBefore` is passed by `spendMotes` and the sheet's
   // nudge handler; unknown callers default to 0 (conservative: may post a
   // card even if already in-tier, but never silently suppress one).
-  Hooks.on("updateActor", async (actor, changes, options, userId) => {
+  // The work runs inside trackFluxRun() so a caller that must know it is done
+  // (the Quench cleanup, before it deletes tokens and actors) can wait for it.
+  Hooks.on("updateActor", (actor, changes, options, userId) => trackFluxRun((async () => {
     if (game.user.id !== userId) return;
     if (actor.type !== "character") return;
     if (actor.system.exaltType !== "terrestrial") return;
@@ -480,7 +497,7 @@ export function registerActorLifecycleHooks() {
 
     if (!_FLUX_TIERS.has(tierAfter)) return;
     await _postDBFluxCard(actor, tierAfter);
-  });
+  })()));
 
   // ── Unit: sync engaged/disbanded token status effects on actor update ─────
   Hooks.on("updateActor", async (actor, changes) => {

@@ -9,7 +9,7 @@ export function registerAffliction(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
-    it("[AF-1] afflictTargets stamps a flagged affliction AE with remaining intervals", async () => {
+    it("[COMBAT-AFFLICT-01] afflictTargets stamps a flagged affliction AE with remaining intervals", async () => {
       const victim = await createTempCharacter({ name: "Q-AF-Victim" });
       const [poison] = await victim.createEmbeddedDocuments("Item", [{
         name: "Test Venom", type: "poison",
@@ -24,7 +24,7 @@ export function registerAffliction(context) {
       assert.ok(ae.statuses.has("poison"), "poison status present");
     });
 
-    it("[AF-2] poison advanceAffliction expires the AE at the last interval", async () => {
+    it("[COMBAT-AFFLICT-02] poison advanceAffliction expires the AE at the last interval", async () => {
       const victim = await createTempCharacter({ name: "Q-AF-Expire" });
       const [poison] = await victim.createEmbeddedDocuments("Item", [{
         name: "Brief Venom", type: "poison",
@@ -37,7 +37,7 @@ export function registerAffliction(context) {
       assert.notOk(victim.effects.get(ae.id), "AE removed when intervals hit 0");
     });
 
-    it("[AF-3] removeAffliction deletes the AE", async () => {
+    it("[COMBAT-AFFLICT-03] removeAffliction deletes the AE", async () => {
       const victim = await createTempCharacter({ name: "Q-AF-Remove" });
       const [disease] = await victim.createEmbeddedDocuments("Item", [{
         name: "Test Pox", type: "disease", system: { morbidity: 2, trauma: "-1 fatigue" }
