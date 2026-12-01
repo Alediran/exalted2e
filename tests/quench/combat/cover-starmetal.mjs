@@ -161,7 +161,27 @@ export function registerCoverStarmetal(context) {
     });
 
     // 9. Poisoned/diseased CONFIG.statusEffects entries carry Exalted detection flags
+    // Fails if: the lightCover/heavyCover/heightAdvantage status ids are renamed or lose their dvBonus flags, or the poison/disease entries lose their detection flags.
     it("[COMBAT-COVER-08] poisoned and diseased status entries carry exalted2e flags", async function () {
+      // Cover statuses: registered by id; toggling them must feed currentDodgeDV/currentParryDV
+      // through _aggregateDVBonuses (flags.exalted2e.dvBonus) with the exact registered amounts.
+      const expectedCover = {
+        lightCover:      { dodge: 1, parry: 0 },
+        heavyCover:      { dodge: 2, parry: 1 },
+        heightAdvantage: { dodge: 1, parry: 1 }
+      };
+      for (const [id, bonus] of Object.entries(expectedCover)) {
+        const entry = CONFIG.statusEffects[id];
+        assert.ok(entry, `${id} registered in CONFIG.statusEffects`);
+        assert.deepEqual(entry.flags?.exalted2e?.dvBonus, bonus, `${id} entry carries its dvBonus flag`);
+        const actor = await createTempCharacter({ name: `Q-Status-${id}` });
+        const baseDodge = actor.currentDodgeDV;
+        const baseParry = actor.currentParryDV;
+        await actor.toggleStatusEffect(id, { active: true });
+        assert.ok(actor.statuses.has(id), `${id} status active on actor`);
+        assert.equal(actor.currentDodgeDV, baseDodge + bonus.dodge, `${id}: dodge DV +${bonus.dodge}`);
+        assert.equal(actor.currentParryDV, baseParry + bonus.parry, `${id}: parry DV +${bonus.parry}`);
+      }
       const poisoned = CONFIG.statusEffects["poison"];
       const diseased = CONFIG.statusEffects["disease"];
       assert.ok(poisoned, "poison entry present in CONFIG.statusEffects");

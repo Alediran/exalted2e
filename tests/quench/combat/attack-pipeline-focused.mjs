@@ -151,13 +151,14 @@ export function registerAttackPipelineFocused(context) {
     });
 
     // 5. Range check: melee out of range — rollAttack returns null.
+    // Fails if: checkAttackRange stops rejecting out-of-reach melee targets (the empty stub queue throws at AttackDialog.prompt, or a card is returned).
     it("[ATTACK-PIPELINE-05] range: melee weapon attacking 3 cells away aborts", async function () {
       const { attacker, defender, weapon } = await setupAttackFixture({
         defenderCellsX: 3                    // 3 cells apart, melee maxes at 1
       });
-      // No dialog stub installed — if rollAttack reaches AttackDialog.prompt
-      // the test will throw with the un-stubbed-prompt error, surfacing the
-      // bug clearly.
+      // Empty queue: if rollAttack reaches AttackDialog.prompt the stub throws
+      // immediately (queue exhausted) instead of opening the real dialog.
+      await stubAttackDialog([]);
       const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
       const message = await ExaltedRoll.rollAttack(attacker, weapon.id, {
         modeIndex: 0, explicitTargetActor: defender
@@ -232,8 +233,11 @@ export function registerAttackPipelineFocused(context) {
     });
 
     // 9. Unblockable keyword: targetParryDV forced to 0, base preserved.
+    // Fails if: Unblockable stops zeroing targetParryDV, or targetBaseParryDV stops snapshotting the defender's pre-zero currentParryDV.
     it("[ATTACK-PIPELINE-09] Unblockable keyword zeros targetParryDV but preserves the base", async function () {
       const { attacker, defender } = await setupAttackFixture();
+      const expectedBaseParry = defender.currentParryDV;
+      assert.ok(expectedBaseParry > 0, "fixture defender has a non-zero Parry DV to zero out");
       const charm = await createTempCharm(attacker, {
         name: "Unstoppable Strike",
         keywords: ["Unblockable"],
@@ -254,8 +258,8 @@ export function registerAttackPipelineFocused(context) {
       assert.equal(attack.targetParryDV, 0,  "targetParryDV zeroed");
       // The base DV should match what the defender's currentParryDV returned
       // before the zero-out — non-zero for a normal defender.
-      assert.ok(attack.targetBaseParryDV >= 0,
-        "targetBaseParryDV preserved for display");
+      assert.equal(attack.targetBaseParryDV, expectedBaseParry,
+        "targetBaseParryDV preserved for display (equals defender's pre-zero currentParryDV)");
     });
 
     // 10. Soak/hardness snapshot lives on the attack card flags.
