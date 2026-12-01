@@ -191,6 +191,7 @@ export function registerKnockbackSmoke(context) {
     });
 
     // S2: Manual-apply path — covers the .btn-apply-damage handler.
+    // Fails if: the .btn-apply-damage handler stops running the knockback chain, or the chain stops recording knockdownResolution="auto-knocked-down" / applying Prone.
     it("[ATTACK-KNOCKBACKSMOKE-02] manual-apply path runs the chain after the user clicks Apply Damage", async function () {
       // Same stub strategy as S1:
       //   • Roll.prototype.evaluate → 5 dice showing face 7 (rawDamage=5).
@@ -241,6 +242,8 @@ export function registerKnockbackSmoke(context) {
 
       const resolution = message.flags.exalted2e.attack.knockback;
       assert.ok(resolution.fired, "knockback fired");
+      assert.equal(resolution.knockdownResolution, "auto-knocked-down",
+        "NPC defender fails the stubbed knockdown-resist roll on the manual path too");
       assert.notEqual(defToken.x, startX, "token moved");
       assert.notEqual(defender.system.health.lethal, startLethal, "damage applied via manual button");
 

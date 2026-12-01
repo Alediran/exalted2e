@@ -25,20 +25,30 @@ function stubInfo() {
  * can read its embedded effect data for comparison).
  */
 async function extractWrapper(actor) {
-  const pack = game.packs.get("exalted2e.effects");
-  const index = await pack.getIndex();
-  const expectedName = game.i18n.localize("EX2E.CreatureOfDarkness");
-  const indexed = index.find(e => e.name === expectedName);
-  if (!indexed) throw new Error(`extractWrapper: '${expectedName}' not in pack`);
-  const wrapper = await pack.getDocument(indexed._id);
-  await actor.createEmbeddedDocuments("Item", [wrapper.toObject()]);
+  // Same shape the seeder ships (module/setup/seeders.mjs _seedEffectsCompendium), built inline
+  // so the preCreateItem hook is driven without depending on the dev-only effects pack.
+  const wrapper = {
+    name:  game.i18n.localize("EX2E.CreatureOfDarkness"),
+    type:  "meritflaw",
+    flags: { exalted2e: { effectWrapper: true } },
+    system: { meritFlawType: "merit", description: "" },
+    effects: [{
+      name:     game.i18n.localize("EX2E.CreatureOfDarkness"),
+      img:      "icons/svg/skull.svg",
+      duration: {},
+      flags:    { exalted2e: { creatureOfDarkness: true, gmOnlyRemoval: true } },
+      transfer: true,
+      disabled: false
+    }]
+  };
+  await actor.createEmbeddedDocuments("Item", [wrapper]);
   return wrapper;
 }
 
 export function registerEffectWrapper(context) {
   const { describe, it, assert, before, afterEach } = context;
 
-  describe("effect wrapper — compendium and extraction", () => {
+  describe("effect wrapper — compendium", () => {
     before(function () {
       assertTestWorld();
       // The effects pack is built from src/packs and is dev-only; skip gracefully
@@ -63,8 +73,14 @@ export function registerEffectWrapper(context) {
           `pack contains seeded entry: ${name}`);
       }
     });
+  });
+
+  describe("effect wrapper — extraction hook", () => {
+    before(() => assertTestWorld());
+    afterEach(async () => { await sweep(); });
 
     // Test 2: Wrapper extraction on drop
+    // Fails if: preCreateItem stops extracting a wrapper-flagged item's embedded AEs onto the actor, stops cancelling the item create, or stops notifying.
     it("[DATA-WRAPPER-02] extracts the embedded AE onto the actor and cancels the item creation", async () => {
       const actor = await createTempCharacter({ name: "Q-Wrapper-Drop" });
       const infoCalls = stubInfo();
@@ -90,6 +106,7 @@ export function registerEffectWrapper(context) {
     });
 
     // Test 3: AE flag preservation
+    // Fails if: the hook's AE clone drops or rewrites the embedded effect's exalted2e flags.
     it("[DATA-WRAPPER-03] preserves the seeded AE flags on the extracted effect", async () => {
       const actor = await createTempCharacter({ name: "Q-Wrapper-Flags" });
       stubInfo();

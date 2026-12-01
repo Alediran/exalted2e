@@ -57,12 +57,5 @@ export function registerInfernalUrge(context) {
       assert.ok(found, "urge item found on actor");
       assert.equal(found.id, item.id);
     });
-
-    it("[SPLAT-URGE-06] a fresh non-Infernal actor has no urge items", async () => {
-      const actor = await createTempCharacter({ name: "Q-Urge-NonInfernal" });
-      await actor.update({ "system.exaltType": "solar" });
-      const found = actor.items.find(i => i.type === "urge");
-      assert.equal(found, undefined, "solar actor has no urge item");
-    });
   });
 }

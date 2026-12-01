@@ -162,17 +162,29 @@ export function registerCrafting(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
+    // Fails if: the stored workshop/assistants stop reaching CraftingRollDialog's pre-roll context
+    // (selected workshop tier, assistantBonusSuccesses = floor(mortalAides/5) + ...), or the schema drops them.
     it("[DATA-CRAFTING-06] workshop + assistants persist on a crafting project", async () => {
       const actor = await createTempCharacter({ name: "Q-CW-Persist" });
       await actor.update({ "system.craftingProjects": [{
         id: "p1", name: "Sword", size: "small", targetResources: 2, status: "active",
-        workshop: "basic", assistants: { mortalAides: 10, lesserArtisans: 0, greaterArtisans: 0, mightyArtisans: 0 },
+        workshop: "basic", assistants: { mortalAides: 10, lesserArtisans: 3, greaterArtisans: 1, mightyArtisans: 1 },
       }]});
       const p = actor.system.craftingProjects[0];
       assert.equal(p.workshop, "basic", "workshop persisted");
       assert.equal(p.assistants.mortalAides, 10, "assistants persisted");
+      // Drive the real dialog context from the stored record: 10/5 + floor(3/2) + 1*4 + 1*6 = 13.
+      const { dlg } = await makeDialog(actor, p);
+      const ctx = await dlg._prepareContext({});
+      assert.equal(ctx.phase, "preroll", "pre-roll phase");
+      assert.deepEqual(ctx.workshopOptions.filter(o => o.selected).map(o => o.value), ["basic"],
+        "stored workshop tier is the selected option");
+      assert.equal(ctx.assistantBonus, 13, "assistant bonus successes derived from stored assistants");
+      assert.equal(ctx.assistants.greaterArtisans, 1, "stored assistants passed through to the dialog");
     });
 
+    // Fails if: actorHasWordsAsWorkshop stops honouring permanent/active charms or ignoring dormant
+    // ones, or the dialog/effectiveWorkshopMod stops applying the Master's-floor waiver from it.
     it("[DATA-CRAFTING-07] actorHasWordsAsWorkshop detects an active charm, ignores an inactive one", async () => {
       const actor = await createTempCharacter({ name: "Q-CW-Waiver" });
       const { actorHasWordsAsWorkshop } = await import("../../../module/helpers/crafting-helpers.mjs");
@@ -188,8 +200,20 @@ export function registerCrafting(context) {
       const found = actorHasWordsAsWorkshop(actor);
       assert.ok(found, "permanent WaW charm detected");
       assert.equal(found.id, perm.id, "returns the permanent charm");
+
+      // Downstream effect: dialog context reports the waiver, and the waiver floors penalties at 0 only.
+      const { effectiveWorkshopMod } = await import("../../../module/helpers/crafting-helpers.mjs");
+      assert.equal(effectiveWorkshopMod("rudimentary", { wordsAsWorkshop: true }), 0, "waiver floors -4 at 0");
+      assert.equal(effectiveWorkshopMod("ideal", { wordsAsWorkshop: true }), 4, "waiver never lowers a real bonus");
+      assert.equal(effectiveWorkshopMod("rudimentary"), -4, "no waiver keeps the penalty");
+      const { dlg } = await makeDialog(actor, { id: "w", name: "X", size: "small", targetResources: 1, workshop: "rudimentary" });
+      const ctx = await dlg._prepareContext({});
+      assert.equal(ctx.wordsAsWorkshop, true, "dialog context flags the waiver");
+      assert.equal(ctx.waiverName, "Words-as-Workshop Method", "dialog context names the waiver charm");
     });
 
+    // Fails if: the sheet's rollArtifactProject handler stops confirming before crafting without
+    // ingredients, stops aborting on decline, stops proceeding on accept, or confirms when ingredients exist.
     it("[DATA-CRAFTING-08] artifact ingredients soft-warn: declining aborts the roll", async () => {
       const actor = await createTempCharacter({ name: "Q-CW-Warn" });
       await actor.update({ "system.exaltType": "solar", "system.artifactProjects": [{
@@ -211,6 +235,25 @@ export function registerCrafting(context) {
         await waitFor(() => confirmCalled);
         assert.ok(confirmCalled, "confirm shown for missing ingredients");
         assert.equal(opened, false, "declining aborted before opening the craft dialog");
+
+        // Accepting the warning proceeds to the craft dialog.
+        confirmCalled = false;
+        foundry.applications.api.DialogV2.confirm = async () => { confirmCalled = true; return true; };
+        actor.sheet.element.querySelector("[data-action='rollArtifactProject'][data-project-id='a1']").click();
+        await waitFor(() => opened);
+        assert.ok(confirmCalled, "confirm shown again");
+        assert.equal(opened, true, "accepting opened the craft dialog");
+
+        // With ingredients on hand there is no warning at all.
+        opened = false; confirmCalled = false;
+        await actor.update({ "system.artifactProjects": [{
+          id: "a1", name: "Daiklave", rating: 2, hasIngredients: true,
+          targetSuccesses: 10, currentSuccesses: 0, status: "active",
+        }]});
+        const btn2 = await waitFor(() => actor.sheet.element?.querySelector("[data-action='rollArtifactProject'][data-project-id='a1']"));
+        btn2.click();
+        await waitFor(() => opened);
+        assert.equal(confirmCalled, false, "no confirm when ingredients are on hand");
       } finally {
         ArtifactCraftingDialog.open = origOpen;
         foundry.applications.api.DialogV2.confirm = origConfirm;
