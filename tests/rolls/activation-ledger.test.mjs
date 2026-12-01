@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeCost, planLedgerRefund } from "../../module/rolls/activation-ledger.mjs";
+import { normalizeCost, planLedgerRefund, charmBaseMoteCost } from "../../module/rolls/activation-ledger.mjs";
 
 // ── normalizeCost ────────────────────────────────────────────────────
 describe("normalizeCost", () => {
@@ -140,5 +140,24 @@ describe("planLedgerRefund", () => {
     const sys = { health: { bashing: 3, lethal: 0, aggravated: 0 } };
     const { updates } = planLedgerRefund(ledger, sys);
     expect(updates["system.health"].bashing).toBe(0);              // floored, not -7
+  });
+});
+
+describe("charmBaseMoteCost", () => {
+  it("reads the base mote cost from the cost formula", () => {
+    expect(charmBaseMoteCost({ formula: "3m" })).toBe(3);
+    expect(charmBaseMoteCost({ formula: "4m, 1wp" })).toBe(4);
+  });
+  it("is 0 for a free charm, an empty formula or a missing cost", () => {
+    expect(charmBaseMoteCost({ formula: "—" })).toBe(0);
+    expect(charmBaseMoteCost({ formula: "" })).toBe(0);
+    expect(charmBaseMoteCost({})).toBe(0);
+    expect(charmBaseMoteCost(undefined)).toBe(0);
+  });
+  it("ignores the removed cost.motes field (it used to make every cost 0)", () => {
+    expect(charmBaseMoteCost({ motes: 5 })).toBe(0);
+  });
+  it("is 0 for an unparseable formula instead of throwing", () => {
+    expect(charmBaseMoteCost({ formula: "banana" })).toBe(0);
   });
 });

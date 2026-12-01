@@ -2,6 +2,8 @@ import { register, sweep }       from "../_helpers/cleanup.mjs";
 import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
 import { createTempCharacter }     from "../_helpers/actors.mjs";
 import { HazardDamageBehaviorType } from "../../../module/data/region-behaviors/hazard-damage.mjs";
+import { ExaltedRoll, ExaltedRollResult } from "../../../module/rolls/exalted-roll.mjs";
+import { hazardDamageMessage } from "../../../module/data/region-behaviors/hazard-math.mjs";
 
 // The behavior types `hazardDamage` / `terrainModifier` are registered in
 // system.json (documentTypes.RegionBehavior) + CONFIG.RegionBehavior.dataModels,
@@ -50,6 +52,8 @@ export function registerRegionBehaviors(context) {
     // (pure, exhaustive). This in-Foundry smoke exercises the "apply" path wiring —
     // that the turn-start handler rolls against a real actor and posts a card.
 
+    // Fails if: the hazardDamage turn-start handler stops rolling for the token's actor, posting the
+    // roll card under that actor / hazard name, or posting the damage notice naming actor and hazard.
     it("[MASS-REGION-02] hazardDamage apply path rolls against an actor and posts a chat card", async () => {
       // createTempCharacter defaults to playerOwner: false, so hazardAction
       // returns "apply" when resistDifficulty === 0 (no player-owner resist path).
@@ -75,13 +79,42 @@ export function registerRegionBehaviors(context) {
       // static handler with the system model as `this`). Calling the handler with
       // the document hid the this.system bug.
       assert.isFunction(beh._handleRegionEvent, "RegionBehavior#_handleRegionEvent exists");
-      const before = game.messages.size;
-      await beh._handleRegionEvent({
-        name: CONST.REGION_EVENTS.TOKEN_TURN_START,
-        data: { token: { actor } },   // the handler reads only token.actor
-        user: game.user,
-      });
-      assert.ok(game.messages.size > before, "a chat card was posted after hazard-damage apply");
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      // Pin the roll to 3 successes (10 = 2, 7 = 1) so the damage notice is deterministic.
+      const origEvaluate = ExaltedRoll.prototype.evaluate;
+      ExaltedRoll.prototype.evaluate = async function () {
+        // toMessage puts result.foundryRoll into the chat message's rolls[]; without a real
+        // Roll there, Foundry throws "Cannot read properties of undefined (reading 'class')".
+        return new ExaltedRollResult([10, 7], {
+          pool: this.totalPool, flavor: this.flavor, actorName: this.actorName, cardFamily: this.cardFamily,
+          foundryRoll: await new Roll("1d1").evaluate(),
+        });
+      };
+      try {
+        await beh._handleRegionEvent({
+          name: CONST.REGION_EVENTS.TOKEN_TURN_START,
+          data: { token: { actor } },   // the handler reads only token.actor
+          user: game.user,
+        });
+      } finally {
+        ExaltedRoll.prototype.evaluate = origEvaluate;
+      }
+      const cards = game.messages.filter(m => !beforeIds.has(m.id));
+      try {
+        assert.equal(cards.length, 2, "roll card + damage notice posted");
+        for (const m of cards) {
+          assert.equal(m.speaker?.actor, actor.id, "card is spoken by the hazard's target actor");
+        }
+        const regionName = "Q-HazardDamage-Region";
+        const rollCard = cards.find(m => m.content.includes(regionName));
+        assert.ok(rollCard, "roll card is titled with the region name");
+        const expected = hazardDamageMessage(
+          { actorName: actor.name, hits: 3, traumaType: "bashing", hazardName: regionName }, game.i18n);
+        const notice = cards.find(m => m !== rollCard);
+        assert.include(notice.content, expected, "notice names the actor, 3 hits, bashing and the region");
+      } finally {
+        await ChatMessage.deleteDocuments(cards.map(m => m.id));
+      }
     });
 
     // ── [RB-3] hazardDamage resist path names the region ─────────────────────

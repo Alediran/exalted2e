@@ -1,7 +1,7 @@
 // tests/quench/chat-cards/gmpool.mjs
 // Moved out of tests/quench/sheets/chat-card-bugfix.mjs by the Quench reorganization (Phase 2).
 // Each describe() block is an exported function. chat-cards/bugfix-batch.mjs calls them in the old order.
-import { sweep } from "../_helpers/cleanup.mjs";
+import { sweep, register } from "../_helpers/cleanup.mjs";
 import { assertTestWorld } from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { applyGmPoolRoll, handleRecordGmPoolRollRequest, syncGmPoolButton, refreshGmPoolButtons } from "../../../module/hooks/chat-cards.mjs";
@@ -90,9 +90,11 @@ export function describeGmRollPool(context) {
       }
     });
 
-    it("[CHAT-GMPOOL-05] the socket entry rejects a user who does not own the actor", async function () {
-      const player = game.users.find(u => !u.isGM);
-      if (!player) this.skip();
+    // Fails if: handleRecordGmPoolRollRequest stops checking actor ownership of payload.userId (non-owner accepted, owner rejected, double roll or bad payload accepted)
+    it("[CHAT-GMPOOL-05] the socket entry rejects a user who does not own the actor", async () => {
+      // Own a throwaway Player user so the test does not depend on the world having one.
+      const player = register(await User.create({ name: "Q-CBGP5-Player", role: CONST.USER_ROLES.PLAYER }));
+      assert.isFalse(player.isGM, "stand-in user is not a GM");
       const actor = await createTempCharacter({ name: "Q-CBGP5" });
       await actor.update({ "ownership.default": 0, [`ownership.${player.id}`]: 0 });
       const msg = await postPoolCard();

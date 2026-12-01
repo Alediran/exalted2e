@@ -4,7 +4,7 @@
 // sweep() does not delete chat messages: every test deletes the messages it
 // creates (see the finally blocks).
 import { sweep, register }         from "../_helpers/cleanup.mjs";
-import { assertTestWorld }         from "../_helpers/world.mjs";
+import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
 import { createTempCharacter }     from "../_helpers/actors.mjs";
 import { postNotice }              from "../../../module/helpers/notice-cards.mjs";
 import { aimHandler }              from "../../../module/combat/multi-tick-aim.mjs";
@@ -195,8 +195,14 @@ export function registerChatCardPhase3(context) {
       }
     });
 
+    // Fails if: rollBlasphemySensing stops posting the GM-family "no Celestials" notice (or its subtitle) when the scene has no Celestial characters
     it("[CHAT-NOTICE-09] Blasphemy sensing with no Celestials in the scene posts a GM-family notice", async function () {
-      const celestials = (canvas.scene?.tokens?.contents ?? [])
+      // rollBlasphemySensing reads canvas.scene, which in the test world is the
+      // fixture scene; pin the check to that scene so unrelated scenes cannot
+      // trigger the skip.
+      const fixture = getTestScene();
+      assert.equal(canvas.scene?.id, fixture.id, "the Quench Fixture scene is the viewed scene");
+      const celestials = (fixture.tokens?.contents ?? [])
         .map(t => t.actor)
         .filter(a => a?.type === "character"
           && ["solar", "lunar", "sidereal", "abyssal"].includes(a.system?.exaltType));
@@ -268,15 +274,29 @@ export function registerChatCardPhase3(context) {
       }
     });
 
+    // Fails if: the GM "Oath Botch" button handler in the renderChatMessageHTML hook stops posting the botch card or stops writing the oathBotchApplied flag (actorId/bindingEssence/description)
     it("[CHAT-NOTICE-12] the oath botch card has the shell, the old hook class and the botch banner", async () => {
+      assert.isTrue(game.user.isGM, "the oath botch button is GM-only");
       const actor  = await createTempCharacter({ name: "Q-CC3-12" });
+      await actor.createEmbeddedDocuments("ActiveEffect", [{
+        name: "Q oath", flags: { exalted2e: { oathBotch: { bindingEssence: 2, description: "never lie" } } },
+      }]);
       const before = new Set(game.messages.map(m => m.id));
       try {
-        const msg = await ChatMessage.create({
-          speaker: ChatMessage.getSpeaker({ actor }),
-          content: buildOathBotchHtml({ actorName: actor.name, descriptions: "never lie", n: 2 }, game.i18n),
-          flags:   { exalted2e: { oathBotchApplied: { actorId: actor.id, bindingEssence: 2, description: "never lie" } } },
-        });
+        // A roll message from the oath-bound actor: the production render hook
+        // adds the "Oath Botch (N)" button to it; clicking it posts the card.
+        const roll = await new Roll("1d10").evaluate();
+        const rollMsg = await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+        const el = document.createElement("li");
+        el.innerHTML = `<div class="message-content"></div>`;
+        Hooks.callAll("renderChatMessageHTML", rollMsg, el);
+        const btn = el.querySelector(".btn-oath-botch");
+        assert.ok(btn, "production hook injected the Oath Botch button");
+        btn.click();
+        const msg = await waitFor(() => game.messages.find(m =>
+          !before.has(m.id) && m.flags?.exalted2e?.oathBotchApplied));
+        assert.equal(msg.flags.exalted2e.oathBotchApplied.actorId, actor.id);
+        assert.equal(msg.flags.exalted2e.oathBotchApplied.description, "never lie");
         const root = parse(msg.content).querySelector(".ex2e-card");
         assert.ok(root.classList.contains("ex2e-oath-botch-card"), "old hook class kept");
         assert.ok(root.querySelector(".ex2e-card__banner--botch"), "botch banner");

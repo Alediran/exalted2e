@@ -135,9 +135,12 @@ export function registerSocialSmoke(context) {
       // and poll for the cleanup to manifest, then ignore the dangling
       // promise (cleanup-on-after closes any orphan dialog).
       cleanupOnAfter(async () => {
-        // Close any "End Combat?" confirmation that didn't get answered.
-        const orphan = document.querySelector("dialog.dialog,.dialog-v2");
-        if (orphan) orphan.remove();
+        // Close any "End Combat?" confirmation that didn't get answered. Close it through
+        // Foundry: removing only its DOM node leaves a registered dialog with no element,
+        // and Foundry then throws on every window resize.
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app.constructor.name === "DialogV2" && app.rendered) await app.close();
+        }
       });
       combat.endCombat();   // intentionally not awaited
       await waitFor(() => !defender.flags?.exalted2e?.socialScene);

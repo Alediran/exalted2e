@@ -335,26 +335,39 @@ export function registerCharmActivation(context) {
     });
 
     // 8. Reverse on already-reversed activation is a no-op.
+    // Fails if: the `record.reversed` early-return in the .btn-reverse-charm click handler (hooks/chat-cards.mjs) is removed, or the refund amount changes.
     it("[CHARM-ACTIVATION-14] reverse on already-reversed activation is a no-op", async function () {
       const actor = await setupCharmActor();
       const charm = await createTempCharm(actor, {
         cost: { formula: "5m" }, duration: "instant"
       });
       await charm.activateCharm({ skipXpConfirm: true });
+      assert.equal(actor.system.motes.peripheral.value, 25, "5m spent by activation");
       const card = chatMessageByFlag("charmActivation",
         v => v?.charmId === charm.id);
       await clickReverseButton(card);
-      const peripheralAfterFirst = actor.system.motes.peripheral.value;
-      // Second click — handler short-circuits because record.reversed===true.
+      assert.equal(actor.system.motes.peripheral.value, 30, "first reverse refunds exactly 5m");
+      assert.equal(game.messages.get(card.id).flags.exalted2e.charmActivation.reversed, true,
+        "reversed flag set after first reverse");
+
+      // Spend 5m again so a (wrongly) repeated refund would be visible and not
+      // hidden by the pool max clamp.
+      await actor.spendMotes(5, "peripheral");
+      assert.equal(actor.system.motes.peripheral.value, 25, "pool lowered to detect a double refund");
+
+      // Second reverse: force-enable the button (the handler disables it) and
+      // dispatch a real click so only the handler's own reversed-guard stops it.
       const btn = document.querySelector(
         `[data-message-id="${card.id}"] .btn-reverse-charm`
       );
-      btn?.click();   // no-op; button is disabled but handler also guards
-      // Give it a beat in case the handler runs anyway, then verify nothing
-      // moved.
-      await new Promise(r => setTimeout(r, 50));
-      assert.equal(actor.system.motes.peripheral.value, peripheralAfterFirst,
-        "peripheral didn't double-refund");
+      assert.ok(btn, "reverse button still in the DOM");
+      btn.disabled = false;
+      btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 100));
+      assert.equal(actor.system.motes.peripheral.value, 25,
+        "second reverse did not refund again");
+      assert.equal(game.messages.get(card.id).flags.exalted2e.charmActivation.reversed, true,
+        "reversed flag remains true");
     });
 
     // 9. virtueRollTrigger: activating a charm posts a virtue roll chat card.

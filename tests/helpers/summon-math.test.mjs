@@ -60,7 +60,7 @@ describe("demonSummonFlow – botch wiring", () => {
         outcomeText: expect.stringContaining("EX2E.DemonSummonResultBotched"),
       })
     );
-  });
+  }, 30000); // the first import() of the summon flow is slow under full-suite load
 
   it("a plain failure stays a failure", async () => {
     rollResult.successes = 1; rollResult.botch = false;

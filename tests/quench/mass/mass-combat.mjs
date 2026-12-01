@@ -3,6 +3,32 @@ import { rollMassCombatAttack } from "../../../module/rolls/mass-combat-roll.mjs
 import { ExaltedRoll } from "../../../module/rolls/exalted-roll.mjs";
 import { rollRally, checkAndDisband, rollExhaustion, performSignalUnits, rollCharge, rollTurnUnit, rollSplitUnit } from "../../../module/rolls/unit-action-roll.mjs";
 import { computeSecondWindEndurance } from "../../../module/rolls/mass-combat-math.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
+import { getTestScene } from "../_helpers/world.mjs";
+import { placeToken } from "../_helpers/scenes.mjs";
+import { startTempCombat } from "../_helpers/combat.mjs";
+
+/**
+ * Pin every ExaltedRoll#evaluate to a queued success count, in call order
+ * (extra calls get 0). rollMassCombatAttack evaluates: attack, damage, endurance,
+ * then (only when magnitude is lost) rout. Returns a restore function; call it
+ * in a finally block.
+ */
+function stubEvaluateSuccesses(queue) {
+  const orig = ExaltedRoll.prototype.evaluate;
+  ExaltedRoll.prototype.evaluate = async function () {
+    this.successes = queue.length ? queue.shift() : 0;
+    this.diceDetails = [];
+    this.botch = false;
+    return this;
+  };
+  return () => { ExaltedRoll.prototype.evaluate = orig; };
+}
+
+/** Chat messages created after `beforeIds` (a Set of ids) was snapshotted. */
+function newMessagesSince(beforeIds) {
+  return game.messages.filter(m => !beforeIds.has(m.id));
+}
 
 export function registerMassCombat(context) {
   const { describe, it, assert, before, after } = context;
@@ -55,8 +81,12 @@ export function registerMassCombat(context) {
       );
     });
 
+    // Fails if: rollMassCombatAttack lets magAfterRout exceed magBefore in the ledger it posts.
     it("[MASS-COMBAT-02] defender magnitude is ≤ initial value after engagement", async () => {
-      const lastMsg = game.messages.contents.at(-1);
+      // Own state: roll an attack here instead of reading the message left by -01.
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      await rollMassCombatAttack(attackerActor, { explicitTargetActor: defenderActor });
+      const lastMsg = newMessagesSince(beforeIds).find(m => m.flags?.exalted2e?.massCombatAttack);
       const ledger  = lastMsg?.flags?.exalted2e?.massCombatAttack;
       assert.ok(ledger, "ledger present for magnitude check");
       assert.isAtMost(ledger.magAfterRout, ledger.magBefore,
@@ -100,15 +130,45 @@ export function registerMassCombatHealth(context) {
   });
 
   describe("health track cycling", () => {
+    // Fails if: rollMassCombatAttack stops applying net damage to the defender's health track,
+    // or a health-track wrap stops costing exactly one magnitude (or raises magnitude).
     it("[MASS-COMBAT-04] magnitude does not increase after receiving damage", async () => {
-      const magBefore = unitActor.system.magnitude.value;
-      // Simulate receiving 6 damage directly
-      const newHealth = Math.max(0, unitActor.system.health.value - 6);
-      await unitActor.update({ "system.health.value": newHealth });
-      assert.ok(
-        unitActor.system.magnitude.value <= magBefore,
-        "magnitude should not increase after taking damage"
-      );
+      const attacker = await Actor.create({
+        name: "Health Cycling Attacker",
+        type: "unit",
+        system: { magnitude: { value: 4, max: 4 }, drill: 1, endurance: 2, morale: 3 }
+      });
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      let restore;
+      try {
+        await unitActor.update({
+          "system.magnitude.value": 4, "system.magnitude.max": 4,
+          "system.health.value": 12, "system.health.max": 12,
+          "system.formation": "close"
+        });
+        const magBefore = unitActor.system.magnitude.value;
+
+        // Hit (10 successes), 6 raw damage, 0 endurance: no wrap, magnitude untouched.
+        restore = stubEvaluateSuccesses([10, 6, 0]);
+        await rollMassCombatAttack(attacker, { explicitTargetActor: unitActor });
+        restore(); restore = null;
+        assert.equal(game.actors.get(unitActor.id).system.health.value, 6, "6 damage leaves 6 of 12 health");
+        assert.equal(game.actors.get(unitActor.id).system.magnitude.value, magBefore,
+          "magnitude unchanged when the health track does not wrap");
+
+        // 12 more damage wraps the track once; stubbed rout (99) holds, so exactly one magnitude is lost.
+        restore = stubEvaluateSuccesses([10, 12, 0, 99]);
+        await rollMassCombatAttack(attacker, { explicitTargetActor: unitActor });
+        restore(); restore = null;
+        const after = game.actors.get(unitActor.id).system;
+        assert.equal(after.magnitude.value, magBefore - 1, "a health-track wrap costs exactly one magnitude");
+        assert.ok(after.magnitude.value <= magBefore, "magnitude never rises after damage");
+        assert.equal(after.health.value, 6, "wrapped track restarts at max minus the remaining damage");
+      } finally {
+        restore?.();
+        await ChatMessage.deleteDocuments(newMessagesSince(beforeIds).map(m => m.id));
+        await attacker.delete();
+      }
     });
   });
 }
@@ -117,11 +177,106 @@ export function registerMassCombatJoinWar(context) {
   const { describe, it, assert } = context;
 
   describe("Join War Dialog smoke", () => {
-    it("[MASS-COMBAT-05] JoinWarDialog class is importable", async () => {
-      // The dialog requires an interactive combat context; this just verifies
-      // the module exports cleanly and the constructor exists.
-      const mod = await import("/systems/exalted2e/module/apps/join-war-dialog.mjs");
-      assert.ok(typeof mod.JoinWarDialog === "function", "JoinWarDialog should be a class");
+    // Fails if: createCombatant stops opening the Join War dialog for a unit combatant, the
+    // dialog stops rendering, cancel stops resolving null / closing, or confirm stops saving the
+    // manual tick as joinBattleSuccesses and resolving it.
+    //
+    // The createCombatant hook (hooks/combat-flow.mjs) opens this dialog BY ITSELF for every unit
+    // combatant, and the dialog has a fixed id: a second dialog opened by the test would clash
+    // with it (Foundry skips a render when another dialog with the same id is still rendering).
+    // So this test uses the dialog the hook opens, and only calls prompt() itself once that one
+    // is closed.
+    it("[MASS-COMBAT-05] adding a unit combatant opens the Join War dialog; cancel resolves null, confirm saves the tick", async function () {
+      this.timeout(40000);   // the first run after a reload also loads templates
+      const { JoinWarDialog } = await import("/systems/exalted2e/module/apps/join-war-dialog.mjs");
+      assert.ok(typeof JoinWarDialog === "function", "JoinWarDialog should be a class");
+
+      const DIALOG_ID = "ex2e-join-war-dialog";
+      // Record every dialog that renders and every prompt() call (with its promise), so the
+      // test clicks the exact dialog and awaits the exact promise of the call it is checking.
+      const dialogs = [];
+      const prompts = [];
+      const originalRender = JoinWarDialog.prototype.render;
+      const originalPrompt = JoinWarDialog.prompt;
+      JoinWarDialog.prototype.render = function (...args) {
+        if (!dialogs.includes(this)) dialogs.push(this);
+        return originalRender.apply(this, args);
+      };
+      JoinWarDialog.prompt = function (...args) {
+        const promise = originalPrompt.apply(this, args);
+        prompts.push(promise);
+        return promise;
+      };
+
+      const describeDialog = (d) => d
+        ? `state=${d.state} rendered=${d.rendered} hasElement=${!!d.element} dialogs=${dialogs.length} prompts=${prompts.length}`
+        : `no dialog yet (dialogs=${dialogs.length} prompts=${prompts.length})`;
+      const until = async (label, predicate, ms = 15000) => {
+        try { return await waitFor(predicate, { timeoutMs: ms }); }
+        catch (_e) { throw new Error(`${label}: not true within ${ms}ms; ${describeDialog(dialogs.at(-1))}`); }
+      };
+      // The timer is cleared when the promise settles: a timer left running would reject
+      // later with nobody listening, and Mocha would blame this test.
+      const within = (promise, label, ms = 15000) => {
+        let timer;
+        const stalled = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`stalled at: ${label}; ${describeDialog(dialogs.at(-1))}`)), ms);
+        });
+        return Promise.race([promise, stalled]).finally(() => clearTimeout(timer));
+      };
+      const rendered = async (dialog) => {
+        await until("dialog rendered with its manual tick input", () => dialog.rendered && dialog.element?.querySelector("input[name='manualTick']"));
+        return dialog;
+      };
+
+      let unit, combat;
+      try {
+        // Nothing may be open before the test starts.
+        await foundry.applications.instances.get(DIALOG_ID)?.close();
+        await until("older dialog closed at the start", () => !foundry.applications.instances.get(DIALOG_ID));
+
+        unit = await Actor.create({
+          name: "JoinWar Test Unit", type: "unit",
+          system: { magnitude: { value: 3, max: 3 }, drill: 1, endurance: 2, morale: 3 }
+        });
+        combat = await Combat.create({ scene: null });
+
+        // Adding the unit opens the dialog by itself (createCombatant hook).
+        const [combatant] = await combat.createEmbeddedDocuments("Combatant", [{ actorId: unit.id, hidden: false }]);
+        await until("the createCombatant hook opened a Join War prompt", () => prompts.length === 1 && dialogs.length >= 1);
+        let dialog = await rendered(dialogs.at(-1));
+        assert.strictEqual(dialog._combatant.id, combatant.id, "the dialog is for the unit combatant that was added");
+        assert.include(dialog.element.textContent, unit.name, "dialog shows the unit name");
+
+        // Cancel: resolves null, closes, records nothing.
+        dialog.element.querySelector("[data-action='cancel']").click();
+        assert.isNull(await within(prompts[0], "cancel did not resolve the prompt"), "cancel resolves null");
+        await until("dialog closed after cancel", () => !foundry.applications.instances.get(DIALOG_ID));
+        assert.isUndefined(combatant.getFlag("exalted2e", "joinBattleSuccesses"), "cancel records no successes");
+
+        // Confirm with a manual tick: resolves that value and stores it on the combatant.
+        // The first dialog is closed, so a prompt opened here has the id to itself.
+        const confirmed = JoinWarDialog.prompt(combatant, combat);
+        dialog = await rendered(dialogs.at(-1));
+        assert.strictEqual(dialog._combatant.id, combatant.id, "the second dialog is for the same combatant");
+        dialog.element.querySelector("input[name='manualTick']").value = "3";
+        dialog.element.querySelector("[data-action='confirm']").click();
+        assert.strictEqual(
+          await within(confirmed, "confirm did not resolve the prompt (flag write or _recomputeTicks stalled)"),
+          3, "confirm resolves the manual value"
+        );
+        assert.strictEqual(
+          game.combats.get(combat.id).combatants.get(combatant.id).getFlag("exalted2e", "joinBattleSuccesses"),
+          3, "joinBattleSuccesses stored on the combatant"
+        );
+        await until("dialog closed after confirm", () => !foundry.applications.instances.get(DIALOG_ID));
+      } finally {
+        JoinWarDialog.prototype.render = originalRender;
+        JoinWarDialog.prompt = originalPrompt;
+        await foundry.applications.instances.get(DIALOG_ID)?.close();
+        await combat?.delete();
+        await unit?.delete();
+      }
     });
   });
 }
@@ -129,7 +284,10 @@ export function registerMassCombatJoinWar(context) {
 export function registerMassCombatHesitation(context) {
   const { describe, it, assert, before, after } = context;
 
-  let combat, unitActor, combatant;
+  // No shared Combat here: Foundry marks the FIRST combat of a scene active, and
+  // game.combat returns the first active one, so an extra empty combat would hide
+  // the combat each test starts with startTempCombat.
+  let unitActor;
 
   before(async () => {
     unitActor = await Actor.create({
@@ -143,31 +301,80 @@ export function registerMassCombatHesitation(context) {
         closeCombatRating: 2
       }
     });
-    combat = await Combat.create({ scene: null });
-    const [c] = await combat.createEmbeddedDocuments("Combatant", [
-      { actorId: unitActor.id, hidden: false }
-    ]);
-    combatant = c;
   });
 
   after(async () => {
-    await combat?.delete();
     await unitActor?.delete();
   });
 
   describe("hesitation flag", () => {
+    // Fails if: rollMassCombatAttack stops setting the hesitating flag / status on a defender
+    // whose rout check fails (or sets it when the rout check holds).
     it("[MASS-COMBAT-06] can be set and read on a combatant", async () => {
-      await combatant.setFlag("exalted2e", "hesitating", true);
-      const fresh = game.combats.get(combat.id)?.combatants.get(combatant.id);
-      const flag = fresh?.flags?.exalted2e?.hesitating;
-      assert.strictEqual(flag, true, "hesitating flag should be true after being set");
+      const attacker = await Actor.create({
+        name: "Hesitation Attacker", type: "unit",
+        system: { magnitude: { value: 4, max: 4 }, drill: 1, endurance: 2, morale: 3 }
+      });
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      let restore, live;
+      try {
+        // Defender wraps its health track (8 - 8 = 0): loses 1 magnitude, so a rout check is rolled.
+        // Close formation makes the rout difficulty 1; stubbing 0 rout successes fails it.
+        await unitActor.update({
+          "system.magnitude.value": 6, "system.magnitude.max": 6,
+          "system.health.value": 8, "system.health.max": 12,
+          "system.formation": "close"
+        });
+        live = await startTempCombat([unitActor], { rollJoinBattle: false });
+        if (!live.active) await live.activate();
+        await waitFor(() => game.combat?.id === live.id);
+        const liveCombatant = live.combatants.find(c => c.actorId === unitActor.id);
+        assert.notOk(liveCombatant.flags?.exalted2e?.hesitating, "not hesitating before the attack");
+
+        restore = stubEvaluateSuccesses([10, 8, 0, 0]); // attack, damage, endurance, rout
+        await rollMassCombatAttack(attacker, { explicitTargetActor: unitActor });
+        restore(); restore = null;
+
+        const card = newMessagesSince(beforeIds).find(m => m.flags?.exalted2e?.massCombatAttack);
+        assert.strictEqual(card?.flags.exalted2e.massCombatAttack.hesitating, true, "ledger records hesitation");
+        const fresh = game.combat.combatants.get(liveCombatant.id);
+        assert.strictEqual(fresh.flags?.exalted2e?.hesitating, true, "hesitating flag set on the defender's combatant");
+        assert.isTrue(game.actors.get(unitActor.id).statuses.has("unit-hesitating"), "unit-hesitating status applied");
+      } finally {
+        restore?.();
+        await unitActor.toggleStatusEffect("unit-hesitating", { active: false });
+        await live?.delete();
+        await ChatMessage.deleteDocuments(newMessagesSince(beforeIds).map(m => m.id));
+        await attacker.delete();
+      }
     });
 
+    // Fails if: a successful rollRally stops clearing the hesitating flag (hesitationCleared)
+    // or the unit-hesitating status.
     it("[MASS-COMBAT-07] can be cleared from a combatant", async () => {
-      await combatant.unsetFlag("exalted2e", "hesitating");
-      const fresh = game.combats.get(combat.id)?.combatants.get(combatant.id);
-      const flag = fresh?.flags?.exalted2e?.hesitating;
-      assert.ok(!flag, "hesitating flag should be falsy after being unset");
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      let live;
+      try {
+        live = await startTempCombat([unitActor], { rollJoinBattle: false });
+        if (!live.active) await live.activate();
+        await waitFor(() => game.combat?.id === live.id);
+        const liveCombatant = live.combatants.find(c => c.actorId === unitActor.id);
+        await liveCombatant.setFlag("exalted2e", "hesitating", true); // precondition only
+        await unitActor.toggleStatusEffect("unit-hesitating", { active: true });
+        assert.strictEqual(game.combat.combatants.get(liveCombatant.id).flags?.exalted2e?.hesitating, true, "precondition: hesitating");
+
+        const state = await rollRally(unitActor, {
+          subEffect: "second-wind", pool: 7, successes: 3, diceDetails: [], success: true, diff: 1
+        });
+
+        assert.isTrue(state.hesitationCleared, "rally reports the hesitation cleared");
+        assert.notOk(game.combat.combatants.get(liveCombatant.id).flags?.exalted2e?.hesitating, "hesitating flag removed");
+        assert.isFalse(game.actors.get(unitActor.id).statuses.has("unit-hesitating"), "unit-hesitating status removed");
+      } finally {
+        await unitActor.toggleStatusEffect("unit-hesitating", { active: false });
+        await live?.delete();
+        await ChatMessage.deleteDocuments(newMessagesSince(beforeIds).map(m => m.id));
+      }
     });
   });
 }
@@ -619,11 +826,23 @@ export function registerMassCombatPhase5(context) {
   });
 
   describe("updateActor hook fires without error for unit", () => {
+    // Fails if: the updateActor hook (actor-lifecycle.mjs) stops syncing the unit-engaged
+    // status effect with system.engaged for a unit that has a token on the scene.
     it("[MASS-COMBAT-22] toggling engaged on and off does not throw", async () => {
-      await unitActor.update({ "system.engaged": true });
-      await unitActor.update({ "system.engaged": false });
-      const reloaded = game.actors.get(unitActor.id);
-      assert.equal(reloaded.system.engaged, false, "engaged is false");
+      const tokenDoc = await placeToken(unitActor, getTestScene(), { x: 0, y: 0 });
+      try {
+        const engaged = () => game.actors.get(unitActor.id).statuses.has("unit-engaged");
+        await unitActor.update({ "system.engaged": false });
+        await unitActor.update({ "system.engaged": true });
+        await waitFor(engaged);
+        assert.isTrue(engaged(), "unit-engaged status applied when engaged becomes true");
+        await unitActor.update({ "system.engaged": false });
+        await waitFor(() => !engaged());
+        assert.isFalse(engaged(), "unit-engaged status removed when engaged becomes false");
+        assert.equal(game.actors.get(unitActor.id).system.engaged, false, "engaged is false");
+      } finally {
+        await tokenDoc.delete();
+      }
     });
   });
 }
@@ -737,20 +956,60 @@ export function registerMassCombatPhase6(context) {
   });
 
   describe("rollCharge posts a chat card", () => {
+    // Fails if: rollCharge stops rendering the unit's name, pool, successes/difficulty and the
+    // endurance spend into the posted card, or stops charging the endurance on success.
     it("[MASS-COMBAT-27] posts a chat card without error", async () => {
-      const msgsBefore = game.messages.size;
-      await rollCharge(game.actors.get(unitActor.id));
-      assert.ok(game.messages.size > msgsBefore, "charge card posted");
-      await unitActor.update({ "system.endurance": 3 });
+      await unitActor.update({
+        "system.commanderActorId": commanderActor.id, "system.armorFatigue": 0, "system.endurance": 3
+      });
+      const fresh = game.actors.get(unitActor.id);
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      const restore = stubEvaluateSuccesses([20]);
+      try {
+        const state = await rollCharge(fresh);
+        const cards = newMessagesSince(beforeIds);
+        assert.equal(cards.length, 1, "exactly one charge card posted");
+        const html = cards[0].content;
+        assert.isTrue(state.success, "20 stubbed successes beat the charge difficulty");
+        assert.include(html, unitActor.name, "card names the charging unit");
+        assert.include(html, `${game.i18n.localize("EX2E.Pool")}: 10`, "card shows pool 10 (commander Cha 5 + War 5)");
+        assert.include(html, `${game.i18n.localize("EX2E.Successes")}: 20`, "card shows the successes");
+        assert.include(html, `${game.i18n.localize("EX2E.Difficulty")}: ${state.difficulty}`, "card shows the difficulty");
+        assert.include(html, "3 → 2", "card shows the endurance spend");
+        assert.equal(game.actors.get(unitActor.id).system.endurance, 2, "endurance charged on success");
+      } finally {
+        restore();
+        await ChatMessage.deleteDocuments(newMessagesSince(beforeIds).map(m => m.id));
+        await unitActor.update({ "system.endurance": 3 });
+      }
     });
   });
 
   describe("rollExhaustion with charged=true does not throw", () => {
+    // Fails if: rollExhaustion stops adding +1 difficulty for a charged unit, or stops posting
+    // the result into the card.
     it("[MASS-COMBAT-28] completes without error when no active combat", async () => {
-      await unitActor.update({ "system.armorFatigue": 0, "system.endurance": 3 });
+      await unitActor.update({
+        "system.commanderActorId": commanderActor.id, "system.armorFatigue": 0,
+        "system.endurance": 3, "system.engaged": false
+      });
       const fresh = game.actors.get(unitActor.id);
-      const result = await rollExhaustion(fresh, { charged: true });
-      assert.ok(result, "result returned");
+      const beforeIds = new Set(game.messages.map(m => m.id));
+      const restore = stubEvaluateSuccesses([20]);
+      try {
+        const result = await rollExhaustion(fresh, { charged: true });
+        // armorFatigue 0 -> base 1; morale 2 -> no reduction; not engaged; charged -> +1.
+        assert.equal(result.difficulty, 2, "charged exhaustion difficulty is 2");
+        assert.isTrue(result.success, "20 stubbed successes pass");
+        assert.equal(result.enduranceAfter, 3, "endurance unchanged on success");
+        const cards = newMessagesSince(beforeIds);
+        assert.equal(cards.length, 1, "one exhaustion card posted");
+        assert.include(cards[0].content, unitActor.name, "card names the unit");
+        assert.include(cards[0].content, `${game.i18n.localize("EX2E.Difficulty")}: 2`, "card shows difficulty 2");
+      } finally {
+        restore();
+        await ChatMessage.deleteDocuments(newMessagesSince(beforeIds).map(m => m.id));
+      }
     });
   });
 

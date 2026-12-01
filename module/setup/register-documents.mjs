@@ -183,7 +183,7 @@ export function registerDocuments() {
   });
   // Unit mass-combat states — pushed as plain array entries so toggleStatusEffect / .find() can locate them by id.
   CONFIG.statusEffects.push(
-    { id: "unit-hesitating", name: "EX2E.StatusHesitating", img: "icons/svg/stun.svg"  },
+    { id: "unit-hesitating", name: "EX2E.StatusHesitating", img: "icons/svg/daze.svg"  },
     { id: "unit-engaged",    name: "EX2E.StatusEngaged",    img: "icons/svg/net.svg"   },
     { id: "unit-disbanded",  name: "EX2E.StatusDisbanded",  img: "icons/svg/skull.svg" },
   );

@@ -1,3 +1,5 @@
+import { charmBaseMoteCost } from "../rolls/activation-ledger.mjs";
+
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 export class CooperativeCharmDialog extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -27,7 +29,7 @@ export class CooperativeCharmDialog extends HandlebarsApplicationMixin(Applicati
 
   async _prepareContext(options) {
     const context   = await super._prepareContext(options);
-    const moteCost  = this._charm.system.cost?.motes ?? 0;
+    const moteCost  = charmBaseMoteCost(this._charm.system.cost);
     return {
       ...context,
       charmName: this._charm.name,
@@ -71,7 +73,7 @@ export class CooperativeCharmDialog extends HandlebarsApplicationMixin(Applicati
     const leadCombatant = game.combat.combatants.find(c => c.actorId === actor.id);
     if (!leadCombatant || leadCombatant.initiative == null) return null;
 
-    const moteCost = charm.system.cost?.motes ?? 0;
+    const moteCost = charmBaseMoteCost(charm.system.cost);
     const candidates = [];
 
     for (const c of game.combat.combatants) {

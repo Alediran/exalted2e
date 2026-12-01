@@ -176,6 +176,10 @@ Hooks.once("quenchReady", async quench => {
     // deleteCombat hooks of that too.
     const { settlePendingClears } = await import("../../module/combat/multi-tick.mjs");
     await settlePendingClears();
+    // Creating or updating a permanent charm starts an auto-activation that creates
+    // effects on the actor; it must finish before the actor is deleted.
+    const { settlePendingItemHooks } = await import("../../module/documents/item.mjs");
+    await settlePendingItemHooks();
   });
   addSettler("afterCombatDelete", async () => {
     // The deleteCombat hooks register their runs after a dynamic import: give
@@ -183,6 +187,12 @@ Hooks.once("quenchReady", async quench => {
     await new Promise(r => setTimeout(r, 50));
     const { settlePendingClears } = await import("../../module/combat/multi-tick.mjs");
     await settlePendingClears();
+    // Ending a combat can reset the anima of its actors, which starts the flux hook
+    // (it deletes or recreates the flux region). That run must be over before the
+    // sweep deletes the token, because Foundry deletes a token's attached regions
+    // too, and two deletes of one region make the server reject the second.
+    const { settlePendingFluxRuns } = await import("../../module/hooks/actor-lifecycle.mjs");
+    await settlePendingFluxRuns();
   });
 
   // Marker: look for this line in the console after a reload. If it is missing,

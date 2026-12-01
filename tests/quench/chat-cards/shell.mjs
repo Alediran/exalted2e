@@ -38,7 +38,8 @@ export function registerChatCardShell(context) {
       assert.ok(card.classList.contains("ex2e-card--combat"));
     });
 
-    it("[CHAT-SHELL-03] charm activation card: charm family, image header, Reverse becomes done", async () => {
+    // Fails if: the charm card loses its charm family/image/Reverse button, or clicking Reverse stops marking the button is-reversed
+    it("[CHAT-SHELL-03]charm activation card: charm family, image header, Reverse becomes done", async () => {
       const actor = await createTempCharacter({ name: "Q-CCS-Charm" });
       // Essence 5 keeps the derived mote pool large enough (memory: motes max is derived).
       await actor.update({ "system.essence.value": 5 });
@@ -54,8 +55,9 @@ export function registerChatCardShell(context) {
       const btn = card.querySelector(".btn-reverse-charm");
       assert.ok(btn?.classList.contains("ex2e-btn"), "Reverse is an .ex2e-btn");
       btn.click();
-      await waitFor(() => document.querySelector(`[data-message-id="${msg.id}"] .btn-reverse-charm.is-reversed`));
-      assert.ok(true, "Reverse button reached the done (is-reversed) state");
+      // waitFor throws if the Reverse button never reaches the is-reversed state.
+      const done = await waitFor(() => document.querySelector(`[data-message-id="${msg.id}"] .btn-reverse-charm.is-reversed`));
+      assert.ok(done, "Reverse button reached the done (is-reversed) state");
     });
 
     it("[CHAT-SHELL-04] spell cast and DB flux templates render through the shell", async () => {
