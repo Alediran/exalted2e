@@ -86,6 +86,9 @@ export function registerDestiny(context) {
       assert.equal(item.system.paradoxDice, 2);
     });
 
+    // Fails if: DestinySheet's finalizeDestiny action stops rolling Paradox dice, stops writing the
+    // gained successes to the item's paradoxGained, stops setting finalized, or stops adding the
+    // (clamped to 10) gain to actor.system.splat.sidereal.paradox.
     it("[SPLAT-DESTINY-07] finalize updates paradoxGained and sets finalized true", async () => {
       const actor = await makeSidereal("Q-Dest-Fin");
       await actor.update({ "system.essence.value": 3, "system.splat.sidereal.paradox": 0 });
@@ -97,20 +100,25 @@ export function registerDestiny(context) {
       }]);
       register(item);
 
-      const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
-      const paradoxPool = Math.max(1, item.system.paradoxDice);
-      const roll   = new ExaltedRoll({ pool: paradoxPool });
-      const result = await roll.evaluate();
-      const gained = result.successes;
       const before = actor.system.splat.sidereal.paradox;
-      const expected = Math.min(10, before + gained);
+      try {
+        // Drive the real (static #private) action by clicking the rendered button.
+        await item.sheet.render(true);
+        await waitFor(() => item.sheet.rendered === true && !!item.sheet.element);
+        const btn = await waitFor(() => item.sheet.element.querySelector("[data-action='finalizeDestiny']"));
+        assert.ok(btn, "finalize button rendered");
+        btn.click();
 
-      await actor.update({ "system.splat.sidereal.paradox": expected });
-      await item.update({ "system.finalized": true, "system.paradoxGained": gained });
-
-      assert.equal(item.system.finalized, true);
-      assert.equal(item.system.paradoxGained, gained);
-      assert.equal(actor.system.splat.sidereal.paradox, expected);
+        const done = await waitFor(() => item.system.finalized === true, { timeoutMs: 10000 });
+        assert.ok(done, "item finalized by the real action");
+        const gained = item.system.paradoxGained;
+        assert.ok(Number.isInteger(gained) && gained >= 0, "paradoxGained recorded from the roll");
+        const expected = Math.min(10, before + gained);
+        const synced = await waitFor(() => actor.system.splat.sidereal.paradox === expected);
+        assert.ok(synced, `paradox track is min(10, ${before} + ${gained})`);
+      } finally {
+        await item.sheet.close();
+      }
     });
 
   });

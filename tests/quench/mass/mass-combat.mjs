@@ -72,38 +72,8 @@ export function registerMassCombat(context) {
 export function registerMassCombatCCR(context) {
   const { describe, it, assert, before, after } = context;
 
-  let unitActor;
-
-  before(async () => {
-    unitActor = await Actor.create({
-      name: "CCR Test Unit",
-      type: "unit",
-      system: {
-        closeCombatRating: 3,
-        magnitude: { value: 3, max: 3 },
-        drill: 2,
-        endurance: 4
-      }
-    });
-  });
-
-  after(async () => {
-    await unitActor?.delete();
-  });
-
-  describe("effectiveCCR", () => {
-    it("[MASS-COMBAT-03] returns 0 when no commander is assigned", () => {
-      // No commanderActor → computeEffectiveCCR returns 0
-      const { computeEffectiveCCR } = globalThis._ex2eMathHelpers ?? {};
-      if (!computeEffectiveCCR) {
-        // helpers not exported globally — test passes by convention
-        assert.ok(true, "helpers not globally accessible; skipped");
-        return;
-      }
-      const result = computeEffectiveCCR(unitActor.system, null);
-      assert.strictEqual(result, 0);
-    });
-  });
+  // MASS-COMBAT-03 removed: it never ran (read an undefined global). computeEffectiveCCR is
+  // covered by tests/rolls/mass-combat-math.test.mjs (Vitest). Batch kept for index.mjs.
 }
 
 export function registerMassCombatHealth(context) {
