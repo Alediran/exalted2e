@@ -4,20 +4,12 @@ import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
 import { sweep, cleanupOnAfter, register } from "../_helpers/cleanup.mjs";
 import { createTempCharacter }     from "../_helpers/actors.mjs";
 import { placeToken }              from "../_helpers/scenes.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate returns truthy or `timeoutMs` elapses.
  * Used to await async click handlers that have no completion signal.
  */
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await predicate()) return true;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /** Find the rendered chat-card element for a given message id. */
 function findCardElement(messageId) {
   return document.querySelector(`[data-message-id="${messageId}"] .ex2e-attack-card`);

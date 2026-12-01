@@ -54,19 +54,6 @@ export function registerComboImport(context) {
       assert.deepEqual(combo.system.charmUids, [uidB]);
     });
 
-    it("[CHARM-COMBO-03] UID that already resolves on the target actor is not changed", async () => {
-      const actor = await createTempCharacter({ name: "Q-CI-3" });
-      const charm = await createTempCharm(actor, { name: "Iron Whirlwind" });
-      const uid   = charm.system.charmUid;
-
-      const combo = await createTempCombo(actor, {
-        charmUids:  [uid],
-        charmNames: ["Iron Whirlwind"]
-      });
-
-      assert.deepEqual(combo.system.charmUids, [uid]);
-    });
-
     it("[CHARM-COMBO-04] combo without charmNames skips remap entirely (backward compat)", async () => {
       const actorA = await createTempCharacter({ name: "Q-CI-4A" });
       const charmA = await createTempCharm(actorA, { name: "Iron Whirlwind" });

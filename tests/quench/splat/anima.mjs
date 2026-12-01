@@ -3,16 +3,7 @@ import { assertTestWorld, getTestScene }   from "../_helpers/world.mjs";
 import { createTempCharacter }              from "../_helpers/actors.mjs";
 import { placeToken }                      from "../_helpers/scenes.mjs";
 import { startTempCombat }                 from "../_helpers/combat.mjs";
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 function findFluxCard(actorId) {
   return Array.from(game.messages.values()).reverse()

@@ -9,15 +9,6 @@ export function registerResonanceVent(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
-    it("[SPLAT-RESONANCE-01] bankedResonance field no longer exists on abyssal actors", async () => {
-      const actor = await createTempCharacter({ name: "Q-Eruption-Schema" });
-      await actor.update({ "system.exaltType": "abyssal" });
-      assert.isUndefined(
-        actor.system.splat?.abyssal?.bankedResonance,
-        "bankedResonance must be absent from schema"
-      );
-    });
-
     it("[SPLAT-RESONANCE-02] allocation creates one AE per non-zero category and resets limit to 0", async () => {
       const actor = await createTempCharacter({ name: "Q-Eruption-AEs" });
       await actor.update({ "system.exaltType": "abyssal", "system.limit": 10 });

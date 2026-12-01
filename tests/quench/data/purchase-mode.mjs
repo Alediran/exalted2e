@@ -177,22 +177,7 @@ export function registerPurchaseBypass(context) {
       const log = actor.system.purchaseLog ?? [];
       assert.equal(log.length, 1, "log entry still written");
       assert.equal(log[0].xpCost, 0, "xpCost logged as 0");
-    });
-
-    it("[DATA-PURCHASE-08] bypass note is stored in purchase log", async () => {
-      const actor = await createTempCharacter({ name: "Q-Purchase-Bypass-Note", sta: 2 });
-      await actor.update({
-        "system.purchaseLocked": true,
-        "system.experience.value": 10,
-      });
-      const bypassNote = "ST override — no XP deducted.";
-      await stubPurchaseConfirm([{ xpCost: 0, note: bypassNote }]);
-
-      await actor.update({ "system.attributes.stamina.value": 3 });
-
-      const log = actor.system.purchaseLog ?? [];
-      assert.equal(log[0]?.note, bypassNote,
-        "bypass note stored in log entry");
+      assert.equal(log[0].note, "ST override — no XP deducted.", "bypass note stored in log entry");
     });
   });
 }

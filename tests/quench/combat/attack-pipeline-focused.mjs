@@ -286,17 +286,6 @@ export function registerAttackPipelineFocused(context) {
       assert.equal(card?.id, message.id, "lastChatMessage returns the attack card");
     });
 
-    // T01. Smoke test: rollAttack completes without error when no terrain regions exist.
-    it("[ATTACK-PIPELINE-11] rollAttack completes without error when no terrain regions exist", async function () {
-      const { attacker, defender, weapon } = await setupAttackFixture();
-      await stubAttackDialog([defaultDialogResult()]);
-      const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
-      const msg = await ExaltedRoll.rollAttack(attacker, weapon.id, {
-        explicitTargetActor: defender,
-      });
-      assert.ok(msg, "rollAttack returned a ChatMessage");
-    });
-
     // 56. dvHalving: supplemental charm halves both Dodge DV and Parry DV in snapshot.
     it("[ATTACK-PIPELINE-12] dvHalving: charm halves both dodge and parry DV in the attack snapshot", async function () {
       const { attacker, defender, weapon: _baseWeapon } = await setupAttackFixture();

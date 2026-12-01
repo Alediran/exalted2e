@@ -3,18 +3,9 @@ import { sweep }                          from "../_helpers/cleanup.mjs";
 import { createTempCharacter }            from "../_helpers/actors.mjs";
 import { addIntimacy, addMotivation }     from "../_helpers/intimacies.mjs";
 import { createTempCharm }               from "../_helpers/charms.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 // Poll for a condition and return the result when it becomes truthy.
-async function waitFor(predicate, { timeout = 3000, interval = 50 } = {}) {
-  const deadline = Date.now() + timeout;
-  while (Date.now() < deadline) {
-    const result = await predicate();
-    if (result) return result;
-    await new Promise(r => setTimeout(r, interval));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeout}ms`);
-}
-
 /**
  * Build attacker + defender pair for social-attack tests. Both essence=5
  * for pool/MDV headroom (memory: project_motes_max_overridden_by_derived).

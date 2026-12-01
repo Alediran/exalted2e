@@ -3,16 +3,7 @@ import { assertTestWorld }         from "../_helpers/world.mjs";
 import { createTempCharacter }     from "../_helpers/actors.mjs";
 import { stubSorceryCastDialog }   from "../_helpers/dialogs.mjs";
 import { interruptShaping }        from "../../../module/combat/multi-tick-sorcery.mjs";
-
-async function waitFor(pred, { timeoutMs = 3000, intervalMs = 30 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const v = await pred();
-    if (v) return v;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor timed out`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 async function createShapingCombatant(actor) {
   const combat = await Combat.create({ scene: game.scenes.active?.id });

@@ -4,31 +4,8 @@
 import { sweep }               from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
-
-/** Delete every chat message created after `beforeIds` was taken. */
-async function deleteNewMessages(beforeIds) {
-  const ids = game.messages.filter(m => !beforeIds.has(m.id)).map(m => m.id);
-  if (ids.length) await ChatMessage.deleteDocuments(ids);
-}
-
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
-/** Render a chat template to a detached element for structure checks. */
-async function renderToElement(path, context) {
-  const html = await foundry.applications.handlebars.renderTemplate(path, context);
-  const div = document.createElement("div");
-  div.innerHTML = html;
-  return div;
-}
-const TPL = name => `systems/exalted2e/templates/chat/${name}.hbs`;
+import { waitFor, deleteNewMessages } from "../_helpers/wait.mjs";
+import { renderToElement, TPL } from "../_helpers/chat-cards.mjs";
 
 export function registerChatCardPhase2(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -608,6 +585,9 @@ export function registerChatCardPhase2(context) {
       });
       assert.ok(failed.querySelector(".ex2e-card__banner--failure"), "failed = failure");
       assert.equal(failed.querySelector(".ex2e-card__title")?.textContent, "Q Summon Spell");
+      assert.equal(failed.querySelector(".ex2e-card__banner--failure .ex2e-card__banner-text")?.textContent,
+        game.i18n.localize("EX2E.CardNotBound"), "failed banner reads Not Bound");
+      assert.isNull(failed.querySelector(".ex2e-card__banner--botch"), "no botch banner on a plain failure");
     });
 
     it("[CHAT-FAMILY-25] ghost summon: rounds row, caster win = success, ghost win = failure", async () => {
@@ -815,6 +795,16 @@ export function registerChatCardPhase2(context) {
         });
         assert.ok(done, "re-rendered Reverse button is disabled and says Reversed");
         assert.ok(done.classList.contains("is-reversed"), "reversed button uses the done style (Step 11)");
+
+        const stored = document.createElement("div");
+        stored.innerHTML = game.messages.get(msg.id).content;
+        const storedBtn = stored.querySelector(".btn-reverse-sign");
+        assert.isTrue(storedBtn.disabled, "stored button is disabled");
+        assert.isTrue(storedBtn.classList.contains("is-reversed"), "stored button has the reversed style");
+        assert.include(storedBtn.textContent, reversedText, "stored button says Reversed");
+        assert.notOk(stored.querySelector(".fa-rotate-left"), "no active Reverse button left in the content");
+        assert.ok(stored.querySelector(".ex2e-card__icon i.fa-route"), "caste icon kept");
+        assert.isFalse(actor.items.get(item.id).system.active, "sign is inactive after Reverse");
       } finally {
         await msg?.delete();
       }
@@ -999,6 +989,10 @@ export function registerChatCardPhase2(context) {
         const banner = card.querySelector(".ex2e-card__banner--warning .ex2e-card__banner-text");
         assert.equal(banner?.textContent, game.i18n.localize("EX2E.ManseEssenceBuildup"));
         assert.equal(card.querySelectorAll("button").length, 0, "manse card has no buttons");
+        const failure = Array.from(game.messages.values()).find(m => m.speaker?.actor === actor.id
+          && m.content.includes(game.i18n.localize("EX2E.MansePowerFailureTitle")));
+        assert.ok(failure, "power failure card posted");
+        assert.include(failure.content, manse.name, "power failure card names the manse too");
       } finally {
         await deleteNewMessages(before);
       }

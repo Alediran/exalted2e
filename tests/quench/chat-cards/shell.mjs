@@ -3,29 +3,14 @@ import { sweep }               from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { createTempCharm }     from "../_helpers/charms.mjs";
-
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
+import { renderToElement } from "../_helpers/chat-cards.mjs";
 
 /** The rendered `.ex2e-card` for a posted message. */
 async function renderedCard(msg) {
   return waitFor(() => document.querySelector(`[data-message-id="${msg.id}"] .ex2e-card`));
 }
 
-/** Render a chat template to a detached element for structure checks. */
-async function renderToElement(path, context) {
-  const html = await foundry.applications.handlebars.renderTemplate(path, context);
-  const div = document.createElement("div");
-  div.innerHTML = html;
-  return div;
-}
 const ATTACK_TPL = "systems/exalted2e/templates/chat/attack-result.hbs";
 const SOCIAL_TPL = "systems/exalted2e/templates/chat/social-attack-card.hbs";
 

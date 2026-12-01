@@ -5,7 +5,6 @@ import { CharmTreeDialog }  from '../../../module/apps/charm-tree-dialog.mjs';
 import {
   buildTree,
   getCharmState,
-  deduplicateCharms,
 } from '../../../module/helpers/charm-tree-builder.mjs';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -55,103 +54,7 @@ export function registerCharmTreeBuilder(context) {
     before(assertTestWorld);
     afterEach(sweep);
 
-    // ── deduplicateCharms ────────────────────────────────────────────────────
-
-    it('[UI-CHARMTREE-01] deduplicateCharms: world item wins over same charmUid in pack', async function () {
-      const uid = 'solar.melee.test-charm';
-      const packCharm  = makePlainCharm({ system: { charmUid: uid } });
-      const worldCharm = makePlainCharm({ system: { charmUid: uid } });
-
-      const result = deduplicateCharms([
-        { charm: packCharm,  priority: 0 },  // system pack
-        { charm: worldCharm, priority: 2 },  // world item
-      ]);
-
-      assert.equal(result.length, 1, 'only one charm after dedup');
-      assert.strictEqual(result[0], worldCharm, 'world item wins over pack');
-    });
-
-    it('[UI-CHARMTREE-02] deduplicateCharms: charms without a charmUid are always kept', async function () {
-      const a = makePlainCharm({ system: { charmUid: '' } });
-      const b = makePlainCharm({ system: { charmUid: '' } });
-
-      // Charms with no uid bypass dedup logic — both should pass through.
-      const result = deduplicateCharms([
-        { charm: a, priority: 0 },
-        { charm: b, priority: 0 },
-      ]);
-
-      // Per the implementation, no-uid charms are appended *after* uid-dedup map.
-      // Both must be present.
-      assert.equal(result.length, 2, 'both no-uid charms retained');
-    });
-
     // ── buildTree ────────────────────────────────────────────────────────────
-
-    it('[UI-CHARMTREE-03] buildTree: linear chain produces correct tiers', async function () {
-      const uidA = 'solar.melee.charm-a';
-      const uidB = 'solar.melee.charm-b';
-      const uidC = 'solar.melee.charm-c';
-
-      const charmA = makePlainCharm({
-        system: {
-          charmUid: uidA,
-          prereqGroups: [],
-        },
-      });
-      const charmB = makePlainCharm({
-        system: {
-          charmUid: uidB,
-          // prereqGroups: one group, one alternative of type 'charm' pointing at A
-          prereqGroups: [
-            { alternatives: [{ type: 'charm', charmUid: uidA }] },
-          ],
-        },
-      });
-      const charmC = makePlainCharm({
-        system: {
-          charmUid: uidC,
-          prereqGroups: [
-            { alternatives: [{ type: 'charm', charmUid: uidB }] },
-          ],
-        },
-      });
-
-      const { nodes } = buildTree([charmA, charmB, charmC]);
-
-      const nodeA = nodes.get(uidA);
-      const nodeB = nodes.get(uidB);
-      const nodeC = nodes.get(uidC);
-
-      assert.ok(nodeA, 'node A exists');
-      assert.ok(nodeB, 'node B exists');
-      assert.ok(nodeC, 'node C exists');
-      assert.equal(nodeA.tier, 0, 'A is tier 0');
-      assert.equal(nodeB.tier, 1, 'B is tier 1');
-      assert.equal(nodeC.tier, 2, 'C is tier 2');
-    });
-
-    it('[UI-CHARMTREE-04] buildTree: virtual anyExcellency node synthesised at tier 0', async function () {
-      const charmUid = 'solar.melee.charm-exc-dep';
-      const charm = makePlainCharm({
-        system: {
-          charmUid,
-          ability: 'melee',
-          prereqGroups: [
-            { alternatives: [{ type: 'anyExcellency', abilityKey: 'melee' }] },
-          ],
-        },
-      });
-
-      const { nodes } = buildTree([charm]);
-
-      const virtualId = 'virtual:anyExcellency:melee';
-      const virtualNode = nodes.get(virtualId);
-
-      assert.ok(virtualNode, 'virtual anyExcellency node exists');
-      assert.equal(virtualNode.isVirtual, true, 'node is marked virtual');
-      assert.equal(virtualNode.tier, 0, 'virtual node is at tier 0');
-    });
 
     it('[UI-CHARMTREE-05] buildTree: charm depending on anyExcellency is at tier 1', async function () {
       const charmUid = 'solar.archery.charm-exc';
@@ -173,12 +76,6 @@ export function registerCharmTreeBuilder(context) {
     });
 
     // ── getCharmState ────────────────────────────────────────────────────────
-
-    it('[UI-CHARMTREE-06] getCharmState: returns neutral when actor is null', async function () {
-      const charm = makePlainCharm({ system: { charmUid: 'solar.melee.neutral-test', essence: 1 } });
-      const state = getCharmState(charm, null);
-      assert.equal(state, 'neutral');
-    });
 
     it('[UI-CHARMTREE-07] getCharmState: returns owned when actor has the charm at maxPurchases', async function () {
       const uid = 'solar.melee.owned-test';

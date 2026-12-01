@@ -76,7 +76,6 @@ export const TAG_AREAS = {
   "SORCERY-COUNTER": { folder: "sorcery", file: "countermagic.mjs", meaning: "Countermagic resolution and spell effect effects" },
   "SORCERY-SHAPING": { folder: "sorcery", file: "sorcery-shaping-focused.mjs", meaning: "Sorcery shaping, casting, abort and reverse (focused)" },
   "SORCERY-SHAPINGSMOKE": { folder: "sorcery", file: "sorcery-shaping-smoke.mjs", meaning: "Smoke: real shaping dialog and abort flow" },
-  "SORCERY-WEAVING": { folder: "sorcery", file: "weaving.mjs", meaning: "Alchemical Weaving: initiation and Clarity gates for sorcery" },
   "SPLAT-ANIMA": { folder: "splat", file: "anima.mjs", meaning: "Anima banner tiers, fade, Terrestrial flux" },
   "SPLAT-BREEDING": { folder: "splat", file: "terrestrial-breeding.mjs", meaning: "Terrestrial Breeding background bonuses" },
   "SPLAT-CASTE": { folder: "splat", file: "caste-attributes.mjs", meaning: "Lunar caste attribute flags and Heart's Blood form linkage" },

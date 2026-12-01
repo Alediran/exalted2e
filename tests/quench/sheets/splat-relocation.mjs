@@ -1,21 +1,12 @@
 import { sweep }               from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 // The character sheet "Splat" tab was removed; its fields now live in the
 // header (Lunar Tell, Infernal Favored Yozi), Biography (Infernal Patron),
 // Inventory (Lunar Heartsblood), a Background item (Abyssal Whispers) and
 // the Clarity box track (Alchemical permanent Clarity as locked boxes).
-
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
 
 async function renderSheet(actor) {
   await actor.sheet.render(true);

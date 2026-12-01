@@ -3,21 +3,12 @@ import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { placeToken } from "../_helpers/scenes.mjs";
 import { startTempCombat, advanceWheel } from "../_helpers/combat.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate truthy or timeoutMs elapses. Returns the predicate's
  * value (so callers can capture matched DOM nodes). Throws on timeout.
  */
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 export function registerCombatHudSmoke(context) {
   const { describe, it, assert, before, afterEach } = context;
 

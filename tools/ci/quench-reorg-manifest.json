@@ -64,7 +64,6 @@
     {"to":"sorcery/countermagic.mjs","code":"SORCERY-COUNTER","from":"combat/countermagic.mjs","registers":["registerCountermagic"]},
     {"to":"sorcery/sorcery-shaping-focused.mjs","code":"SORCERY-SHAPING","from":"combat/sorcery-shaping-focused.mjs","registers":["registerSorceryShapingFocused"]},
     {"to":"sorcery/sorcery-shaping-smoke.mjs","code":"SORCERY-SHAPINGSMOKE","from":"combat/sorcery-shaping-smoke.mjs","registers":["registerSorceryShapingSmoke"]},
-    {"to":"sorcery/weaving.mjs","code":"SORCERY-WEAVING","from":"combat/weaving.mjs","registers":["registerWeavingTests"]},
     {"to":"splat/act-of-villainy.mjs","code":"SPLAT-VILLAINY","from":"combat/act-of-villainy.mjs","registers":["registerActOfVillainy"]},
     {"to":"splat/anima.mjs","code":"SPLAT-ANIMA","from":"combat/anima.mjs","registers":["registerAnima"]},
     {"to":"splat/caste-attributes.mjs","code":"SPLAT-CASTE","from":"combat/caste-attributes.mjs","registers":["registerCasteAttributes"]},

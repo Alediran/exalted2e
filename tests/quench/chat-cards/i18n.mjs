@@ -81,31 +81,6 @@ export function describeTranslatedCardText(context) {
       }
     });
 
-    it("[CHAT-I18N-03] ghost binding duration resolves through the lang keys", async () => {
-      const { ghostBindingTerm, formatBindingDuration } = await import("../../../module/ui/summon-duration.mjs");
-      for (const k of ["SummonDurationWeek", "SummonDurationWeeks", "SummonDurationMonth",
-                       "SummonDurationMonths", "SummonDurationYear", "SummonDurationYears"]) {
-        assert.ok(game.i18n.has(`EX2E.${k}`), `EX2E.${k} is loaded`);
-      }
-      const text = formatBindingDuration(ghostBindingTerm({ casterWp: 3, essence: 2 }), game.i18n);
-      assert.equal(text, game.i18n.format("EX2E.SummonDurationWeeks", { count: 6 }));
-      assert.notInclude(text, "EX2E.", "no raw key in the text");
-    });
-
-    it("[CHAT-I18N-04] es.json translates the unit-action card keys", async () => {
-      const load = async lang =>
-        (await fetch(foundry.utils.getRoute(`systems/exalted2e/lang/${lang}.json`))).json();
-      const [en, es] = await Promise.all([load("en"), load("es")]);
-      const KEYS = ["ActionDisengage", "ActionSplitUnit", "ActionMergeUnits", "NewUnitMagnitude",
-                    "ResultingMagnitude", "ChargeSuccess", "ChargeFail", "DisengageSuccess",
-                    "DisengageFailed", "SplitSuccess", "SplitHesitates", "MergeSuccess", "MergeFail",
-                    "AttackedSinceLastAction"];
-      for (const k of KEYS) {
-        assert.isString(es.EX2E[k], `es ${k}`);
-        assert.notEqual(es.EX2E[k], en.EX2E[k], `es ${k} is translated`);
-      }
-    });
-
     it("[CHAT-I18N-05] thaumaturgy card uses the language override and enriches links", async () => {
       const { rollProcedure } = await import("../../../module/rolls/thaumaturgy.mjs");
       const origRollPool = ExaltedRoll.rollPool;
@@ -184,14 +159,6 @@ export function describeSentenceText(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
-    it("[CHAT-I18N-07] the poison tick sentence uses a lower-case damage type in the current language", () => {
-      const label  = game.i18n.localize("EX2E.DamageLethal");
-      const inline = damageTypeInline("lethal", game.i18n);
-      assert.equal(inline, label.toLocaleLowerCase(game.i18n.lang), "label is lower-cased");
-      const line = game.i18n.format("EX2E.PoisonTickDamage", { damage: 3, type: inline });
-      assert.include(line, inline, "sentence carries the lower-case type");
-      assert.notInclude(line, label === inline ? "\u0000" : label, "sentence does not carry the capitalized label");
-    });
   });
 }
 

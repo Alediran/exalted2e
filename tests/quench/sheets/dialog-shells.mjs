@@ -22,18 +22,9 @@ import { DestinyCreationDialog }   from "../../../module/dialogs/destiny-creatio
 import { EruptionAllocationDialog } from "../../../module/dialogs/eruption-allocation-dialog.mjs";
 import { VirtueFlawPickerDialog }  from "../../../module/dialogs/virtueflaw-picker-dialog.mjs";
 import { MansePowerPickerDialog }  from "../../../module/dialogs/manse-power-picker-dialog.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 // Local poll helper (headless render can be slow).
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /** Render a constructed dialog, assert it produced an element, then close it. */
 async function smokeRender(dlg, assert, label) {
   await dlg.render(true);

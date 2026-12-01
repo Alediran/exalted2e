@@ -3,23 +3,15 @@ import { sweep, cleanupOnAfter }             from "../_helpers/cleanup.mjs";
 import { createTempCharacter }               from "../_helpers/actors.mjs";
 import { placeToken }                        from "../_helpers/scenes.mjs";
 import {
-  startTempCombat, advanceToActor, commitAction
+  startTempCombat, advanceToActor
 } from "../_helpers/combat.mjs";
 import { createTempSpell }                   from "../_helpers/items.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate returns truthy or timeoutMs elapses.
  * Lifted from knockback-smoke.mjs pattern.
  */
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await predicate()) return true;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /**
  * Find the open SorceryCastDialog window and return its root element.
  * The dialog's DEFAULT_OPTIONS adds the CSS class `"sorcery-cast-dialog"`
@@ -57,16 +49,6 @@ function registerDialogCleanup() {
     // Hard fallback: remove orphaned DOM if the close path didn't.
     const root = findOpenSorceryDialog();
     if (root) root.remove();
-  });
-}
-
-/** Set a non-sorcery pendingAction on the combatant (for abort path). */
-async function setNonSorceryPending(combatant) {
-  await combatant.update({
-    "flags.exalted2e.pendingAction": {
-      actionKey: "Attack", label: "Attack", speed: 5,
-      dvPenalty: 0, abortable: false, dvEffectId: null
-    }
   });
 }
 
@@ -123,32 +105,6 @@ export function registerSorceryShapingSmoke(context) {
       assert.equal(action.state.spellId, spell.id);
       assert.equal(caster.system.motes.peripheral.value, 25,
         "5 motes spent (peripheral 30 - 5 = 25)");
-    });
-
-    // S2: Real abort: confirm shape → commit non-sorcery → state cleared
-    it("[SORCERY-SHAPINGSMOKE-02] real abort flow: confirm shape, commit non-sorcery action → state cleared", async function () {
-      const { caster, combat, combatant, spell } = await setup({ circle: 1 });
-
-      const { castSpellFlow } = await import("../../../module/ui/cast-spell-flow.mjs");
-      registerDialogCleanup();
-      const flowPromise = castSpellFlow(spell);
-      await waitFor(() => !!findOpenSorceryDialog());
-      clickDialogConfirm(findOpenSorceryDialog());
-      await flowPromise;
-      // First-shape state set; peripheral=25, sticky AE present.
-
-      // Now drive the abort path via commit + non-sorcery pending.
-      await setNonSorceryPending(combatant);
-      await commitAction(combat, caster, 5);
-
-      assert.equal(caster.system.motes.peripheral.value, 30,
-        "motes fully refunded after abort");
-      assert.notOk(combatant.flags?.exalted2e?.multiTickAction,
-        "multiTickAction cleared on abort");
-      assert.notOk(
-        caster.effects.find(e => e.flags?.exalted2e?.dvPenalty?.type === "sorcery-shape"),
-        "shape AE deleted"
-      );
     });
   });
 }

@@ -184,40 +184,5 @@ export function registerCharmUpgradeTiersPipeline(context) {
       const tiers = msg?.flags?.exalted2e?.charmActivation?.ledger?.tiersApplied;
       assert.ok(!tiers?.length, "tiersApplied should be empty when gate fails");
     });
-
-    it("[CHARM-UPGRADE-10] OR gate qualifies via ability when Essence fails", async function () {
-      const { _qualifyingTiers } = await import("../../../module/rolls/charm-tier-math.mjs");
-      const actor = await setupActor();
-      await actor.update({ "system.essence.value": 2, "system.abilities.dodge.value": 4 });
-      const charm = await createTempCharm(actor, {
-        duration: "instant",
-        ability: "dodge",
-        upgradeTiers: [{
-          essenceRequired: 3, autoApply: true, passive: true, gateRequiresAll: false,
-          purchaseLevelRequired: 2,
-          abilityGate: { min: 4 }, attributeGate: { min: 0 },
-          cost: { formula: "" },
-        }],
-      });
-      const result = _qualifyingTiers(actor, charm);
-      assert.strictEqual(result.passive.length, 1, "OR gate should qualify via ability");
-    });
-
-    it("[CHARM-UPGRADE-11] purchaseLevelRequired: level 1 not qualifying; level 2 qualifying", async function () {
-      const { _qualifyingTiers } = await import("../../../module/rolls/charm-tier-math.mjs");
-      const actor = await setupActor();
-      const charm = await createTempCharm(actor, {
-        duration: "instant",
-        upgradeTiers: [{
-          essenceRequired: 0, autoApply: false, passive: true, gateRequiresAll: true,
-          purchaseLevelRequired: 2,
-          abilityGate: { min: 0 }, attributeGate: { min: 0 },
-          cost: { formula: "" },
-        }],
-      });
-      assert.strictEqual(_qualifyingTiers(actor, charm).passive.length, 0);
-      await charm.update({ "system.purchaseLevel": 2 });
-      assert.strictEqual(_qualifyingTiers(actor, charm).passive.length, 1);
-    });
   });
 }

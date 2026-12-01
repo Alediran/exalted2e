@@ -1,18 +1,9 @@
 import { register, sweep }       from "../_helpers/cleanup.mjs";
 import { assertTestWorld }        from "../_helpers/world.mjs";
 import { createTempCharacter }    from "../_helpers/actors.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 // Local poll helper (headless render can be slow).
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /** Actor subtypes registered by the system (excludes the abstract "base"). */
 function actorSubtypes() {
   const types = game.documentTypes?.Actor ?? [];

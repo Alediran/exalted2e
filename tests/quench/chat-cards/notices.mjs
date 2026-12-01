@@ -12,22 +12,7 @@ import { rollBlasphemySensing }    from "../../../module/rolls/blasphemy.mjs";
 import { sanctifyOathBinding }     from "../../../module/helpers/oath.mjs";
 import { buildOathBotchHtml }      from "../../../module/helpers/inline-cards.mjs";
 import { ExaltedRoll }             from "../../../module/rolls/exalted-roll.mjs";
-
-/** Delete every chat message created after `beforeIds` was taken. */
-async function deleteNewMessages(beforeIds) {
-  const ids = game.messages.filter(m => !beforeIds.has(m.id)).map(m => m.id);
-  if (ids.length) await ChatMessage.deleteDocuments(ids);
-}
-
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor, deleteNewMessages } from "../_helpers/wait.mjs";
 
 /** Parse a message's stored content into a detached element. */
 function parse(content) {
@@ -327,6 +312,7 @@ export function registerChatCardPhase3(context) {
         assert.notInclude(msg.content, "undefined");
         assert.notInclude(msg.content, "style=", "no inline colours");
         assert.equal(msg.rolls.length, 1, "roll kept");
+        assert.equal(msg.rolls[0].terms[0].results.length, 40, "40 dice were rolled (pool not collapsed to 1)");
         assert.equal(msg.sound, CONFIG.sounds.dice, "dice sound kept");
         const flag = msg.flags.exalted2e.npcAttack;
         assert.equal(flag.actorId, npc.id);

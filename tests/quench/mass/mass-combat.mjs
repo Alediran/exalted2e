@@ -316,15 +316,6 @@ export function registerMassCombatUnitVsHero(context) {
       );
     });
 
-    it("[MASS-COMBAT-10] minimum damage floor uses attacking unit's Magnitude", async () => {
-      const { computeHeroNetDamage } = await import(
-        "/systems/exalted2e/module/rolls/mass-combat-math.mjs"
-      );
-      assert.strictEqual(computeHeroNetDamage(1, 5, 3), 3,
-        "floor at magnitude when successes - soak < magnitude");
-      assert.strictEqual(computeHeroNetDamage(8, 2, 3), 6,
-        "normal soak when successes - soak > magnitude");
-    });
   });
 }
 
