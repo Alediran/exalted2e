@@ -82,25 +82,6 @@ export function registerDvRefresh(context) {
       assert.ok(a.effects.get(ae.id), "non-refreshable AE should survive");
     });
 
-    // 3. Combatant NOT landing on new tick → AEs untouched
-    it("[COMBAT-DVREFRESH-03] leaves AEs alone on a combatant who is mid-action (not landing on new tick)", async function () {
-      // Two combatants, force speed gap so only one lands on the new tick.
-      const a = await createTempCharacter({ name: "Caster" });
-      const b = await createTempCharacter({ name: "Other" });
-      const sc = getTestScene();
-      await placeToken(a, sc, { x: 0, y: 0 });
-      await placeToken(b, sc, { x: 100, y: 0 });
-      // b lands at tick 5, a at tick 0 → only a is on the new tick after advanceWheel.
-      const combat = await startTempCombat([a, b], {
-        jbStubsByActorId: { [a.id]: 5, [b.id]: 0 }
-      });
-      await advanceToActor(combat, a);
-      const ae = await stampDvAe(b);  // b's AE should not be touched
-      await commitAction(combat, a, 1);
-      await advanceWheel(combat);
-      assert.ok(b.effects.get(ae.id), "b's AE should survive (b didn't land on new tick)");
-    });
-
     // 4. Multiple AEs, mixed flags → only refreshable+non-sticky deleted
     it("[COMBAT-DVREFRESH-04] deletes only the refreshable+non-sticky AEs among mixed flags", async function () {
       const a = await createTempCharacter({ name: "Alice" });

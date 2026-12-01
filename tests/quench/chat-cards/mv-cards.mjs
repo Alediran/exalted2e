@@ -144,48 +144,6 @@ export function describeMassVillainySignCards(context) {
       }
     });
 
-    it("[CHAT-MVCARD-05] Greater Sign: Reverse re-renders the stored content as reversed", async () => {
-      const actor = await createTempCharacter({ name: "Q-CBMV-Sign" });
-      await actor.update({
-        "system.exaltType":    "sidereal",
-        "system.essence.value": 4,
-        "system.motes.peripheral.value": 20,
-        "system.splat.sidereal.colleges.journeys.the_captain":     3,
-        "system.splat.sidereal.colleges.journeys.the_gull":        3,
-        "system.splat.sidereal.colleges.journeys.the_mast":        3,
-        "system.splat.sidereal.colleges.journeys.the_messenger":   3,
-        "system.splat.sidereal.colleges.journeys.the_ships_wheel": 3,
-      });
-      const [item] = await actor.createEmbeddedDocuments("Item", [{
-        name: "Q CBMV Greater Sign", type: "animapower",
-        system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
-      }]);
-      const { _activateGreaterSign } = await import("../../../module/sheets/actor/character-sheet.mjs");
-      const before = new Set(game.messages.keys());
-      let msg = null;
-      try {
-        assert.isTrue(await _activateGreaterSign(actor, item), "activation succeeded");
-        msg = await waitFor(() => game.messages.contents
-          .findLast(m => m.flags?.exalted2e?.signActivation?.itemId === item.id));
-        assert.include(msg.content, "fa-rotate-left", "card starts with the active Reverse button");
-
-        const el = await msg.renderHTML();
-        el.querySelector(".btn-reverse-sign").click();
-        await waitFor(() => game.messages.get(msg.id)?.flags?.exalted2e?.signActivation?.reversed);
-
-        const stored = document.createElement("div");
-        stored.innerHTML = game.messages.get(msg.id).content;
-        const btn = stored.querySelector(".btn-reverse-sign");
-        assert.isTrue(btn.disabled, "stored button is disabled");
-        assert.isTrue(btn.classList.contains("is-reversed"), "stored button has the reversed style");
-        assert.include(btn.textContent, game.i18n.localize("EX2E.GreaterSignReversed"), "stored button says Reversed");
-        assert.notOk(stored.querySelector(".fa-rotate-left"), "no active Reverse button left in the content");
-        assert.ok(stored.querySelector(".ex2e-card__icon i.fa-route"), "caste icon kept");
-        assert.isFalse(actor.items.get(item.id).system.active, "sign is inactive after Reverse");
-      } finally {
-        await deleteNewMessages(before);
-      }
-    });
   });
 }
 

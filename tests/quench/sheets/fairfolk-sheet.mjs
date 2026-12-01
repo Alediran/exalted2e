@@ -1,19 +1,10 @@
 import { register, sweep } from '../_helpers/cleanup.mjs';
 import { assertTestWorld }  from '../_helpers/world.mjs';
+import { waitFor } from "../_helpers/wait.mjs";
 
 async function createTempFairfolk(name = 'Quench FairFolk') {
   const actor = await Actor.create({ name, type: 'fairfolk' });
   return register(actor);
-}
-
-async function waitFor(predicate, { timeoutMs = 4000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
 }
 
 export function registerFairfolkSheet(context) {

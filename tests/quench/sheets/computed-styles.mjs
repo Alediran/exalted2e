@@ -2,16 +2,7 @@ import { register, sweep }       from "../_helpers/cleanup.mjs";
 import { assertTestWorld }       from "../_helpers/world.mjs";
 import { createTempCharacter }   from "../_helpers/actors.mjs";
 import { GmRollPoolDialog }      from "../../../module/dialogs/gm-roll-pool-dialog.mjs";
-
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 // Authored token values from styles/_variables.css (normalized: lowercased, spaces removed).
 const norm = v => String(v).toLowerCase().replace(/\s+/g, "");

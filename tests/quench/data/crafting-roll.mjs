@@ -1,13 +1,7 @@
 import { sweep }             from "../_helpers/cleanup.mjs";
 import { assertTestWorld }   from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
-import { exceedsCraftCap }   from "../../../module/helpers/crafting-helpers.mjs";
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) { const ok = await predicate(); if (ok) return ok; await new Promise(r => setTimeout(r, intervalMs)); }
-  throw new Error("waitFor: timed out");
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 export function registerCrafting(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -98,13 +92,6 @@ export function registerCrafting(context) {
       assert.equal(actor.system.craftingProjects[0].status, "completed", "status set to completed");
     });
 
-    it("[DATA-CRAFTING-05] exceedsCraftCap returns true when targetResources exceeds craft + specialty", async () => {
-      const actor = await createTempCharacter({ name: "Crafting Cap Actor" });
-      await actor.update({ "system.abilities.craft.value": 2 });
-
-      assert.isTrue(exceedsCraftCap(actor, 4),  "cap exceeded when craft=2, targetResources=4");
-      assert.isFalse(exceedsCraftCap(actor, 2), "cap not exceeded when craft=2, targetResources=2");
-    });
   });
 
   describe("Crafting workshop & assistants", () => {

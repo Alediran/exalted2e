@@ -2,16 +2,7 @@ import { register, sweep }    from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { sanctifyOathBinding } from "../../../module/helpers/oath.mjs";
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 async function makeEclipse(name, { peripheralMotes = 33, willpower = 5, essence = 3 } = {}) {
   const actor = await createTempCharacter({ name });

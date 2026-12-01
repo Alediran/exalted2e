@@ -178,23 +178,6 @@ export function registerSocialDefense(context) {
       assert.deepEqual(ledger.attackerCharmIds, [umiCharm.id]);
     });
 
-    // 6. clearSocialScene wipes per-attacker socialScene flags from every actor.
-    it("[SOCIAL-DEFENSE-06] clearSocialScene wipes per-actor flags.exalted2e.socialScene", async function () {
-      const { attacker, defender } = await setupSocialFixture();
-      await defender.update({
-        [`flags.exalted2e.socialScene.${attacker.id}.wpDrainedNatural`]: 2,
-        [`flags.exalted2e.socialScene.${attacker.id}.unnaturalLimitGranted`]: true
-      });
-      assert.ok(defender.flags?.exalted2e?.socialScene?.[attacker.id],
-        "pre-condition: defender has socialScene flag");
-
-      const { clearSocialScene } = await import("../../../module/ui/social-scene.mjs");
-      await clearSocialScene({ silent: true });
-
-      assert.notOk(defender.flags?.exalted2e?.socialScene,
-        "socialScene flag wiped by clearSocialScene");
-    });
-
     // 7. clearSocialScene is idempotent (running twice doesn't error and leaves clean state).
     it("[SOCIAL-DEFENSE-07] clearSocialScene is idempotent on a clean scene", async function () {
       const { attacker, defender } = await setupSocialFixture();

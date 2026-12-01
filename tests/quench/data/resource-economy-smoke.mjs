@@ -2,20 +2,11 @@ import { sweep } from "../_helpers/cleanup.mjs";
 import { assertTestWorld } from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { createTempWeapon } from "../_helpers/weapons.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate truthy or timeoutMs elapses.
  */
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 export function registerResourceEconomySmoke(context) {
   const { describe, it, assert, before, afterEach } = context;
 

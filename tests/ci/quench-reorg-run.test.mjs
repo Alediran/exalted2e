@@ -149,7 +149,11 @@ describe("the real manifest", () => {
     const before = JSON.parse(fs.readFileSync(saved, "utf8")).batches;
     const after = extractBatches(fs.readFileSync(path.join(ROOT, "tests/quench/index.mjs"), "utf8"));
     expect(before).toHaveLength(95);
-    expect(compareBatches(before, after)).toEqual({ missing: [], added: [], sameCount: true });
+    // Batches retired on purpose (every test was covered by Vitest); the saved snapshot predates the removal.
+    const RETIRED = new Set(["exalted2e.weaving"]);
+    const kept = before.filter(b => !RETIRED.has(b.id));
+    expect(kept).toHaveLength(94);
+    expect(compareBatches(kept, after)).toEqual({ missing: [], added: [], sameCount: true });
   });
 
   it.skipIf(applied)("is valid against the tree before the move", () => {

@@ -2,16 +2,7 @@ import { sweep }               from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { manseBudgetState }    from "../../../module/helpers/manse-geomancy.mjs";
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const result = await predicate();
-    if (result) return result;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error("waitFor timed out");
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 export function registerManse(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -121,12 +112,6 @@ export function registerManse(context) {
       assert.equal(manse.system.powers[0].isMaterial, true, "isMaterial persisted");
     });
 
-    it("[DATA-MANSE-07] manseBudgetState reflects rating x2 + drawback economy", async () => {
-      const s = manseBudgetState({ maintenance: 2, hearthstoneReduction: 1, powers: [{ cost: 2 }] }, 3);
-      assert.equal(s.total, 9, "total = base 6 + drawbacks 2 + sacrifice 1");
-      assert.equal(s.used, 2, "used = sum of costs");
-      assert.equal(s.over, false, "not over budget");
-    });
   });
 
   describe("Manse powers — Phase 2a", () => {

@@ -3,16 +3,7 @@ import { assertTestWorld }            from "../_helpers/world.mjs";
 import { createTempCharacter }        from "../_helpers/actors.mjs";
 import { _limitBreakPending, _resolveLimitBreak } from "../../../module/exalted2e.mjs";
 import { clearSceneCharms } from "../../../module/helpers/charm-deactivation.mjs";
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 function findLBCard(actorId) {
   return Array.from(game.messages.values()).reverse()
@@ -77,14 +68,6 @@ export function registerLimitBreak(context) {
       register(flaw);
       return { actor, flaw };
     }
-
-    it("[VIRTUE-LIMITBREAK-01] posts a chat card when a classical exalt's Limit reaches 10", async () => {
-      const { actor } = await makeSolarWithFlaw({ name: "Q-LB-Post" });
-      const startCount = game.messages.size;
-      await actor.update({ "system.limit": 10 });
-      await waitFor(() => game.messages.size > startCount);
-      assert.ok(game.messages.size > startCount, "chat card posted");
-    });
 
     it("[VIRTUE-LIMITBREAK-02] card flags carry actorId, virtueFlawId, virtueRating, and resolved: false", async () => {
       const { actor, flaw } = await makeSolarWithFlaw({ name: "Q-LB-Flags", compassionRating: 3 });

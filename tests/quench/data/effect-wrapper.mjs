@@ -1,21 +1,12 @@
 import { cleanupOnAfter, sweep } from "../_helpers/cleanup.mjs";
 import { assertTestWorld } from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate truthy or timeoutMs elapses. Returns the predicate's
  * value (so callers can capture matched values). Throws on timeout.
  */
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /**
  * Stub `ui.notifications.info` to capture calls. Returns the call-collection
  * array; restores the original via cleanupOnAfter.

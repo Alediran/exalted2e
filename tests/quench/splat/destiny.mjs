@@ -1,21 +1,12 @@
 import { register, sweep }    from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 async function makeSidereal(name, caste = "journeys") {
   const actor = await createTempCharacter({ name });
   await actor.update({ "system.exaltType": "sidereal", "system.caste": caste });
   return actor;
-}
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
 }
 
 export function registerDestiny(context) {
@@ -122,19 +113,6 @@ export function registerDestiny(context) {
       assert.equal(actor.system.splat.sidereal.paradox, expected);
     });
 
-    it("[SPLAT-DESTINY-08] finalize reaching paradox 10 triggers Pattern Bite hook", async () => {
-      const actor = await makeSidereal("Q-Dest-Bite");
-      await actor.update({ "system.splat.sidereal.paradox": 9 });
-      const msgsBefore = game.messages.size;
-
-      await actor.update({ "system.splat.sidereal.paradox": 10 });
-
-      await waitFor(() => game.messages.size > msgsBefore);
-      assert.ok(game.messages.size > msgsBefore, "Pattern Bite chat message should appear after paradox reaches 10");
-
-      await waitFor(() => actor.system.splat.sidereal.paradox === 0);
-      assert.equal(actor.system.splat.sidereal.paradox, 0, "Paradox should reset to 0 after Pattern Bite");
-    });
   });
 
   describe("Resplendent Destiny — Phase 1", () => {

@@ -9,6 +9,8 @@
  */
 
 import { withSuiteTimeout } from "./_helpers/suite-timeout.mjs";
+import { withMessageCleanup } from "./_helpers/message-cleanup.mjs";
+import { withAppLeakCheck } from "./_helpers/app-leak-check.mjs";
 import { addSettler } from "./_helpers/cleanup.mjs";
 
 // ── charms ──────────────────────────────────────────────────
@@ -82,7 +84,6 @@ import { registerSocialSmoke } from "./social/social-smoke.mjs";
 import { registerCountermagic } from "./sorcery/countermagic.mjs";
 import { registerSorceryShapingFocused } from "./sorcery/sorcery-shaping-focused.mjs";
 import { registerSorceryShapingSmoke } from "./sorcery/sorcery-shaping-smoke.mjs";
-import { registerWeavingTests } from "./sorcery/weaving.mjs";
 
 // ── splat ───────────────────────────────────────────────────
 import { registerActOfVillainy } from "./splat/act-of-villainy.mjs";
@@ -116,7 +117,9 @@ Hooks.once("quenchReady", async quench => {
   // 15000ms per-test timeout (see _helpers/suite-timeout.mjs for why
   // quench.mocha.timeout() alone is reset on each run). Scoped to our batches
   // only — other modules' Quench batches keep their own defaults.
-  const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(fn), opts);
+  // withMessageCleanup also adds root beforeEach/afterEach hooks that delete the
+  // chat messages each test created (sweep() does not clear game.messages).
+  const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(withMessageCleanup(withAppLeakCheck(fn))), opts);
 
   // Note: an old patch here replaced ui.notifications.notify with a no-op. It
   // never ran, because ui.notifications does not exist yet when quenchReady
@@ -239,7 +242,6 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.resonance-vent",           registerResonanceVent,           { displayName: "Abyssal Resonance vent roll" });
   registerBatch("exalted2e.greater-signs",            registerGreaterSigns,            { displayName: "Sidereal Greater Signs" });
   registerBatch("exalted2e.cooperative-charm",        registerCooperativeCharm,        { displayName: "DB Charm cooperation" });
-  registerBatch("exalted2e.weaving",                  registerWeavingTests,            { displayName: "Alchemical Weaving protocols" });
   registerBatch("exalted2e.charm.target-effect",      registerCharmTargetEffect,       { displayName: "Charm target effect (onHit)" });
   registerBatch("exalted2e.charm.variable-cost",      registerCharmVariableCost,       { displayName: "Charm variable mote cost" });
   registerBatch("exalted2e.hearthstone",              registerHearthstone,             { displayName: "Hearthstone socketing" });

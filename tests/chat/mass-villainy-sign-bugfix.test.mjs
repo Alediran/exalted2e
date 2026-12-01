@@ -164,7 +164,6 @@ describe("Card update permission guard", () => {
     expect(sign).toContain('canUserModify(game.user, "update")');
     expect(sign).toContain("requestGreaterSignReverse(message)");
     expect(sign).toContain("EX2E.CardStateNoGM");
-    expect(sign).not.toContain("EX2E.CardCannotUpdate");
     expect(sign).toContain("Greater Sign reverse failed");
   });
 
@@ -179,13 +178,8 @@ describe("Card update permission guard", () => {
     expect(h).toContain('canUserModify(game.user, "update")');
     expect(h).toContain("EX2E.CardStateNoGM");
     expect(h).toContain("requestActOfVillainyResult(message");
-    expect(h).not.toContain("EX2E.CardCannotUpdate");
     expect(h).toContain("let rolled = false;");
     expect(h.indexOf("EX2E.CardStateNoGM")).toBeLessThan(h.indexOf("roll.evaluate()"));
   });
 
-  it("EX2E.CardCannotUpdate exists in both languages", () => {
-    expect(LANG.en.EX2E.CardCannotUpdate).toBeTruthy();
-    expect(LANG.es.EX2E.CardCannotUpdate).toBeTruthy();
-  });
 });

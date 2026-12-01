@@ -469,10 +469,13 @@ export function registerSorceryShapingFocused(context) {
         await new Promise(r => setTimeout(r, 50));
       }
       assert.equal(caster.system.motes.peripheral.value, 30, "motes refunded after the combat was deleted");
-      assert.notOk(
-        caster.effects.find(e => e.flags?.exalted2e?.dvPenalty?.type === "sorcery-shape"),
-        "the sticky DV effect was removed"
-      );
+      // The teardown refunds first and removes the DV effect after that, so poll for it too.
+      const shapeAe = () => caster.effects.find(e => e.flags?.exalted2e?.dvPenalty?.type === "sorcery-shape");
+      const aeDeadline = Date.now() + 8000;
+      while (shapeAe() && Date.now() < aeDeadline) {
+        await new Promise(r => setTimeout(r, 50));
+      }
+      assert.notOk(shapeAe(), "the sticky DV effect was removed");
       await new Promise(r => setTimeout(r, 300));   // let any late rejection arrive
       assert.deepEqual(errors, [], "no request was rejected by the server");
     });

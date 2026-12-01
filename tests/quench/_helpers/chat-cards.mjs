@@ -3,22 +3,9 @@
 // without changes (Quench reorganization, Phase 2).
 import { register } from "./cleanup.mjs";
 import { getTestScene } from "./world.mjs";
+import { waitFor, deleteNewMessages } from "./wait.mjs";
 
-/** Delete every chat message created after `beforeIds` was taken. */
-export async function deleteNewMessages(beforeIds) {
-  const ids = game.messages.filter(m => !beforeIds.has(m.id)).map(m => m.id);
-  if (ids.length) await ChatMessage.deleteDocuments(ids);
-}
-
-export async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+export { waitFor, deleteNewMessages };
 
 export async function renderToElement(path, context) {
   const html = await foundry.applications.handlebars.renderTemplate(path, context);

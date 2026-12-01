@@ -2,16 +2,6 @@ import { sweep } from "../_helpers/cleanup.mjs";
 import { assertTestWorld } from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 export function registerCasteAttributes(context) {
   const { describe, it, assert, before, afterEach } = context;
 

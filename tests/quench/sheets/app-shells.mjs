@@ -6,16 +6,7 @@ import { MassCombatActionDialog } from "../../../module/apps/mass-combat-action-
 import { ImportDialog }           from "../../../module/apps/import-dialog.mjs";
 import { HeroMassCombatDialog }   from "../../../module/apps/hero-mass-combat-dialog.mjs";
 import { JoinWarDialog }          from "../../../module/apps/join-war-dialog.mjs";
-
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 async function smokeRender(dlg, assert, label) {
   await dlg.render(true);

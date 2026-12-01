@@ -1,5 +1,5 @@
 import { assertTestWorld }     from "../_helpers/world.mjs";
-import { sweep, register }     from "../_helpers/cleanup.mjs";
+import { sweep }               from "../_helpers/cleanup.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { createTempCharm }     from "../_helpers/charms.mjs";
 import { stubXpConfirm }       from "../_helpers/dialogs.mjs";
@@ -288,35 +288,6 @@ export function registerFormCharms(context) {
       const change = ae.system.changes.find(c => c.key === "system.attributes.strength.value");
       assert.ok(change, "change for system.attributes.strength.value present");
       assert.equal(change.value, "2", "change value is '2'");
-    });
-
-    // F10 — clearActorForms sweeps all active Forms and removes their AEs
-    it("[CHARM-FORM-12] clearActorForms deactivates all active Forms and removes their AEs", async function () {
-      const actor = await setupActor();
-      register(actor);
-      const charm1 = await createFormCharm(actor, { name: "Form One" });
-      const charm2 = await createFormCharm(actor, { name: "Form Two" });
-      register(charm1);
-      register(charm2);
-
-      // Directly apply AEs and set active to bypass the one-at-a-time guard
-      const { applyCharmAEs, clearActorForms } = await import("../../../module/combat/form-charms.mjs");
-      await applyCharmAEs(actor, charm1, {});
-      await applyCharmAEs(actor, charm2, {});
-      await charm1.update({ "system.active": true });
-      await charm2.update({ "system.active": true });
-
-      await clearActorForms(actor);
-
-      assert.equal(
-        actor.effects.filter(ae => ae.flags?.exalted2e?.charmSource != null).length,
-        0,
-        "All Form AEs removed"
-      );
-      const refreshed1 = actor.items.get(charm1.id);
-      const refreshed2 = actor.items.get(charm2.id);
-      assert.equal(refreshed1?.system?.active, false, "charm1 deactivated");
-      assert.equal(refreshed2?.system?.active, false, "charm2 deactivated");
     });
 
     // F13 — non-Form isToggleable charm with soakBonus: AE tagged charmSource

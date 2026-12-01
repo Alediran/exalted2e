@@ -4,15 +4,7 @@ import { createTempCharacter }            from "../_helpers/actors.mjs";
 import { placeToken }                     from "../_helpers/scenes.mjs";
 import { startTempCombat, advanceToActor } from "../_helpers/combat.mjs";
 import { addMotivation }                  from "../_helpers/intimacies.mjs";
-
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await predicate()) return true;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 function findOpenSocialDialog() {
   return document.querySelector(".social-attack-dialog");

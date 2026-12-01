@@ -2,18 +2,9 @@ import { sweep }              from "../_helpers/cleanup.mjs";
 import { assertTestWorld }    from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { createTempItem }     from "../_helpers/items.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 // Local poll helper (each Quench batch defines its own; render can be slow headless).
-async function waitFor(predicate, { timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /** Item subtypes registered by the system (excludes the abstract "base"). */
 function itemSubtypes() {
   const types = game.documentTypes?.Item ?? [];
