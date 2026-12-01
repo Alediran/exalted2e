@@ -37,7 +37,7 @@ export function registerActorSheets(context) {
     // round-trip the name field (exercises _prepareContext / _onRender /
     // submitOnChange for character / npc / unit / vehicle).
     for (const type of actorSubtypes()) {
-      it(`[ASHEET] ${type} sheet renders and round-trips its name`, async () => {
+      it(`[SHEET-ACTOR-01] ${type} sheet renders and round-trips its name`, async () => {
         const actor = await makeActor(type);
 
         await actor.sheet.render(true);

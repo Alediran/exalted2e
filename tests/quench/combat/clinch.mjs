@@ -38,7 +38,7 @@ export function registerClinch(context) {
     afterEach(sweep);
 
     // C-1: stampClinchState wires both combatants correctly.
-    it("[C-1] stampClinchState stamps controller + held flags and pushes held initiative",
+    it("[COMBAT-CLINCH-01] stampClinchState stamps controller + held flags and pushes held initiative",
       async function () {
         this.timeout(20000);
         const atk = await createClinchActor("Clinch-Attacker");
@@ -75,7 +75,7 @@ export function registerClinch(context) {
     );
 
     // C-2: Hold sub-action updates held combatant's initiative.
-    it("[C-2] Hold sub-action pushes held initiative to controller + 4",
+    it("[COMBAT-CLINCH-02] Hold sub-action pushes held initiative to controller + 4",
       async function () {
         this.timeout(20000);
         const atk = await createClinchActor("Clinch-Attacker-2");
@@ -106,7 +106,7 @@ export function registerClinch(context) {
     );
 
     // C-3: Throw sub-action ends clinch and applies prone.
-    it("[C-3] Throw clears clinch flags and applies prone to held combatant",
+    it("[COMBAT-CLINCH-03] Throw clears clinch flags and applies prone to held combatant",
       async function () {
         this.timeout(20000);
         const atk = await createClinchActor("Clinch-Attacker-3", { str: 3 });
@@ -139,7 +139,7 @@ export function registerClinch(context) {
     );
 
     // C-4: Release clears flags without damage or prone.
-    it("[C-4] Release clears clinch flags cleanly without applying prone",
+    it("[COMBAT-CLINCH-04] Release clears clinch flags cleanly without applying prone",
       async function () {
         this.timeout(20000);
         const atk = await createClinchActor("Clinch-Attacker-4");
@@ -169,7 +169,7 @@ export function registerClinch(context) {
     );
 
     // C-5: Clinch flags cleared when combat ends.
-    it("[C-5] clinch flags on a combatant are cleared when combat ends",
+    it("[COMBAT-CLINCH-05] clinch flags on a combatant are cleared when combat ends",
       async function () {
         this.timeout(20000);
         const atk = await createClinchActor("Clinch-Attacker-5");

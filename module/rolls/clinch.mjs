@@ -1,5 +1,6 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
 import { clinchOutcome, clinchDamageDice, clinchFreezeInitiative } from "./clinch-math.mjs";
+import { isActorLive, isCombatantLive } from "../helpers/doc-liveness.mjs";
 
 // ── Async Foundry functions ───────────────────────────────────────────
 
@@ -154,13 +155,24 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
 }
 
 /**
- * Delete clinch flags from both combatants.
- * Safe to call even if one flag is already absent.
+ * Delete clinch flags from both combatants and lift the held actor's
+ * "restrain" status.
+ * Safe to call even if one flag is already absent. Also safe when the combat
+ * (or a combatant) was just deleted, as in the deleteCombat and deleteCombatant
+ * hooks: the flags went away with the combatant, so only live combatants get a
+ * write, and the actor gets one only while it still exists. Otherwise the
+ * server rejects the request ("does not exist in combats").
  */
 export async function releaseClinch(controllerCombatant, heldCombatant) {
+  const flagWrite = c => (isCombatantLive(c, game.combats)
+    ? c.unsetFlag("exalted2e", "clinch").catch(() => {})
+    : null);
+  const heldActor = heldCombatant?.actor;
   await Promise.all([
-    controllerCombatant.unsetFlag("exalted2e", "clinch").catch(() => {}),
-    heldCombatant?.unsetFlag("exalted2e", "clinch").catch(() => {}),
-    heldCombatant?.actor?.toggleStatusEffect("restrain", { active: false }).catch(() => {}),
+    flagWrite(controllerCombatant),
+    flagWrite(heldCombatant),
+    isActorLive(heldActor, game.actors)
+      ? heldActor.toggleStatusEffect("restrain", { active: false }).catch(() => {})
+      : null,
   ]);
 }

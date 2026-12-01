@@ -25,7 +25,7 @@ export function registerFairfolkSheet(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
-    it('[FFSHEET] caste=sword marks all 5 sword grace abilities as caste', async () => {
+    it('[SHEET-FAIRFOLK-01] caste=sword marks all 5 sword grace abilities as caste', async () => {
       const actor = await createTempFairfolk('FF-Caste-Sword');
       await actor.update({ 'system.caste': 'sword' });
       const ab = actor.system.abilities;
@@ -39,7 +39,7 @@ export function registerFairfolkSheet(context) {
       assert.equal(ab.occult.caste,     false, 'occult not in sword caste');
     });
 
-    it('[FFSHEET] shadowedCaste=cup marks all 5 cup grace abilities as caste', async () => {
+    it('[SHEET-FAIRFOLK-02] shadowedCaste=cup marks all 5 cup grace abilities as caste', async () => {
       const actor = await createTempFairfolk('FF-Shadow-Cup');
       await actor.update({ 'system.shadowedCaste': 'cup' });
       const ab = actor.system.abilities;
@@ -53,7 +53,7 @@ export function registerFairfolkSheet(context) {
       assert.equal(ab.war.caste,        false, 'war not in cup caste');
     });
 
-    it('[FFSHEET] caste=sword + shadowedCaste=ring produces the union of both grace sets', async () => {
+    it('[SHEET-FAIRFOLK-03] caste=sword + shadowedCaste=ring produces the union of both grace sets', async () => {
       const actor = await createTempFairfolk('FF-Union');
       await actor.update({ 'system.caste': 'sword', 'system.shadowedCaste': 'ring' });
       const ab = actor.system.abilities;
@@ -68,7 +68,7 @@ export function registerFairfolkSheet(context) {
       assert.equal(ab.athletics.caste,      false, 'athletics (heart) not in union');
     });
 
-    it('[FFSHEET] clearing caste to empty removes all ability caste marks', async () => {
+    it('[SHEET-FAIRFOLK-04] clearing caste to empty removes all ability caste marks', async () => {
       const actor = await createTempFairfolk('FF-Clear');
       await actor.update({ 'system.caste': 'staff' });
       assert.equal(actor.system.abilities.bureaucracy.caste, true, 'staff caste initially set');
@@ -85,7 +85,7 @@ export function registerFairfolkSheet(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
-    it('[FFSHEET] sheet renders with a charms tab nav link and openCharmTree button', async () => {
+    it('[SHEET-FAIRFOLK-05] sheet renders with a charms tab nav link and openCharmTree button', async () => {
       const actor = await createTempFairfolk('FF-Render');
       await actor.sheet.render(true);
       await waitFor(() => actor.sheet.rendered && !!actor.sheet.element);

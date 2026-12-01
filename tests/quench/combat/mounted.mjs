@@ -68,7 +68,7 @@ export function registerMounted(context) {
     // M-1: Dodge DV is capped at Ride when mounted.
     // Dex 4, Dodge 4 → dodgeDV = floor((4+4)/2) = 4 uncapped.
     // Ride 2 cap → floor((4 + min(4,2)) / 2) = floor(6/2) = 3.
-    it("[M-1] currentDodgeDV is capped by Ride when mountedOn flag is set",
+    it("[COMBAT-MOUNTED-01] currentDodgeDV is capped by Ride when mountedOn flag is set",
       async function () {
         this.timeout(15000);
         const actor = await createMountedActor("Mounted-DV-1", { dex: 4, dodge: 4, ride: 2 });
@@ -88,7 +88,7 @@ export function registerMounted(context) {
     );
 
     // M-2: Dodge DV returns to normal after dismounting.
-    it("[M-2] currentDodgeDV returns to normal after dismounting",
+    it("[COMBAT-MOUNTED-02] currentDodgeDV returns to normal after dismounting",
       async function () {
         this.timeout(15000);
         const actor = await createMountedActor("Mounted-DV-2", { dex: 4, dodge: 4, ride: 2 });
@@ -107,7 +107,7 @@ export function registerMounted(context) {
     );
 
     // M-3: When Ride >= Dodge the cap is a no-op.
-    it("[M-3] Ride cap is a no-op when Ride >= Dodge",
+    it("[COMBAT-MOUNTED-03] Ride cap is a no-op when Ride >= Dodge",
       async function () {
         this.timeout(15000);
         // Dex 4, Dodge 2, Ride 4 — Ride is higher than Dodge, cap does not fire.
@@ -124,7 +124,7 @@ export function registerMounted(context) {
     );
 
     // M-4: Dodge DV is not capped outside of combat (no combatant to check).
-    it("[M-4] currentDodgeDV is not capped when actor has no active combat",
+    it("[COMBAT-MOUNTED-04] currentDodgeDV is not capped when actor has no active combat",
       async function () {
         this.timeout(15000);
         // No combat started — game.combat should be null or this actor is not a combatant.
@@ -141,7 +141,7 @@ export function registerMounted(context) {
     //   rideCap = floor((Dex + min(Melee, Ride=1) + weaponDef) / 2)
     //           ≤ floor((4 + 1 + 0) / 2) = 2
     // which is always below s.parryDV for a character with Dex 4, Melee 4.
-    it("[M-5] currentParryDV is capped when Ride is very low (Ride=1)",
+    it("[COMBAT-MOUNTED-05] currentParryDV is capped when Ride is very low (Ride=1)",
       async function () {
         this.timeout(15000);
         const actor = await createMountedActor("Mounted-ParryDV", { dex: 4, melee: 4, ride: 1 });

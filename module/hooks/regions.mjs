@@ -1,4 +1,5 @@
 import { _drawAnimaFluxRing } from "./actor-lifecycle.mjs";
+import { fluxRegionNeedsManualRemoval } from "../helpers/flux-region.mjs";
 
 export function registerRegionHooks() {
   // Reset per-scene anima state for all character actors in a scene when it
@@ -22,13 +23,16 @@ export function registerRegionHooks() {
   });
 
   // Remove the Anima Flux region when a DB token is deleted from the scene.
+  // Foundry deletes the regions attached to a token on its own, so this only
+  // removes a region that is not attached to the deleted token (older data).
+  // A second delete of an attached region is rejected by the server.
   Hooks.on("deleteToken", async (tokenDoc, _options, userId) => {
     if (game.user.id !== userId) return;
     if (!canvas.ready) return;
     const actorId = tokenDoc.actorId;
     if (!actorId) return;
     const region = canvas.scene?.regions.find(r => r.flags?.exalted2e?.animaFluxActorId === actorId);
-    if (region) await region.delete();
+    if (fluxRegionNeedsManualRemoval(region, tokenDoc.id)) await region.delete();
   });
 
   // ── Anima Flux Region — visual hooks ──────────────────────────────────────

@@ -9,86 +9,105 @@
  */
 
 import { withSuiteTimeout } from "./_helpers/suite-timeout.mjs";
+import { addSettler } from "./_helpers/cleanup.mjs";
 
-import { registerKnockbackFocused }       from "./combat/knockback-focused.mjs";
-import { registerKnockbackSmoke }         from "./combat/knockback-smoke.mjs";
-import { registerDvRefresh }              from "./combat/dv-refresh.mjs";
-import { registerMultiTick }              from "./combat/multi-tick.mjs";
-import { registerSorceryShapingFocused }  from "./combat/sorcery-shaping-focused.mjs";
-import { registerSorceryShapingSmoke }    from "./combat/sorcery-shaping-smoke.mjs";
-import { registerAttackPipelineFocused }  from "./combat/attack-pipeline-focused.mjs";
-import { registerCharmActivation }        from "./combat/charm-activation.mjs";
-import { registerCharmEconomics }         from "./combat/charm-economics.mjs";
-import { registerCharmWeaponArtifacts }   from "./combat/charm-weapon-artifacts.mjs";
-import { registerAttackCharmSmoke }       from "./combat/attack-charm-smoke.mjs";
-import { registerSocialAttackFocused }    from "./combat/social-attack-focused.mjs";
-import { registerSocialDefense }          from "./combat/social-defense.mjs";
-import { registerSocialSmoke }            from "./combat/social-smoke.mjs";
-import { registerStuntRewards }           from "./combat/stunt-rewards.mjs";
-import { registerPurchaseMode }           from "./combat/purchase-mode.mjs";
-import { registerAttunement,
-         registerAttunementMotes }        from "./combat/attunement.mjs";
-import { registerOverdrive }              from "./combat/overdrive.mjs";
-import { registerResourceEconomySmoke }   from "./combat/resource-economy-smoke.mjs";
-import { registerEffectWrapper }          from "./combat/effect-wrapper.mjs";
-import { registerCombatHudSmoke }         from "./combat/combat-hud-smoke.mjs";
-import { registerCasteAttributes }        from "./combat/caste-attributes.mjs";
-import { registerShapeshift }              from "./combat/shapeshift.mjs";
-import { registerDBT }                     from "./combat/dbt.mjs";
-import { registerLunarTell }               from "./combat/lunar-tell.mjs";
-import { registerClarity }                 from "./combat/clarity.mjs";
-import { registerSubmodules }              from "./combat/submodules.mjs";
-import { registerTerrestrialBreeding }     from "./combat/terrestrial-breeding.mjs";
-import { registerLimitBreak }              from "./combat/limit-break.mjs";
-import { registerAnima }                   from "./combat/anima.mjs";
-import { registerActOfVillainy }           from "./combat/act-of-villainy.mjs";
-import { registerInfernalUrge }            from "./combat/infernal-urge.mjs";
-import { registerEclipseOath }              from "./combat/eclipse-oath.mjs";
-import { registerChatBugfixes }             from "./combat/chat-bugfixes.mjs";
-import { registerParadox }                  from "./combat/paradox.mjs";
-import { registerDestiny }                  from "./combat/destiny.mjs";
-import { registerHereticalGating }          from "./combat/heretical-gating.mjs";
-import { registerResonanceVent }            from "./combat/resonance-vent.mjs";
-import { registerGreaterSigns }             from "./combat/greater-signs.mjs";
-import { registerCooperativeCharm }         from "./combat/cooperative-charm.mjs";
-import { registerWeavingTests }             from "./combat/weaving.mjs";
-import { registerCharmTargetEffect }        from "./combat/charm-target-effect.mjs";
-import { registerCharmVariableCost }        from "./combat/charm-variable-cost.mjs";
-import { registerHearthstone }              from "./combat/hearthstone.mjs";
-import { registerMartialArtsStyle }         from "./combat/martial-arts-style.mjs";
-import { registerVirtueChanneling }         from "./combat/virtue-channeling.mjs";
-import { registerKeywordGating }            from "./combat/keyword-gating.mjs";
-import { registerCoverStarmetal }           from "./combat/cover-starmetal.mjs";
-import { registerComboImport }              from "./combat/combo-import.mjs";
-import { registerFormCharms }              from "./combat/form-charms.mjs";
-import { registerWillpowerVirtueLimit }    from "./combat/willpower-virtue-limit.mjs";
-import { registerMentalInfluence }         from "./combat/mental-influence.mjs";
-import { registerCoordinationTests }       from "./combat/coordination.mjs";
-import { registerCountermagic }            from "./combat/countermagic.mjs";
-import { registerEssenceFlow,
-         registerPurchaseBypass }          from "./combat/essence-flow-bypass.mjs";
-import { registerCrafting }               from "./crafting/crafting-roll.mjs";
-import { registerManse }                from "./manse/manse-item.mjs";
-import { registerMassCombat, registerMassCombatCCR, registerMassCombatHealth, registerMassCombatJoinWar, registerMassCombatHesitation, registerMassCombatHeroPhase3, registerMassCombatUnitVsHero, registerMassCombatPhase4Actions, registerMassCombatPhase4SplitMerge, registerMassCombatPhase5, registerMassCombatPhase6, registerMassCombatPhase7, registerMassCombatPhase8, registerMassCombatPhase9 } from "./combat/mass-combat.mjs";
-import { registerCharmUpgradeTiersSchema, registerCharmUpgradeTiersPipeline } from "./combat/charm-upgrade-tiers.mjs";
-import { registerCharmTreeBuilder, registerCharmTreeDialogIntegration, registerCharmTreeDialogFairfolk } from "./charm-tree-dialog.mjs";
-import { registerClinch }      from "./combat/clinch.mjs";
-import { registerMounted }     from "./combat/mounted.mjs";
-import { registerAffliction }  from "./combat/affliction.mjs";
-import { registerMassGuard }  from "./combat/mass-guard.mjs";
-import { registerRegionBehaviors } from "./data/region-behaviors.mjs";
-import { registerItemSheets }      from "./sheets/item-sheets.mjs";
-import { registerActorSheets }     from "./sheets/actor-sheets.mjs";
-import { registerFairfolkSheet }   from "./sheets/fairfolk-sheet.mjs";
+// ── charms ──────────────────────────────────────────────────
+import { registerCharmActivation } from "./charms/charm-activation.mjs";
+import { registerCharmEconomics } from "./charms/charm-economics.mjs";
+import { registerCharmTargetEffect } from "./charms/charm-target-effect.mjs";
+import { registerCharmUpgradeTiersSchema, registerCharmUpgradeTiersPipeline } from "./charms/charm-upgrade-tiers.mjs";
+import { registerCharmVariableCost } from "./charms/charm-variable-cost.mjs";
+import { registerCharmWeaponArtifacts } from "./charms/charm-weapon-artifacts.mjs";
+import { registerComboImport } from "./charms/combo-import.mjs";
+import { registerCooperativeCharm } from "./charms/cooperative-charm.mjs";
+import { registerEssenceFlow } from "./charms/essence-flow.mjs";
+import { registerFormCharms } from "./charms/form-charms.mjs";
+import { registerKeywordGating } from "./charms/keyword-gating.mjs";
+import { registerMartialArtsStyle } from "./charms/martial-arts-style.mjs";
+
+// ── chat-cards ──────────────────────────────────────────────
+import { registerChatCardBugfix } from "./chat-cards/bugfix-batch.mjs";
+import { registerChatCardPhase2 } from "./chat-cards/families.mjs";
+import { registerChatCardPhase3 } from "./chat-cards/notices.mjs";
+import { registerChatBugfixes } from "./chat-cards/phase0.mjs";
+import { registerChatCardShell } from "./chat-cards/shell.mjs";
+
+// ── combat ──────────────────────────────────────────────────
+import { registerAffliction } from "./combat/affliction.mjs";
+import { registerAttackCharmSmoke } from "./combat/attack-charm-smoke.mjs";
+import { registerAttackPipelineFocused } from "./combat/attack-pipeline-focused.mjs";
+import { registerClinch } from "./combat/clinch.mjs";
+import { registerCombatHudSmoke } from "./combat/combat-hud-smoke.mjs";
+import { registerCoordinationTests } from "./combat/coordination.mjs";
+import { registerCoverStarmetal } from "./combat/cover-starmetal.mjs";
+import { registerDvRefresh } from "./combat/dv-refresh.mjs";
+import { registerKnockbackFocused } from "./combat/knockback-focused.mjs";
+import { registerKnockbackSmoke } from "./combat/knockback-smoke.mjs";
+import { registerMounted } from "./combat/mounted.mjs";
+import { registerMultiTick } from "./combat/multi-tick.mjs";
+import { registerStuntRewards } from "./combat/stunt-rewards.mjs";
+
+// ── data ────────────────────────────────────────────────────
+import { registerAttunement, registerAttunementMotes } from "./data/attunement.mjs";
+import { registerCrafting } from "./data/crafting-roll.mjs";
+import { registerEffectWrapper } from "./data/effect-wrapper.mjs";
+import { registerHearthstone } from "./data/hearthstone.mjs";
+import { registerManse } from "./data/manse-item.mjs";
+import { registerMigrationRunner } from "./data/migration-runner.mjs";
+import { registerPurchaseMode, registerPurchaseBypass } from "./data/purchase-mode.mjs";
+import { registerResourceEconomySmoke } from "./data/resource-economy-smoke.mjs";
+
+// ── mass ────────────────────────────────────────────────────
+import { registerMassCombat, registerMassCombatCCR, registerMassCombatHealth, registerMassCombatJoinWar, registerMassCombatHesitation, registerMassCombatHeroPhase3, registerMassCombatUnitVsHero, registerMassCombatPhase4Actions, registerMassCombatPhase4SplitMerge, registerMassCombatPhase5, registerMassCombatPhase6, registerMassCombatPhase7, registerMassCombatPhase8, registerMassCombatPhase9 } from "./mass/mass-combat.mjs";
+import { registerMassGuard } from "./mass/mass-guard.mjs";
+import { registerRegionBehaviors } from "./mass/region-behaviors.mjs";
+
+// ── sheets ──────────────────────────────────────────────────
+import { registerActorSheets } from "./sheets/actor-sheets.mjs";
+import { registerAppShells } from "./sheets/app-shells.mjs";
+import { registerCharmTreeBuilder, registerCharmTreeDialogIntegration, registerCharmTreeDialogFairfolk } from "./sheets/charm-tree-dialog.mjs";
+import { registerComputedStyles } from "./sheets/computed-styles.mjs";
+import { registerDialogShells } from "./sheets/dialog-shells.mjs";
+import { registerFairfolkSheet } from "./sheets/fairfolk-sheet.mjs";
+import { registerItemSheets } from "./sheets/item-sheets.mjs";
 import { registerSplatRelocation } from "./sheets/splat-relocation.mjs";
-import { registerChatCardShell }   from "./sheets/chat-card-shell.mjs";
-import { registerChatCardPhase2 }  from "./sheets/chat-card-phase2.mjs";
-import { registerChatCardBugfix }  from "./sheets/chat-card-bugfix.mjs";
-import { registerChatCardPhase3 }  from "./sheets/chat-card-phase3.mjs";
-import { registerDialogShells }    from "./dialogs/dialog-shells.mjs";
-import { registerAppShells }        from "./apps/app-shells.mjs";
-import { registerMigrationRunner }  from "./migration/runner.mjs";
-import { registerComputedStyles }   from "./styles/computed-styles.mjs";
+
+// ── social ──────────────────────────────────────────────────
+import { registerMentalInfluence } from "./social/mental-influence.mjs";
+import { registerSocialAttackFocused } from "./social/social-attack-focused.mjs";
+import { registerSocialDefense } from "./social/social-defense.mjs";
+import { registerSocialSmoke } from "./social/social-smoke.mjs";
+
+// ── sorcery ─────────────────────────────────────────────────
+import { registerCountermagic } from "./sorcery/countermagic.mjs";
+import { registerSorceryShapingFocused } from "./sorcery/sorcery-shaping-focused.mjs";
+import { registerSorceryShapingSmoke } from "./sorcery/sorcery-shaping-smoke.mjs";
+import { registerWeavingTests } from "./sorcery/weaving.mjs";
+
+// ── splat ───────────────────────────────────────────────────
+import { registerActOfVillainy } from "./splat/act-of-villainy.mjs";
+import { registerAnima } from "./splat/anima.mjs";
+import { registerCasteAttributes } from "./splat/caste-attributes.mjs";
+import { registerClarity } from "./splat/clarity.mjs";
+import { registerDBT } from "./splat/dbt.mjs";
+import { registerDestiny } from "./splat/destiny.mjs";
+import { registerGreaterSigns } from "./splat/greater-signs.mjs";
+import { registerHereticalGating } from "./splat/heretical-gating.mjs";
+import { registerInfernalUrge } from "./splat/infernal-urge.mjs";
+import { registerLunarTell } from "./splat/lunar-tell.mjs";
+import { registerOverdrive } from "./splat/overdrive.mjs";
+import { registerParadox } from "./splat/paradox.mjs";
+import { registerResonanceVent } from "./splat/resonance-vent.mjs";
+import { registerShapeshift } from "./splat/shapeshift.mjs";
+import { registerSubmodules } from "./splat/submodules.mjs";
+import { registerTerrestrialBreeding } from "./splat/terrestrial-breeding.mjs";
+
+// ── virtue ──────────────────────────────────────────────────
+import { registerEclipseOath } from "./virtue/eclipse-oath.mjs";
+import { registerLimitBreak } from "./virtue/limit-break.mjs";
+import { registerVirtueChanneling } from "./virtue/virtue-channeling.mjs";
+import { registerWillpowerVirtueLimit } from "./virtue/willpower-virtue-limit.mjs";
+
 // NOTE: Anima Powers feature (_swapAnimaPower) relies on the animapowers compendium
 // and cannot be exercised via Quench. No batch registered for ex2e.anima-powers.
 
@@ -99,11 +118,74 @@ Hooks.once("quenchReady", async quench => {
   // only — other modules' Quench batches keep their own defaults.
   const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(fn), opts);
 
-  // ui.notifications.element is null in the test world — its #postNotification
-  // private method crashes whenever ChatMessage.create triggers a notify call.
-  // Suppress notify for the whole test session; individual tests that need to
-  // assert on warn/error stub those methods directly on ui.notifications.
-  if (ui.notifications) ui.notifications.notify = () => {};
+  // Note: an old patch here replaced ui.notifications.notify with a no-op. It
+  // never ran, because ui.notifications does not exist yet when quenchReady
+  // fires (the guard silently skipped it), so it is gone. Tests that assert on
+  // warn/error stub those methods directly on ui.notifications.
+
+  // "Cannot set properties of null (setting 'hidden')" at ChatLog#postNotification.
+  // Cause (Foundry core): a new chat message shows a pop-up card. The private
+  // #postNotification waits ~100ms for an animation, then looks the card up again
+  // and sets .hidden on it. A test that deletes its message inside that window
+  // (deleteNewMessages, sweep) removes the card first, so the lookup is null.
+  // Returning false from _shouldShowNotifications makes ChatLog#notify take the
+  // normal "unread pip" branch, so #postNotification never runs.
+  // Patch the class prototype, so every ChatLog instance (sidebar and popout)
+  // is covered, and the instance too. quenchReady may run before ui.chat exists.
+  const ChatLogClass = foundry.applications?.sidebar?.tabs?.ChatLog;
+  if (ChatLogClass?.prototype) ChatLogClass.prototype._shouldShowNotifications = () => false;
+  if (ui.chat) ui.chat._shouldShowNotifications = () => false;
+  console.info("exalted2e | quench: chat pop-up patch",
+    { class: !!ChatLogClass, instance: !!ui.chat, patched: ui.chat?._shouldShowNotifications?.() === false });
+
+  // Diagnostics for "The Combat X does not exist in combats" (and the same for
+  // Actor and other types). The server sends that error back, and Foundry shows
+  // it without saying who sent the request. Every database request goes through
+  // SocketInterface.dispatch, so wrap it: remember the caller's stack when the
+  // request leaves, and print it only when the server rejects the request.
+  // Behaviour is unchanged: the original promise is returned as it is.
+  const SocketInterface = foundry.helpers?.SocketInterface;
+  if (SocketInterface?.dispatch && !SocketInterface.__ex2eWrapped) {
+    const original = SocketInterface.dispatch;
+    SocketInterface.dispatch = function (eventName, request) {
+      const stack = new Error("request sent from").stack;
+      const promise = original.call(this, eventName, request);
+      promise.catch?.(err => {
+        const op = request?.operation ?? {};
+        console.error("exalted2e | quench: database request rejected", {
+          error: err?.message, eventName,
+          type: request?.type, action: request?.action,
+          ids: op.ids ?? (op.updates ?? op.data ?? []).map?.(d => d?._id),
+          parent: op.parentUuid ?? null,
+        }, stack);
+      });
+      return promise;
+    };
+    SocketInterface.__ex2eWrapped = true;
+  }
+  // Waiters for the Quench cleanup (see _helpers/cleanup.mjs). Foundry does not
+  // wait for async hooks, so sweep() waits for the ones that write to documents
+  // it is about to delete.
+  addSettler("beforeSweep", async () => {
+    const { settlePendingFluxRuns } = await import("../../module/hooks/actor-lifecycle.mjs");
+    await settlePendingFluxRuns();
+    // A test may have deleted its own combat (not through sweep): wait for the
+    // deleteCombat hooks of that too.
+    const { settlePendingClears } = await import("../../module/combat/multi-tick.mjs");
+    await settlePendingClears();
+  });
+  addSettler("afterCombatDelete", async () => {
+    // The deleteCombat hooks register their runs after a dynamic import: give
+    // them a moment to do so before checking.
+    await new Promise(r => setTimeout(r, 50));
+    const { settlePendingClears } = await import("../../module/combat/multi-tick.mjs");
+    await settlePendingClears();
+  });
+
+  // Marker: look for this line in the console after a reload. If it is missing,
+  // the browser is running an old copy of this file.
+  console.info("exalted2e | quench: index loaded, diagnostics r3",
+    { requestLog: !!SocketInterface?.__ex2eWrapped, chatPatch: !!ChatLogClass?.prototype });
 
   // Delete any combats left active from a previous game session before any
   // test runs. A lingering combat causes game.combat.combatant to point at

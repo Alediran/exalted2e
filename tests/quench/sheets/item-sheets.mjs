@@ -32,7 +32,7 @@ export function registerItemSheets(context) {
     // submitOnChange for every sheet class, incl. the generic sheet across
     // its many subtypes).
     for (const type of itemSubtypes()) {
-      it(`[ISHEET] ${type} sheet renders and round-trips its name`, async () => {
+      it(`[SHEET-ITEM-01] ${type} sheet renders and round-trips its name`, async () => {
         const actor = await createTempCharacter({ name: `Q-IS-${type}` });
         // Spells are gated by the preCreateItem initiation check — a character
         // with 0 sorcery initiation cannot hold even a 1st-circle spell, so the
@@ -61,7 +61,7 @@ export function registerItemSheets(context) {
     }
 
     // ── Targeted: charm keyword add/remove mutates system.keywords ──────────
-    it("[ISHEET] charm sheet add/remove keyword mutates system.keywords", async () => {
+    it("[SHEET-ITEM-02] charm sheet add/remove keyword mutates system.keywords", async () => {
       const actor = await createTempCharacter({ name: "Q-IS-charm-act" });
       const item  = await createTempItem(actor, { name: "Q Charm Act", type: "charm" });
 
@@ -82,7 +82,7 @@ export function registerItemSheets(context) {
     });
 
     // ── Targeted: combo removeCharm mutates system.charmUids ────────────────
-    it("[ISHEET] combo sheet removeCharm mutates system.charmUids", async () => {
+    it("[SHEET-ITEM-03] combo sheet removeCharm mutates system.charmUids", async () => {
       const actor = await createTempCharacter({ name: "Q-IS-combo-act" });
       await createTempItem(actor, { name: "Q Combo Charm", type: "charm", "system.charmUid": "uid-real" });
       const combo = await createTempItem(actor, {
@@ -103,7 +103,7 @@ export function registerItemSheets(context) {
     });
 
     // ── Targeted: description-language UI renders + override persists ────────
-    it("[ISHEET] description tab exposes a language dropdown + per-language editors that persist", async () => {
+    it("[SHEET-ITEM-04] description tab exposes a language dropdown + per-language editors that persist", async () => {
       const actor = await createTempCharacter({ name: "Q-IS-desclang-act" });
       const item  = await createTempItem(actor, { name: "Q-DescLang", type: "charm" });
 
@@ -122,7 +122,7 @@ export function registerItemSheets(context) {
     });
 
     // ── Targeted: generic (manse) addMansePower mutates system.powers ───────
-    it("[ISHEET] manse sheet addMansePower mutates system.powers", async () => {
+    it("[SHEET-ITEM-05] manse sheet addMansePower mutates system.powers", async () => {
       const actor = await createTempCharacter({ name: "Q-IS-manse-act" });
       const item  = await createTempItem(actor, { name: "Q Manse Act", type: "manse" });
 

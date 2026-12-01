@@ -281,7 +281,7 @@ async function _applyOverdriveDamageRecovery(targetActor, effectivePool) {
 // The card speaks as the resisting actor and shows the evaluated dice count.
 // The raw formula stays on the button (data-resist-pool); the roll uses the
 // stored resistDice, so the card and the roll always match.
-// Exported for Quench (CB-RS-3).
+// Exported for Quench (CHAT-RESIST-03).
 export async function _postStatusResistCard({ targetActorId, targetName, attackerName, charmName, status, resistPool, onFail }) {
   const target     = resolveCardActor(targetActorId);
   const resistDice = resistPoolDice(evaluateCharmFormula(resistPool, target?.getRollData?.() ?? {}, 0));
@@ -856,6 +856,9 @@ export function registerChatCardHooks() {
     // down spawned weapon artifacts, and disables the button so we don't
     // double-refund on subsequent clicks.
     el.querySelector?.(".btn-reverse-charm")?.addEventListener("click", async (ev) => {
+      // Capture the button now: ev.currentTarget is null once this handler has
+      // awaited anything (the browser resets it when dispatch ends).
+      const btn = ev.currentTarget;
       const record = message.flags?.exalted2e?.charmActivation;
       if (!record || record.reversed) return;
 
@@ -896,7 +899,6 @@ export function registerChatCardHooks() {
         await message.update({
           flags: { exalted2e: { charmActivation: { ...record, reversed: true } } }
         });
-        const btn = ev.currentTarget;
         btn.disabled = true;
         btn.classList.add("is-reversed");
         btn.innerHTML = `<i class="fa-solid fa-check"></i> ${game.i18n.localize("EX2E.CharmReversed")}`;
@@ -940,7 +942,6 @@ export function registerChatCardHooks() {
       });
 
       // Visually retire the button in place (no full rerender needed).
-      const btn = ev.currentTarget;
       btn.disabled = true;
       btn.classList.add("is-reversed");
       btn.innerHTML = `<i class="fa-solid fa-check"></i> ${game.i18n.localize("EX2E.CharmReversed")}`;
