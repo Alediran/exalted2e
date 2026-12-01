@@ -1,7 +1,8 @@
 // tests/quench/chat-cards/families.mjs
 // Render checks for the Phase 2 chat-card migrations. Each Phase 2 task adds
 // its it() blocks inside the describe below (prefixes CC2-A … CC2-F).
-import { sweep }               from "../_helpers/cleanup.mjs";
+import { sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
+import { ExaltedRoll }         from "../../../module/rolls/exalted-roll.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { waitFor, deleteNewMessages } from "../_helpers/wait.mjs";
@@ -613,6 +614,7 @@ export function registerChatCardPhase2(context) {
       assert.ok(lost.querySelector(".ex2e-card__banner--failure"), "ghost win = failure");
     });
 
+    // Fails if: rollProcedure stops posting the sorcery card, picks the wrong outcome banner for a pinned success/botch roll, or shows the effect text on a botch
     it("[CHAT-FAMILY-26] thaumaturgy (real path): rollProcedure posts a sorcery card with one outcome banner", async () => {
       const { rollProcedure } = await import("../../../module/rolls/thaumaturgy.mjs");
       const actor = await createTempCharacter({ name: "Q-CC2D-Thaum" });
@@ -624,22 +626,33 @@ export function registerChatCardPhase2(context) {
         } },
       ]);
       const proc = actor.items.find(i => i.type === "procedure");
-      // Messages leak across tests: look only at messages created by this call.
-      const before = new Set(game.messages.keys());
-      const result = await rollProcedure(actor, proc);
-      assert.ok(result, "the procedure rolled");
-      const msg = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.content.includes("thaumaturgy-result")));
-      const card = await waitFor(() => document.querySelector(`[data-message-id="${msg.id}"] .ex2e-card.thaumaturgy-result`));
+      // Pin the roll so each run checks the same branches (rollProcedure compares
+      // successes with the procedure difficulty, 1 here).
+      const origRollPool = ExaltedRoll.rollPool;
+      cleanupOnAfter(() => { ExaltedRoll.rollPool = origRollPool; });
+      const postedCard = async (stub) => {
+        ExaltedRoll.rollPool = async () => stub;
+        // Messages leak across tests: look only at messages created by this call.
+        const before = new Set(game.messages.keys());
+        const result = await rollProcedure(actor, proc);
+        assert.ok(result, "the procedure rolled");
+        const msg = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.content.includes("thaumaturgy-result")));
+        return waitFor(() => document.querySelector(`[data-message-id="${msg.id}"] .ex2e-card.thaumaturgy-result`));
+      };
+
+      const card = await postedCard({ successes: 3, botch: false });
       assert.ok(card.classList.contains("ex2e-card--sorcery"), "sorcery family");
       assert.equal(card.querySelector(".ex2e-card__title")?.textContent, "Q Procedure");
       assert.include(card.textContent, "Q Alchemy");
       assert.include(card.textContent, game.i18n.localize("EX2E.AttrIntelligence"));
       assert.equal(card.querySelectorAll(".ex2e-card__banner").length, 1, "exactly one outcome banner");
-      const success = result.successes >= 1;
-      const state = success ? "success" : (result.botch ? "botch" : "failure");
-      assert.ok(card.querySelector(`.ex2e-card__banner--${state}`), `banner state ${state}`);
-      if (success) assert.include(card.querySelector(".ex2e-card__description")?.textContent ?? "", "Q effect text");
-      else assert.notOk(card.querySelector(".ex2e-card__description"), "no effect on a failed procedure");
+      assert.ok(card.querySelector(".ex2e-card__banner--success"), "3 successes vs difficulty 1: success banner");
+      assert.include(card.querySelector(".ex2e-card__description")?.textContent ?? "", "Q effect text");
+
+      const botched = await postedCard({ successes: 0, botch: true });
+      assert.equal(botched.querySelectorAll(".ex2e-card__banner").length, 1, "exactly one outcome banner");
+      assert.ok(botched.querySelector(".ex2e-card__banner--botch"), "0 successes + botch: botch banner");
+      assert.notOk(botched.querySelector(".ex2e-card__description"), "no effect on a failed procedure");
     });
 
     it("[CHAT-FAMILY-27] thaumaturgy branches: botch and failure banners, no empty effect section", async () => {

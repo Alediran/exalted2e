@@ -13,6 +13,13 @@ describe("fluxRegionNeedsManualRemoval", () => {
   it("removes a region attached to a different token", () => {
     expect(fluxRegionNeedsManualRemoval({ attachment: { token: "t2" } }, "t1")).toBe(true);
   });
+  it("understands a resolved TokenDocument in attachment.token (what Foundry really holds)", () => {
+    expect(fluxRegionNeedsManualRemoval({ attachment: { token: { id: "t1" } } }, "t1")).toBe(false);
+    expect(fluxRegionNeedsManualRemoval({ attachment: { token: { id: "t2" } } }, "t1")).toBe(true);
+  });
+  it("falls back to the source id when the document is not resolved", () => {
+    expect(fluxRegionNeedsManualRemoval({ attachment: { token: null }, _source: { attachment: { token: "t1" } } }, "t1")).toBe(false);
+  });
   it("does nothing when there is no region", () => {
     expect(fluxRegionNeedsManualRemoval(null, "t1")).toBe(false);
     expect(fluxRegionNeedsManualRemoval(undefined, "t1")).toBe(false);

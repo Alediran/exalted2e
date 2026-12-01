@@ -1,5 +1,6 @@
 import { assertTestWorld }                from "../_helpers/world.mjs";
-import { sweep }                          from "../_helpers/cleanup.mjs";
+import { sweep, register, cleanupOnAfter } from "../_helpers/cleanup.mjs";
+import { stubStep2SocialDefense }         from "../_helpers/dialogs.mjs";
 import { createTempCharacter }            from "../_helpers/actors.mjs";
 import { addIntimacy, addMotivation }     from "../_helpers/intimacies.mjs";
 import { createTempCharm }               from "../_helpers/charms.mjs";
@@ -36,6 +37,46 @@ async function setupSocialFixture({ attackerOpts = {}, defenderOpts = {} } = {})
     "system.willpower.max":   5
   });
   return { attacker, defender };
+}
+
+/** The live chat-log button inside a rendered card (the production render hook binds it). */
+function cardButton(messageId, selector) {
+  return document.querySelector(`[data-message-id="${messageId}"]`)?.querySelector?.(selector) ?? null;
+}
+
+/** Set the world intimacy-intensity setting for one test; restored by sweep. */
+async function useIntensitySetting(value) {
+  const prev = game.settings.get("exalted2e", "useIntimacyIntensity");
+  if (prev === value) return;
+  cleanupOnAfter(() => game.settings.set("exalted2e", "useIntimacyIntensity", prev));
+  await game.settings.set("exalted2e", "useIntimacyIntensity", value);
+}
+
+/**
+ * Drive the real erode pipeline against `intimacy`: post the social attack (40 stunt dice so it
+ * hits), click the card's Step-2 button (dialog stubbed to "no charms"), then click the card's
+ * Accept button. The ablation logic under test is the Accept handler in hooks/chat-cards.mjs.
+ * Returns the message's resolution record.
+ */
+async function acceptErode(attacker, defender, intimacy) {
+  const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
+  const card = await ExaltedRoll.rollSocialAttack(attacker, {
+    defender, attribute: "charisma", ability: "presence",
+    intent: "erode", subject: intimacy.name,
+    claims: { opposingIntimacyId: intimacy.id }, stuntDice: 40
+  });
+  register(card);
+  await stubStep2SocialDefense([{ charmIds: [], firstExcDice: 0, secondExcSucc: 0, moteType: "peripheral" }]);
+  const step2 = await waitFor(() => cardButton(card.id, ".btn-social-step2"));
+  step2.click();
+  await waitFor(() => game.messages.get(card.id)?.flags?.exalted2e?.socialAttack?.step2Resolved === true);
+  if (game.messages.get(card.id).flags.exalted2e.socialAttack.hit !== true) {
+    throw new Error("acceptErode: precondition failed, the stunted attack did not hit");
+  }
+  const accept = await waitFor(() => cardButton(card.id, ".btn-social-accept"));
+  accept.click();
+  await waitFor(() => game.messages.get(card.id)?.flags?.exalted2e?.socialAttack?.resolution);
+  return game.messages.get(card.id).flags.exalted2e.socialAttack.resolution;
 }
 
 export function registerSocialAttackFocused(context) {
@@ -222,29 +263,37 @@ export function registerSocialAttackFocused(context) {
 
     // ── Ablation track ─────────────────────────────────────────────────────
 
+    // Fails if: the Accept handler stops incrementing ablationDamage on a targeted intimacy
+    // while the conviction boxes are not yet full (or weakens it too early).
     it("[SOCIAL-ATTACK-11] ablationDamage field persists and can be updated via item.update", async function () {
-      this.timeout(6000);
-      const { defender } = await setupSocialFixture();
+      this.timeout(15000);
+      await useIntensitySetting(false);
+      const { attacker, defender } = await setupSocialFixture();
+      await defender.update({
+        "system.virtues.conviction.value":   3,
+        "system.virtues.conviction.current": 3
+      });
       const intimacy = await addIntimacy(defender, {
         name: "Test Tie", positive: false, strength: 3, ablationDamage: 0
       });
       assert.equal(intimacy.system.ablationDamage, 0, "starts at 0");
 
-      await intimacy.update({ "system.ablationDamage": 2 });
-      const fresh = await waitFor(
-        () => {
-          const i = defender.items.get(intimacy.id);
-          return (i?.system?.ablationDamage ?? 0) === 2 ? i : null;
-        },
-        { timeout: 3000, interval: 50 }
-      );
-      assert.ok(fresh, "ablationDamage persisted to 2");
-      assert.equal(fresh.system.ablationDamage, 2);
+      const resolution = await acceptErode(attacker, defender, intimacy);
+
+      assert.equal(resolution.outcome, "accepted-ablation", "boxes not full: ablation only");
+      assert.equal(resolution.ablationDamageBefore, 0);
+      assert.equal(resolution.ablationDamageAfter, 1);
+      const fresh = defender.items.get(intimacy.id);
+      assert.equal(fresh.system.ablationDamage, 1, "ablationDamage incremented to 1 on the item");
+      assert.equal(fresh.system.strength, 3, "strength untouched while boxes are not full");
     });
 
+    // Fails if: the Accept handler stops weakening the intimacy (strength - 1) and resetting
+    // ablationDamage to 0 when the conviction boxes fill (classic mode).
     it("[SOCIAL-ATTACK-12] ablationDamage fills and intimacy weakens (classic: strength -1, ablation resets)", async function () {
-      this.timeout(8000);
-      const { defender } = await setupSocialFixture();
+      this.timeout(15000);
+      await useIntensitySetting(false);
+      const { attacker, defender } = await setupSocialFixture();
       await defender.update({
         "system.virtues.conviction.value":   2,
         "system.virtues.conviction.current": 2
@@ -253,27 +302,23 @@ export function registerSocialAttackFocused(context) {
         name: "Test Tie", positive: false, strength: 3, ablationDamage: 1
       });
 
-      const conviction   = defender.system?.virtues?.conviction?.value ?? 1;
-      const currentDmg   = intimacy.system.ablationDamage ?? 0;
-      const newDamage    = currentDmg + 1;
-      assert.ok(newDamage >= conviction, "sanity: boxes now full");
+      const resolution = await acceptErode(attacker, defender, intimacy);
 
-      const str = intimacy.system.strength ?? 1;
-      await intimacy.update({ "system.strength": str - 1, "system.ablationDamage": 0 });
-
-      const weakened = await waitFor(
-        () => {
-          const i = defender.items.get(intimacy.id);
-          return i?.system?.strength === 2 && (i?.system?.ablationDamage ?? 99) === 0 ? i : null;
-        },
-        { timeout: 3000, interval: 50 }
-      );
-      assert.ok(weakened, `strength 3→2 and ablationDamage reset (str=${weakened?.system?.strength}, dmg=${weakened?.system?.ablationDamage})`);
+      assert.equal(resolution.outcome, "accepted-eroded", "boxes full: intimacy weakened");
+      assert.equal(resolution.erodedIntimacyStrengthBefore, 3);
+      assert.equal(resolution.erodedIntimacyStrengthAfter, 2);
+      const weakened = defender.items.get(intimacy.id);
+      assert.ok(weakened, "intimacy still exists");
+      assert.equal(weakened.system.strength, 2, "strength 3 -> 2");
+      assert.equal(weakened.system.ablationDamage, 0, "ablationDamage reset");
     });
 
+    // Fails if: with intensity mode on, the Accept handler stops downgrading the intensity one
+    // step (defining -> major) and resetting ablationDamage when the conviction boxes fill.
     it("[SOCIAL-ATTACK-13] ablationDamage fills and intensity downgrades (defining → major, ablation resets)", async function () {
-      this.timeout(8000);
-      const { defender } = await setupSocialFixture();
+      this.timeout(15000);
+      await useIntensitySetting(true);
+      const { attacker, defender } = await setupSocialFixture();
       await defender.update({
         "system.virtues.conviction.value":   1,
         "system.virtues.conviction.current": 1
@@ -282,19 +327,15 @@ export function registerSocialAttackFocused(context) {
         name: "Test Principle", positive: false, intensity: "defining", ablationDamage: 0
       });
 
-      const order = ["minor", "major", "defining"];
-      const idx   = order.indexOf(intimacy.system.intensity);
-      assert.ok(idx > 0, "defining is at idx 2 — can downgrade");
-      await intimacy.update({ "system.intensity": order[idx - 1], "system.ablationDamage": 0 });
+      const resolution = await acceptErode(attacker, defender, intimacy);
 
-      const downgraded = await waitFor(
-        () => {
-          const i = defender.items.get(intimacy.id);
-          return i?.system?.intensity === "major" && (i?.system?.ablationDamage ?? 99) === 0 ? i : null;
-        },
-        { timeout: 3000, interval: 50 }
-      );
-      assert.ok(downgraded, "defining downgraded to major and ablationDamage reset");
+      assert.equal(resolution.outcome, "accepted-eroded");
+      assert.equal(resolution.erodedIntimacyStrengthBefore, "defining");
+      assert.equal(resolution.erodedIntimacyStrengthAfter, "major");
+      const downgraded = defender.items.get(intimacy.id);
+      assert.ok(downgraded, "intimacy still exists");
+      assert.equal(downgraded.system.intensity, "major", "defining downgraded to major");
+      assert.equal(downgraded.system.ablationDamage, 0, "ablationDamage reset");
     });
 
     it("[SOCIAL-ATTACK-14] clearIntimacyAblation resets all ablationDamage on the actor's intimacies", async function () {

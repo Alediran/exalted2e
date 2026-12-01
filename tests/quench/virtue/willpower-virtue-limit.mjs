@@ -1,4 +1,4 @@
-import { register, sweep }        from "../_helpers/cleanup.mjs";
+import { register, sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
 import { assertTestWorld }         from "../_helpers/world.mjs";
 import { createTempCharacter }     from "../_helpers/actors.mjs";
 import { applyVirtueSuppression }  from "../../../module/documents/actor.mjs";
@@ -20,6 +20,7 @@ export function registerWillpowerVirtueLimit(context) {
     });
 
     // ── Morning Rest ──────────────────────────────────────────────────────
+    // Fails if: rollMorningRest stops recovering WP equal to roll successes, rolls the wrong pool, or ignores the max cap.
     it("[VIRTUE-WILLPOWER-02] morning rest recovers WP equal to conviction successes (capped at max)", async () => {
       const actor = await createTempCharacter({ name: "Q-WVL-MRest" });
       register(actor);
@@ -31,10 +32,24 @@ export function registerWillpowerVirtueLimit(context) {
       });
       const wpBefore = actor.system.willpower.value;
       const wpMax    = actor.system.willpower.max;
+      const convPool = actor.system.virtues.conviction.value;
+
+      const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
+      const orig = ExaltedRoll.rollPool;
+      cleanupOnAfter(() => { ExaltedRoll.rollPool = orig; });
+      let successes = 3;
+      const pools = [];
+      ExaltedRoll.rollPool = async (_actor, opts) => { pools.push(opts?.pool); return { successes, botch: false }; };
+
       await actor.rollMorningRest();
-      const wpAfter = actor.system.willpower.value;
-      assert.ok(wpAfter >= wpBefore, "WP is non-decreasing");
-      assert.ok(wpAfter <= wpMax,    "WP does not exceed max");
+      assert.equal(pools[0], convPool, "roll pool is the Conviction rating");
+      assert.equal(actor.system.willpower.value, Math.min(wpMax, wpBefore + 3),
+        "3 successes recover exactly 3 WP");
+
+      // Overflowing successes are capped at max.
+      successes = 50;
+      await actor.rollMorningRest();
+      assert.equal(actor.system.willpower.value, wpMax, "WP capped at max");
     });
 
     it("[VIRTUE-WILLPOWER-03] morning rest at max WP does not overflow", async () => {

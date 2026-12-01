@@ -9,6 +9,26 @@ import { itemCardFamily } from "../helpers/chat-card.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
 
 /**
+ * Item hook runs (_onCreate auto-activation, _onUpdate effect sync) that are still working.
+ * Foundry does not wait for these hooks, so a caller that must know the work is done
+ * (the Quench cleanup, before it deletes the actor the effects belong to) awaits
+ * settlePendingItemHooks().
+ */
+export const pendingItemHooks = new Set();
+
+/** Resolve when every running item hook has finished (or failed). */
+export async function settlePendingItemHooks() {
+  await Promise.allSettled([...pendingItemHooks]);
+}
+
+function trackItemHook(run) {
+  pendingItemHooks.add(run);
+  const done = () => pendingItemHooks.delete(run);
+  run.then(done, done);
+  return run;
+}
+
+/**
  * ExaltedItem – extends the base Foundry Item document.
  */
 export class ExaltedItem extends Item {
@@ -24,7 +44,11 @@ export class ExaltedItem extends Item {
   }
 
   /** @override — auto-activate permanent charms when added to an actor. */
-  async _onCreate(data, options, userId) {
+  _onCreate(data, options, userId) {
+    return trackItemHook(this._onCreateWork(data, options, userId));
+  }
+
+  async _onCreateWork(data, options, userId) {
     await super._onCreate(data, options, userId);
     if (game.userId !== userId) return;
     if (this.type !== "charm" || this.system.duration !== "permanent" || !this.actor) return;
@@ -32,7 +56,11 @@ export class ExaltedItem extends Item {
   }
 
   /** @override — re-sync synth AEs for permanent charms when their system data changes. */
-  async _onUpdate(changed, options, userId) {
+  _onUpdate(changed, options, userId) {
+    return trackItemHook(this._onUpdateWork(changed, options, userId));
+  }
+
+  async _onUpdateWork(changed, options, userId) {
     await super._onUpdate(changed, options, userId);
     if (game.userId !== userId) return;
     if (this.type !== "charm" || this.system.duration !== "permanent" || !this.actor) return;

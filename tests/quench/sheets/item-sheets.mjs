@@ -94,6 +94,7 @@ export function registerItemSheets(context) {
     });
 
     // ── Targeted: description-language UI renders + override persists ────────
+    // Fails if: the language dropdown stops toggling editors, or the es <prose-mirror> change no longer saves system.descriptions.es through the sheet form
     it("[SHEET-ITEM-04] description tab exposes a language dropdown + per-language editors that persist", async () => {
       const actor = await createTempCharacter({ name: "Q-IS-desclang-act" });
       const item  = await createTempItem(actor, { name: "Q-DescLang", type: "charm" });
@@ -106,9 +107,19 @@ export function registerItemSheets(context) {
         assert.ok(select, "language dropdown present");
         const defaultEd = el.querySelector('.ex2e-desc-editor[data-lang="__default"]');
         assert.ok(defaultEd, "default editor present");
-        // ProseMirror UI is hard to drive headlessly — persist an override directly.
-        await item.update({ "system.descriptions.es": "<p>hola</p>" });
-        assert.equal(item.system.descriptions.es, "<p>hola</p>", "es override persists");
+        // Pick the language through the real dropdown (document-level change listener).
+        select.value = "es";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        const esEd = el.querySelector('.ex2e-desc-editor[data-lang="es"]');
+        assert.ok(esEd, "es editor present");
+        assert.isFalse(esEd.hasAttribute("hidden"), "es editor shown after choosing es");
+        assert.isTrue(defaultEd.hasAttribute("hidden"), "default editor hidden after choosing es");
+        // Setting the <prose-mirror> value fires input + change, which submitOnChange saves.
+        const pm = esEd.querySelector('prose-mirror[name="system.descriptions.es"]');
+        assert.ok(pm, "es prose-mirror element present");
+        pm.value = "<p>hola</p>";
+        await waitFor(() => item.system.descriptions?.es === "<p>hola</p>");
+        assert.equal(item.system.descriptions.es, "<p>hola</p>", "es override persisted by the sheet form");
       } finally { await item.sheet.close(); }
     });
 

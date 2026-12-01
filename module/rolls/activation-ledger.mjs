@@ -229,6 +229,19 @@ export function parseCostFormula(formula, rollData = null) {
 }
 
 /**
+ * Base mote cost of a charm, read from its cost formula the same way
+ * activateCharm reads it (item.mjs: parseCostFormula(...).motes).
+ * CharmData.cost has no `motes` field any more; reading `cost.motes` gives
+ * undefined, so any check that used it saw a cost of 0.
+ *
+ * @param {{ formula?: string }|null|undefined} cost  charm.system.cost
+ * @returns {number} 0 for an empty, free or unparseable formula
+ */
+export function charmBaseMoteCost(cost) {
+  return parseCostFormula(cost?.formula ?? "")?.motes ?? 0;
+}
+
+/**
  * Returns the activation cost display string for a charm cost object.
  * With the formula DSL, cost.formula IS the display string.
  *

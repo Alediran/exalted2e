@@ -1,4 +1,4 @@
-import { register, sweep }     from "../_helpers/cleanup.mjs";
+import { register, sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
 import { assertTestWorld }       from "../_helpers/world.mjs";
 import { createTempCharacter }   from "../_helpers/actors.mjs";
 import { _resolveActOfVillainy } from "../../../module/exalted2e.mjs";
@@ -75,11 +75,32 @@ export function registerActOfVillainy(context) {
       assert.equal(actor.system.limit, 6, "Torment unchanged when already rolled");
     });
 
+    // Fails if: CharacterSheet #onRollActOfVillainy stops summing only the checked virtues' values into the card pool (or drops stunt/selectedVirtues).
     it("[SPLAT-VILLAINY-05] pool stored on the message equals sum of selected virtue permanent values", async () => {
       const actor = await makeInfernal({ name: "Q-AoV-Pool", compassion: 3, conviction: 4, torment: 5 });
-      const msg   = await makeAovMessage(actor);
-      const aov   = msg.flags?.exalted2e?.actOfVillainy;
-      assert.equal(aov.pool, 7, "pool = Compassion(3) + Conviction(4)");
+      await actor.update({ "system.virtues.valor.value": 2 });   // unchecked: must not count
+      const { CharacterSheet } = await import("../../../module/sheets/actor/character-sheet.mjs");
+      const DialogV2 = foundry.applications.api.DialogV2;
+      const origPrompt = DialogV2.prompt;
+      cleanupOnAfter(() => { DialogV2.prompt = origPrompt; });
+      // Drive the real ok-callback with a fake form: compassion + conviction checked.
+      DialogV2.prompt = async (config) => config.ok.callback(null, { form: { elements: {
+        "virtue-compassion": { checked: true },
+        "virtue-conviction": { checked: true },
+        "virtue-valor":      { checked: false },
+        stunt:               { value: "1" }
+      } } });
+
+      const before = new Set(game.messages.map(m => m.id));
+      await CharacterSheet.DEFAULT_OPTIONS.actions.rollActOfVillainy.call({ actor }, null, null);
+      const msgs = game.messages.filter(m => !before.has(m.id) && m.flags?.exalted2e?.actOfVillainy);
+      msgs.forEach(register);
+      assert.equal(msgs.length, 1, "exactly one Act of Villainy card posted");
+      const aov = msgs[0].flags.exalted2e.actOfVillainy;
+      assert.equal(aov.pool, 7, "pool = Compassion(3) + Conviction(4); Valor excluded");
+      assert.equal(aov.stunt, 1, "stunt read from the dialog");
+      assert.deepEqual(aov.selectedVirtues.map(v => v.key), ["compassion", "conviction"], "only checked virtues recorded");
+      assert.equal(aov.rolled, false, "card starts unrolled");
     });
   });
 }

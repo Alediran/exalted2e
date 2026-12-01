@@ -127,6 +127,7 @@ export function registerSorceryShapingFocused(context) {
     });
 
     // 4. Continue-shape: completedShapeActions bumps after a sorceryShape commit
+    // Fails if: committing the first sorceryShape action stops bumping completedShapeActions or drops the multiTickAction
     it("[SORCERY-SHAPING-04] continue-shape: completedShapeActions bumps from 0→1 on sorceryShape commit", async function () {
       const { caster, combat, combatant, spell } = await setupCasterAndSpell({
         circle: 2, motes: 5
@@ -140,8 +141,8 @@ export function registerSorceryShapingFocused(context) {
       await commitAction(combat, caster, 5);
 
       const action = combatant.flags.exalted2e.multiTickAction;
-      assert.equal(action.state.completedShapeActions, 1, "bumped to 1");
       assert.ok(action, "multiTickAction persists (still mid-shape, 1/2)");
+      assert.equal(action.state.completedShapeActions, 1, "bumped to 1");
     });
 
     // 5. Continue-shape via castSpellFlow writes pendingAction without prompting

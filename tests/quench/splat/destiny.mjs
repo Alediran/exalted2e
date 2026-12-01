@@ -1,7 +1,26 @@
-import { register, sweep }    from "../_helpers/cleanup.mjs";
+import { register, sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
 import { assertTestWorld }     from "../_helpers/world.mjs";
 import { createTempCharacter } from "../_helpers/actors.mjs";
 import { waitFor } from "../_helpers/wait.mjs";
+
+/**
+ * Pin every ExaltedRoll evaluation to fixed dice (default [10, 8, 2] = 3 raw
+ * successes: 10 counts double) so Paradox gains are exact. Restored after the test.
+ */
+async function stubParadoxDice(dice = [10, 8, 2]) {
+  const { ExaltedRoll, ExaltedRollResult } = await import("../../../module/rolls/exalted-roll.mjs");
+  const orig = ExaltedRoll.prototype.evaluate;
+  cleanupOnAfter(() => { ExaltedRoll.prototype.evaluate = orig; });
+  ExaltedRoll.prototype.evaluate = async function () {
+    // toMessage puts result.foundryRoll into the chat message's rolls[]; without a real Roll
+    // there, Foundry throws "Cannot read properties of undefined (reading 'class')".
+    return new ExaltedRollResult([...dice], {
+      pool: dice.length, flavor: this.flavor, actorName: this.actorName,
+      foundryRoll: await new Roll("1d1").evaluate(),
+    });
+  };
+  return new ExaltedRollResult([...dice], { pool: dice.length }).rawSuccesses;
+}
 
 async function makeSidereal(name, caste = "journeys") {
   const actor = await createTempCharacter({ name });
@@ -282,16 +301,18 @@ export function registerDestiny(context) {
       assert.equal(d.system.endurance.value, 1, "Endurance unchanged");
     });
 
+    // Fails if: activateResplendency stops adding the paradoxDice roll's raw successes to system.splat.sidereal.paradox (or clamps/miscounts them).
     it("[SPLAT-DESTINY-16] paradoxDice adds to the Sidereal Paradox track", async () => {
       const actor = await makeSidereal("Q-RES-Paradox");
-      await actor.update({ "system.splat.sidereal.paradox": 0 });
+      await actor.update({ "system.splat.sidereal.paradox": 2 });
       const d = await makeResplendentDestiny(actor, 5);
       const r = await makeResplendency(actor, d, { enduranceCost: 1, paradoxDice: 3 });
       const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const successes = await stubParadoxDice();   // 3 raw successes
+      assert.equal(successes, 3, "stub dice yield 3 successes");
 
       await activateResplendency(r, d);
-      assert.ok(actor.system.splat.sidereal.paradox >= 0, "paradox track is a valid number >= 0");
-      assert.ok(actor.system.splat.sidereal.paradox <= 10, "paradox clamped <= 10");
+      assert.equal(actor.system.splat.sidereal.paradox, 2 + 3, "paradox track = 2 + 3 rolled successes");
     });
 
     it("[SPLAT-DESTINY-17] isStatBonus stamps a tracked AE", async () => {
@@ -364,15 +385,16 @@ export function registerDestiny(context) {
     before(() => assertTestWorld());
     afterEach(async () => { await sweep(); });
 
+    // Fails if: applyResplendentParadox stops adding the roll's raw successes to the Paradox track or returns a different gain.
     it("[SPLAT-DESTINY-21] applyResplendentParadox adds rolled successes to the track", async () => {
       const actor = await makeSidereal("Q-RP-Add");
       await actor.update({ "system.splat.sidereal.paradox": 0 });
       const { applyResplendentParadox } = await import("../../../module/combat/resplendency.mjs");
 
+      await stubParadoxDice();   // 3 raw successes
       const gained = await applyResplendentParadox(actor, { dice: 5, triggerLabels: ["EX2E.RParadoxOutOfCharacter"] });
-      const track  = actor.system.splat.sidereal.paradox;
-      assert.ok(gained >= 0, "gained is a number ≥ 0");
-      assert.equal(track, Math.min(10, gained), "track equals clamped gained from 0");
+      assert.equal(gained, 3, "returns the 3 rolled successes");
+      assert.equal(actor.system.splat.sidereal.paradox, 3, "track = 0 + 3");
     });
 
     it("[SPLAT-DESTINY-22] reaching 10 fires Pattern Bite (reset + chat)", async () => {

@@ -44,6 +44,28 @@ async function makeCoopCharm(actor, {
   return charm;
 }
 
+/**
+ * Let the REAL CooperativeCharmDialog.prompt build its candidate list, but
+ * replace the dialog's render() so no UI opens: it records the candidate
+ * list and resolves Solo (null). Returns { opened: n, candidates: [...] }.
+ */
+async function captureCoopCandidates() {
+  const { CooperativeCharmDialog } = await import(
+    "../../../module/dialogs/cooperative-charm-dialog.mjs"
+  );
+  const orig = CooperativeCharmDialog.prototype.render;
+  cleanupOnAfter(() => { CooperativeCharmDialog.prototype.render = orig; });
+  const seen = { opened: 0, candidates: [] };
+  CooperativeCharmDialog.prototype.render = function () {
+    seen.opened++;
+    seen.candidates = this._candidates;
+    this._resolved = true;
+    this._resolve(null);
+    return this;
+  };
+  return seen;
+}
+
 export function registerCooperativeCharm(context) {
   const { describe, it, before, afterEach, assert } = context;
 
@@ -75,6 +97,7 @@ export function registerCooperativeCharm(context) {
     // ------------------------------------------------------------------ //
     // [229] Ineligible supporter (no charm owned) — Solo pressed           //
     // ------------------------------------------------------------------ //
+    // Fails if: the missing-charm check is dropped from the candidate filter in CooperativeCharmDialog.prompt (supporter would be eligible).
     it("[CHARM-COOP-02] ineligible supporter (no charm owned) — cooperation skipped", async () => {
       const scene   = getTestScene();
       const lead    = await makeDB("Q-Coop-Lead229");
@@ -89,10 +112,15 @@ export function registerCooperativeCharm(context) {
       // Support has NO charm with that name — ineligible.
 
       const motesBefore = support.system.motes.peripheral.value;
-      await stubCooperativeCharmDialog([null]); // user picks Solo
+      const seen = await captureCoopCandidates(); // real filter runs; user picks Solo
 
       await charm.activateCharm({ skipXpConfirm: true });
 
+      assert.equal(seen.opened, 1, "dialog opened once for the tick-mate");
+      const entry = seen.candidates.find(c => c.actor.id === support.id);
+      assert.ok(entry, "supporter is listed as a candidate");
+      assert.isFalse(entry.eligible, "supporter without the charm is ineligible");
+      assert.equal(entry.reason, "EX2E.CooperationIneligibleMissingCharm", "reason is missing charm");
       assert.equal(
         support.system.motes.peripheral.value, motesBefore,
         "supporter motes must be unchanged"
@@ -108,6 +136,7 @@ export function registerCooperativeCharm(context) {
     // ------------------------------------------------------------------ //
     // [230] Ineligible supporter (insufficient motes) — Solo pressed       //
     // ------------------------------------------------------------------ //
+    // Fails if: the peripheral-mote check is dropped from the candidate filter in CooperativeCharmDialog.prompt.
     it("[CHARM-COOP-03] ineligible supporter (insufficient motes) — cooperation skipped", async () => {
       const scene   = getTestScene();
       const lead    = await makeDB("Q-Coop-Lead230");
@@ -125,10 +154,15 @@ export function registerCooperativeCharm(context) {
         name: charm.name, type: "charm", system: {},
       }]);
 
-      await stubCooperativeCharmDialog([null]); // user picks Solo
+      const seen = await captureCoopCandidates(); // real filter runs; user picks Solo
 
       await charm.activateCharm({ skipXpConfirm: true });
 
+      assert.equal(seen.opened, 1, "dialog opened once for the tick-mate");
+      const entry = seen.candidates.find(c => c.actor.id === support.id);
+      assert.ok(entry, "supporter is listed as a candidate");
+      assert.isFalse(entry.eligible, "supporter with 1 mote cannot pay 3");
+      assert.equal(entry.reason, "EX2E.CooperationIneligibleMotes", "reason is insufficient motes");
       assert.equal(
         support.system.motes.peripheral.value, 1,
         "supporter motes must remain at 1"

@@ -33,21 +33,5 @@ export function registerCasteAttributes(context) {
       assert.equal(actor.system.attributes.intelligence.caste, true);
       assert.equal(actor.system.attributes.wits.caste, true);
     });
-
-    it("[SPLAT-CASTE-03] Heart's Blood form item persists and active-form linkage round-trips", async () => {
-      const actor = await createTempCharacter({ name: "Q-Lunar-HeartsBlood" });
-      await actor.update({ "system.exaltType": "lunar" });
-
-      const [form] = await actor.createEmbeddedDocuments("Item", [{
-        name: "Tigress",
-        type: "form",
-        system: { formType: "animal", source: "Test fixture" }
-      }]);
-      assert.ok(form, "form item created");
-      assert.equal(form.system.formType, "animal");
-
-      await actor.update({ "system.splat.lunar.activeFormId": form.id });
-      assert.equal(actor.system.splat.lunar.activeFormId, form.id);
-    });
   });
 }

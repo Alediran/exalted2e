@@ -26,7 +26,7 @@ const KEYWORD_ICON = {
   Compel:    "icons/svg/aura.svg",
   Emotion:   "icons/svg/sun.svg",
   Illusion:  "icons/svg/eye.svg",
-  Servitude: "icons/svg/chains.svg"
+  Servitude: "icons/svg/net.svg"
 };
 
 const HANDLED_KEYWORDS = Object.keys(KEYWORD_LABEL_KEYS);

@@ -35,19 +35,28 @@ export function registerDBT(context) {
       assert.equal(actor.system.attributes.stamina.value,   2);
     });
 
+    // Fails if: ShapeshiftDialog._prepareContext computes dbtActive wrongly (e.g. true when no form is active, or never true when the warform is active).
     it("[SPLAT-DBT-04] dbtActive is false when no form is active", async () => {
       const actor = await createTempCharacter({ name: "Q-DBT-Inactive", str: 2, dex: 2, sta: 2 });
       await actor.update({ "system.exaltType": "lunar" });
 
-      await actor.createEmbeddedDocuments("Item", [{
-        name: "Dire Warform",
-        type: "form",
-        system: { formType: "warform", attributes: { strength: 6, dexterity: 5, stamina: 6 } }
-      }]);
+      await actor.createEmbeddedDocuments("Item", [
+        { name: "Dire Warform", type: "form",
+          system: { formType: "warform", attributes: { strength: 6, dexterity: 5, stamina: 6 } } },
+        { name: "DBT Knack", type: "knack", system: { enablesDBT: true } }
+      ]);
       const warform = actor.items.find(i => i.name === "Dire Warform");
-      // activeFormId is "" by default — DBT not active
-      const dbtActive = !!warform && actor.system.splat.lunar.activeFormId === warform.id;
-      assert.equal(dbtActive, false);
+      const { ShapeshiftDialog } = await import("../../../module/dialogs/shapeshift-dialog.mjs");
+
+      // activeFormId is "" by default — DBT not active, but the option is offered.
+      let ctx = await new ShapeshiftDialog({ actor }, () => {})._prepareContext({});
+      assert.equal(ctx.dbtOption?.id, warform.id, "DBT option offered for the warform");
+      assert.equal(ctx.dbtActive, false, "dbtActive false when no form active");
+
+      // Control: activating the warform flips the real flag.
+      await actor.update({ "system.splat.lunar.activeFormId": warform.id });
+      ctx = await new ShapeshiftDialog({ actor }, () => {})._prepareContext({});
+      assert.equal(ctx.dbtActive, true, "dbtActive true when the warform is active");
     });
   });
 }

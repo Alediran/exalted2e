@@ -1,5 +1,5 @@
 import { assertTestWorld }   from '../_helpers/world.mjs';
-import { sweep }            from '../_helpers/cleanup.mjs';
+import { sweep, register }  from '../_helpers/cleanup.mjs';
 import { createTempCharacter } from '../_helpers/actors.mjs';
 import { CharmTreeDialog }  from '../../../module/apps/charm-tree-dialog.mjs';
 import {
@@ -19,6 +19,20 @@ async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
     await new Promise(r => setTimeout(r, intervalMs));
   }
   return false;
+}
+
+/**
+ * Open the charm tree dialog. The dialog has a fixed id ('ex2e-charm-tree'), and Foundry
+ * skips a render while another application with the same id is still registered, so close
+ * any older one and wait until it is gone before opening.
+ */
+async function openTreeDialog(options) {
+  const existing = foundry.applications.instances.get('ex2e-charm-tree');
+  if (existing) {
+    try { await existing.close(); } catch (_) { /* already closing */ }
+    await waitFor(() => !foundry.applications.instances.get('ex2e-charm-tree'), { timeoutMs: 10000 });
+  }
+  return CharmTreeDialog.open(options);
 }
 
 /**
@@ -139,7 +153,7 @@ export function registerCharmTreeDialogIntegration(context) {
     });
 
     it('[UI-CHARMTREE-09] opens without actor and renders into DOM', async function () {
-      dialog = CharmTreeDialog.open();
+      dialog = await openTreeDialog();
       // The dialog should render asynchronously; wait for its element to appear.
       const appeared = await waitFor(
         () => !!dialog.element && document.contains(dialog.element),
@@ -148,31 +162,30 @@ export function registerCharmTreeDialogIntegration(context) {
       assert.ok(appeared, 'dialog element is in the DOM after open()');
     });
 
+    // Fails if: the dialog stops rendering, or renders a charm tree (cards or nodes) with no exaltType/groupKey filter
     it('[UI-CHARMTREE-10] no-actor, no filter → shows prompt state (no tree body charms)', async function () {
-      dialog = CharmTreeDialog.open();
-      await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 3000 });
+      dialog = await openTreeDialog();
+      const appeared = await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 3000 });
+      assert.ok(appeared, 'dialog element is in the DOM after open()');
+      assert.ok(dialog.element, 'dialog.element exists');
 
-      const body = dialog.element?.querySelector('#charm-tree-body');
-      // When neither exaltType nor groupKey is set the body stays in prompt state
-      // (no charms loaded). The body either doesn't exist yet or is empty.
-      if (body) {
-        // It should not contain any charm cards (a tree was not rendered)
-        const cards = body.querySelectorAll('.charm-tree-card');
-        assert.equal(cards.length, 0, 'no charm cards rendered without a filter selection');
-      } else {
-        assert.ok(true, 'dialog renders prompt state without a tree body — no charm cards present');
-      }
+      // Without exaltType + groupKey #loadAndRenderTree is never called, so no
+      // tree nodes or charm cards may exist anywhere in the dialog.
+      assert.equal(dialog.element.querySelectorAll('.charm-tree-card').length, 0,
+        'no charm cards rendered without a filter selection');
+      assert.equal(dialog.element.querySelectorAll('[data-node-id]').length, 0,
+        'no tree nodes rendered without a filter selection');
     });
 
     it('[UI-CHARMTREE-11] pre-loaded with exaltType + groupKey sets selects to correct values', async function () {
-      dialog = CharmTreeDialog.open({ exaltType: 'solar', groupKey: 'archery' });
+      dialog = await openTreeDialog({ exaltType: 'solar', groupKey: 'archery' });
       const rendered = await waitFor(
         () => {
           if (!dialog.element || !document.contains(dialog.element)) return false;
           const sel = dialog.element.querySelector('select[name="exaltType"]');
           return sel && sel.value === 'solar';
         },
-        { timeoutMs: 3000 }
+        { timeoutMs: 10000 }
       );
       assert.ok(rendered, 'dialog rendered with exaltType pre-selected');
 
@@ -183,21 +196,44 @@ export function registerCharmTreeDialogIntegration(context) {
       assert.equal(groupSelect?.value, 'archery', 'group select has value "archery"');
     });
 
+    // Fails if: the renderer stops absolutely positioning nodes, stops sizing the canvas to its content, or the dialog stops loading world-item charms
     it('[UI-CHARMTREE-12] rendered nodes are absolutely positioned and the container is sized to fit', async function () {
-      this.timeout(10000);  // dialogs + tree render can take time
-      dialog = CharmTreeDialog.open({ exaltType: 'solar', groupKey: 'melee' });
-      await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 3000 });
+      this.timeout(30000);  // a dev world loads the whole charm packs first: that is slow
+      // Pack contents are dev-only, so create two linked world charms (the
+      // dialog loads game.items) instead of depending on pack data.
+      const uidA = `quench.melee.a-${foundry.utils.randomID(6)}`;
+      const uidB = `quench.melee.b-${foundry.utils.randomID(6)}`;
+      const base = { exaltType: 'solar', ability: 'melee', essence: 1, minAbility: 1 };
+      const charmA = await Item.create({ name: 'Quench Tree A', type: 'charm', system: { ...base, charmUid: uidA, prereqGroups: [] } });
+      register(charmA);
+      const charmB = await Item.create({
+        name: 'Quench Tree B', type: 'charm',
+        system: { ...base, charmUid: uidB, prereqGroups: [{ alternatives: [{ type: 'charm', charmUid: uidA }] }] },
+      });
+      register(charmB);
+
+      dialog = await openTreeDialog({ exaltType: 'solar', groupKey: 'melee' });
+      const appeared = await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 10000 });
+      assert.ok(appeared, 'dialog element is in the DOM after open()');
 
       const body = dialog.element?.querySelector('#charm-tree-body');
       assert.ok(body, 'tree body element exists');
 
-      // Wait for the tree to actually render nodes. If the test world has no
-      // melee charms loaded, skip rather than fail (pack contents are dev-only).
+      // Turn the pack sources off with the real checkboxes, so only the two world
+      // charms are loaded (fast, and the same in every world). The dialog reloads
+      // the tree on each change and drops the stale pack load.
+      const packBoxes = ['sourceSystemPack', 'sourceWorldPacks']
+        .map(name => dialog.element.querySelector(`input[name="${name}"]`));
+      assert.ok(packBoxes.every(Boolean), 'the source checkboxes exist');
+      for (const box of packBoxes) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); }
+
+      // A tree with both world charms: the card of each is rendered by name.
       const rendered = await waitFor(
-        () => body.querySelectorAll('[data-node-id]').length > 1,
-        { timeoutMs: 3000 }
+        () => body.textContent.includes('Quench Tree A') && body.textContent.includes('Quench Tree B'),
+        { timeoutMs: 15000 }
       );
-      if (!rendered) this.skip();
+      assert.ok(rendered, 'both world charms render as tree nodes (world-item source)');
+      assert.equal(body.querySelectorAll('[data-node-id]').length, 2, 'only the two world charms are shown');
 
       const cards = [...body.querySelectorAll('[data-node-id]')];
       assert.ok(
@@ -218,10 +254,6 @@ export function registerCharmTreeDialogIntegration(context) {
       );
       const maxLeft = Math.max(...cards.map(c => parseFloat(c.style.left) || 0));
       assert.ok(maxLeft + 0.5 >= 0 && maxLeft <= canvasWidth, 'no node is positioned beyond the canvas width');
-    });
-
-    it('[UI-CHARMTREE-13] source toggle: requires world charm pack setup', async function () {
-      this.skip();
     });
   });
 }
@@ -248,7 +280,7 @@ export function registerCharmTreeDialogFairfolk(context) {
     });
 
     it('[UI-CHARMTREE-14] exalt type select contains a "fairfolk" option', async function () {
-      dialog = CharmTreeDialog.open();
+      dialog = await openTreeDialog();
       await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 3000 });
 
       const exaltSelect = dialog.element.querySelector('select[name="exaltType"]');
@@ -258,7 +290,7 @@ export function registerCharmTreeDialogFairfolk(context) {
     });
 
     it('[UI-CHARMTREE-15] opening with exaltType=fairfolk and groupKey=cup pre-selects both selects', async function () {
-      dialog = CharmTreeDialog.open({ exaltType: 'fairfolk', groupKey: 'cup' });
+      dialog = await openTreeDialog({ exaltType: 'fairfolk', groupKey: 'cup' });
       const rendered = await waitFor(
         () => {
           if (!dialog.element || !document.contains(dialog.element)) return false;
@@ -277,7 +309,7 @@ export function registerCharmTreeDialogFairfolk(context) {
     });
 
     it('[UI-CHARMTREE-16] group select has exactly the 5 grace keys for fairfolk', async function () {
-      dialog = CharmTreeDialog.open({ exaltType: 'fairfolk', groupKey: 'cup' });
+      dialog = await openTreeDialog({ exaltType: 'fairfolk', groupKey: 'cup' });
       await waitFor(
         () => {
           if (!dialog.element || !document.contains(dialog.element)) return false;
