@@ -1,5 +1,5 @@
 import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
-import { sweep, register }              from "../_helpers/cleanup.mjs";
+import { sweep, register, cleanupOnAfter } from "../_helpers/cleanup.mjs";
 import { placeToken }                   from "../_helpers/scenes.mjs";
 import { startTempCombat }              from "../_helpers/combat.mjs";
 
@@ -168,7 +168,8 @@ export function registerClinch(context) {
       }
     );
 
-    // C-5: Clinch flags cleared when combat ends.
+    // C-5: Clinch released when combat ends.
+    // Fails if: the second deleteCombat hook in hooks/combat-flow.mjs stops calling releaseClinch, or releaseClinch stops lifting the held actor's restrain status (or writes to deleted combatants and gets rejected).
     it("[COMBAT-CLINCH-05] clinch flags on a combatant are cleared when combat ends",
       async function () {
         this.timeout(20000);
@@ -186,14 +187,33 @@ export function registerClinch(context) {
         const dCmbt = combat.combatants.find(c => c.actorId === def.id);
         await stampClinchState(combat, aCmbt, dCmbt, 2);
 
-        // Delete combat — the deleteCombat hook should call releaseClinch without throwing.
+        // Precondition: the clinch is live (flags on both combatants, held actor restrained).
+        assert.equal(aCmbt.flags?.exalted2e?.clinch?.role, "controller", "controller flag set before delete");
+        assert.equal(dCmbt.flags?.exalted2e?.clinch?.role, "held",       "held flag set before delete");
+        assert.isTrue(def.statuses.has("restrain"), "held actor is restrained before combat ends");
+
+        // Server errors reach the user through ui.notifications.error. Collect them.
+        const errors = [];
+        const originalError = ui.notifications.error;
+        ui.notifications.error = (message, ...rest) => { errors.push(String(message)); };
+        cleanupOnAfter(() => { ui.notifications.error = originalError; });
+
         await combat.delete();
 
-        // No lingering clinch AE on either actor.
-        assert.notOk(
-          atk.effects.some(e => e.flags?.exalted2e?.clinch),
-          "no clinch AE lingering on attacker after combat deleted"
-        );
+        // Foundry does not await the hook, which registers its run after a
+        // dynamic import: give it time to register, then wait for it.
+        await new Promise(r => setTimeout(r, 50));
+        const { settlePendingClears } = await import("../../../module/combat/multi-tick.mjs");
+        await settlePendingClears();
+
+        // The status removal is an actor update that may land just after the run settles.
+        const deadline = Date.now() + 5000;
+        while (def.statuses.has("restrain") && Date.now() < deadline) {
+          await new Promise(r => setTimeout(r, 50));
+        }
+        assert.isFalse(def.statuses.has("restrain"), "held actor is no longer restrained after combat deleted");
+        await new Promise(r => setTimeout(r, 300));   // let any late rejection arrive
+        assert.deepEqual(errors, [], "no request was rejected by the server");
       }
     );
   });

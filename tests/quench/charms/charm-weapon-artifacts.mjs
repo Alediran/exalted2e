@@ -145,7 +145,7 @@ export function registerCharmWeaponArtifacts(context) {
       assert.ok(trackingAe, "tracking AE present before delete");
       await trackingAe.delete();
 
-      // The deleteActiveEffect hook (module/exalted2e.mjs:397) runs async
+      // The deleteActiveEffect hook (module/hooks/item-lifecycle.mjs:110) runs async
       // and is not awaited by Foundry — poll until both side effects land.
       const deadline = Date.now() + 2000;
       while (Date.now() < deadline) {

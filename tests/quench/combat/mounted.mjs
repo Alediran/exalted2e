@@ -123,16 +123,22 @@ export function registerMounted(context) {
       }
     );
 
-    // M-4: Dodge DV is not capped outside of combat (no combatant to check).
-    it("[COMBAT-MOUNTED-04] currentDodgeDV is not capped when actor has no active combat",
+    // M-4: The Ride cap depends only on the mountedOn flag, not on a running combat.
+    // Fails if: currentDodgeDV starts requiring a combat (or a combatant) before it applies the Ride cap.
+    it("[COMBAT-MOUNTED-04] currentDodgeDV is capped by Ride while mounted, even with no active combat",
       async function () {
         this.timeout(15000);
-        // No combat started — game.combat should be null or this actor is not a combatant.
+        // Dex 4, Dodge 4, Ride 2: the cap is floor((4 + min(4, 2)) / 2) = 3, below the uncapped 4.
         const actor  = await createMountedActor("Mounted-DV-4", { dex: 4, dodge: 4, ride: 2 });
+        assert.notOk(
+          game.combat?.combatants?.some(c => c.actorId === actor.id),
+          "precondition: the actor is not in any combat"
+        );
         const dvFull = actor.currentDodgeDV;
-        // With Dex 4, Dodge 4 → dodgeDV = 4.  Without a combat / mounted flag the cap must not fire.
-        assert.equal(dvFull, 4,
-          "Dodge DV is full when not in combat (no mountedOn combatant)");
+        assert.equal(dvFull, 4, "precondition: uncapped Dodge DV is 4 (Dex 4, Dodge 4)");
+
+        await actor.setFlag("exalted2e", "mountedOn", { vehicleActorId: "fake-vehicle-id" });
+        assert.equal(actor.currentDodgeDV, 3, "Ride 2 caps Dodge DV at 3 even with no combat");
       }
     );
 
