@@ -291,6 +291,7 @@ export function registerCharmTreeDialogFairfolk(context) {
     });
 
     it('[UI-CHARMTREE-15] opening with exaltType=fairfolk and groupKey=cup pre-selects both selects', async function () {
+      this.timeout(45000); // loading the charm packs can be slow on a busy machine
       dialog = await openTreeDialog({ exaltType: 'fairfolk', groupKey: 'cup' });
       const rendered = await waitFor(
         () => {
@@ -298,7 +299,7 @@ export function registerCharmTreeDialogFairfolk(context) {
           const sel = dialog.element.querySelector('select[name="exaltType"]');
           return sel && sel.value === 'fairfolk';
         },
-        { timeoutMs: 10000 }
+        { timeoutMs: 30000 }
       );
       assert.ok(rendered, 'dialog rendered with exaltType=fairfolk pre-selected');
 
@@ -310,6 +311,7 @@ export function registerCharmTreeDialogFairfolk(context) {
     });
 
     it('[UI-CHARMTREE-16] group select has exactly the 5 grace keys for fairfolk', async function () {
+      this.timeout(45000); // loading the charm packs can be slow on a busy machine
       dialog = await openTreeDialog({ exaltType: 'fairfolk', groupKey: 'cup' });
       await waitFor(
         () => {
@@ -317,7 +319,7 @@ export function registerCharmTreeDialogFairfolk(context) {
           const sel = dialog.element.querySelector('select[name="exaltType"]');
           return sel && sel.value === 'fairfolk';
         },
-        { timeoutMs: 10000 }
+        { timeoutMs: 30000 }
       );
 
       const groupSelect = dialog.element.querySelector('select[name="groupKey"]');

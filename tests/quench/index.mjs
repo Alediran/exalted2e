@@ -29,6 +29,13 @@ import { registerCharmActivationEffects } from "./charms/activation-effects.mjs"
 import { registerCharmActivationGates } from "./charms/activation-gates.mjs";
 import { registerCharmEnhances } from "./charms/enhances.mjs";
 import { registerItemLifecyclePaths } from "./documents/item-lifecycle-paths.mjs";
+import { registerAttackPipelineBranches } from "./combat/attack-pipeline-branches.mjs";
+import { registerRollAttributeAbility } from "./combat/roll-attribute-ability.mjs";
+import { registerCombatDocumentPaths } from "./combat/combat-document-paths.mjs";
+import { registerActorLifecyclePaths } from "./documents/actor-lifecycle-paths.mjs";
+import { registerActorDocumentPaths } from "./documents/actor-document-paths.mjs";
+import { registerMassRollBranches } from "./mass/roll-branches.mjs";
+import { registerCharmTreeDialogActions } from "./ui/charm-tree-dialog-actions.mjs";
 
 // ── chat-cards ──────────────────────────────────────────────
 import { registerChatCardBugfix } from "./chat-cards/bugfix-batch.mjs";
@@ -84,6 +91,11 @@ import { registerActorSheets } from "./sheets/actor.mjs";
 import { registerFairfolkSheet } from "./sheets/fairfolk.mjs";
 import { registerItemSheets } from "./sheets/item.mjs";
 import { registerSplatRelocation } from "./sheets/splat-relocation.mjs";
+import { registerCharacterContext } from "./sheets/character-context.mjs";
+import { registerCharacterActions } from "./sheets/character-actions.mjs";
+import { registerFairfolkActions } from "./sheets/fairfolk-actions.mjs";
+import { registerNpcActions } from "./sheets/npc-actions.mjs";
+import { registerItemSheetActions } from "./sheets/item-sheet-actions.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -324,6 +336,11 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.sheets.actor",                  registerActorSheets,                { displayName: "Sheets › Actor sheets (render, round-trip)" });
   registerBatch("exalted2e.sheets.fairfolk",               registerFairfolkSheet,              { displayName: "Sheets › Fair Folk sheet" });
   registerBatch("exalted2e.sheets.splat-relocation",       registerSplatRelocation,            { displayName: "Sheets › Splat fields relocation" });
+  registerBatch("exalted2e.sheets.character-context",      registerCharacterContext,           { displayName: "Sheets › Character sheet context" });
+  registerBatch("exalted2e.sheets.character-actions",      registerCharacterActions,           { displayName: "Sheets › Character sheet interactions" });
+  registerBatch("exalted2e.sheets.fairfolk-actions",       registerFairfolkActions,            { displayName: "Sheets › Fair Folk sheet context and clicks" });
+  registerBatch("exalted2e.sheets.npc-actions",            registerNpcActions,                 { displayName: "Sheets › NPC sheet context and clicks" });
+  registerBatch("exalted2e.sheets.item-sheet-actions",     registerItemSheetActions,           { displayName: "Sheets › Charm and generic item sheet drops" });
   registerBatch("exalted2e.chat-cards.shell",              registerChatCardShell,              { displayName: "Chat cards › Shell" });
   registerBatch("exalted2e.chat-cards.card-families",      registerChatCardPhase2,             { displayName: "Chat cards › Card families" });
   registerBatch("exalted2e.chat-cards.bugfix-batch",       registerChatCardBugfix,             { displayName: "Chat cards › Bug-fix batch (aggregator)" });
@@ -340,5 +357,12 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.charms.activation-effects",     registerCharmActivationEffects,     { displayName: "Charms › Activation side effects" });
   registerBatch("exalted2e.charms.enhances",               registerCharmEnhances,              { displayName: "Charms › Enhancing permanent charms" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
+  registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
+  registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });
+  registerBatch("exalted2e.combat.combat-document-paths", registerCombatDocumentPaths, { displayName: "Combat › Combat document paths" });
+  registerBatch("exalted2e.documents.actor-lifecycle", registerActorLifecyclePaths, { displayName: "Documents › Actor lifecycle hooks" });
+  registerBatch("exalted2e.documents.actor-paths", registerActorDocumentPaths, { displayName: "Documents › Actor document paths" });
+  registerBatch("exalted2e.mass.roll-branches", registerMassRollBranches, { displayName: "Mass combat › Roll branches" });
+  registerBatch("exalted2e.ui.charm-tree-dialog.actions", registerCharmTreeDialogActions, { displayName: "UI › Charm tree dialog actions" });
 
 });
