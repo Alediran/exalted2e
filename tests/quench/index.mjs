@@ -9,7 +9,6 @@
  */
 
 import { withSuiteTimeout } from "./_helpers/suite-timeout.mjs";
-import { withMessageCleanup } from "./_helpers/message-cleanup.mjs";
 import { withAppLeakCheck } from "./_helpers/app-leak-check.mjs";
 import { addSettler } from "./_helpers/cleanup.mjs";
 
@@ -136,9 +135,11 @@ Hooks.once("quenchReady", async quench => {
   // 15000ms per-test timeout (see _helpers/suite-timeout.mjs for why
   // quench.mocha.timeout() alone is reset on each run). Scoped to our batches
   // only — other modules' Quench batches keep their own defaults.
-  // withMessageCleanup also adds root beforeEach/afterEach hooks that delete the
-  // chat messages each test created (sweep() does not clear game.messages).
-  const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(withMessageCleanup(withAppLeakCheck(fn))), opts);
+  // withAppLeakCheck also adds root beforeEach/afterEach hooks that close the
+  // applications each test left open (see _helpers/app-leak-check.mjs).
+  // sweep() does not clear game.messages: tests delete the chat messages they
+  // create with deleteNewMessages (see _helpers/wait.mjs).
+  const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(withAppLeakCheck(fn)), opts);
 
   // Note: an old patch here replaced ui.notifications.notify with a no-op. It
   // never ran, because ui.notifications does not exist yet when quenchReady
