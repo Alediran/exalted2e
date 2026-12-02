@@ -189,7 +189,14 @@
 /* ── TAB NAVIGATION (vertical, right side) ──────────────────────────────── */
 
 .exalted2e nav.tabs {
-  top:            calc(100px + 1rem);  /* below the header */
+  top:            0;                  /* the strip spans the whole window height ... */
+  bottom:         0;
+  justify-content: center;
+  justify-content: safe center;       /* ... and the tabs stay together, centred vertically (fixed 0.25rem gap) */
+  min-height:     0;
+  overflow-x:     hidden;
+  overflow-y:     auto;               /* only when the window is too short even for the smallest tabs */
+  scrollbar-width: none;
   position:       absolute;
   display:        flex;
   flex-direction: column;
@@ -217,7 +224,8 @@
   margin-inline-start: -6px;
   color:          var(--ex2e-text-muted);
   cursor:         pointer;
-  flex:           none;
+  flex:           0 1 40px;           /* 40px when there is room, shrinks with the window */
+  min-height:     24px;
   transition:     all 250ms ease;
 }
 
