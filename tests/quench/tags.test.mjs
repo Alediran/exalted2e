@@ -217,7 +217,7 @@ describe("registry (tests/quench/_tags.mjs)", () => {
   it("has only well-formed codes, each with a folder, a .mjs file and a meaning", () => {
     for (const [code, area] of Object.entries(TAG_AREAS)) {
       expect(TAG_FORMAT.test(`${code}-01`), `${code} is AREA-FEATURE`).toBe(true);
-      expect(area.folder, `${code} folder`).toMatch(/^[a-z][a-z0-9-]*$/);
+      expect(area.folder, `${code} folder`).toMatch(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)*$/);
       expect(area.file, `${code} file`).toMatch(/^[a-z][a-z0-9-]*\.mjs$/);
       expect(area.meaning.length, `${code} meaning`).toBeGreaterThan(0);
     }

@@ -1,6 +1,6 @@
-import { cleanupOnAfter, sweep } from "../_helpers/cleanup.mjs";
-import { assertTestWorld }       from "../_helpers/world.mjs";
-import { createTempCharacter }   from "../_helpers/actors.mjs";
+import { cleanupOnAfter, sweep } from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }       from "../../_helpers/world.mjs";
+import { createTempCharacter }   from "../../_helpers/actors.mjs";
 
 function stubWarn() {
   const calls = [];

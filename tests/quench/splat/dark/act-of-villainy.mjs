@@ -1,7 +1,7 @@
-import { register, sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
-import { assertTestWorld }       from "../_helpers/world.mjs";
-import { createTempCharacter }   from "../_helpers/actors.mjs";
-import { _resolveActOfVillainy } from "../../../module/exalted2e.mjs";
+import { register, sweep, cleanupOnAfter } from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }       from "../../_helpers/world.mjs";
+import { createTempCharacter }   from "../../_helpers/actors.mjs";
+import { _resolveActOfVillainy } from "../../../../module/exalted2e.mjs";
 
 async function makeInfernal({ name, compassion = 3, conviction = 4, torment = 7 } = {}) {
   const actor = await createTempCharacter({ name });
@@ -79,7 +79,7 @@ export function registerActOfVillainy(context) {
     it("[SPLAT-VILLAINY-05] pool stored on the message equals sum of selected virtue permanent values", async () => {
       const actor = await makeInfernal({ name: "Q-AoV-Pool", compassion: 3, conviction: 4, torment: 5 });
       await actor.update({ "system.virtues.valor.value": 2 });   // unchecked: must not count
-      const { CharacterSheet } = await import("../../../module/sheets/actor/character-sheet.mjs");
+      const { CharacterSheet } = await import("../../../../module/sheets/actor/character-sheet.mjs");
       const DialogV2 = foundry.applications.api.DialogV2;
       const origPrompt = DialogV2.prompt;
       cleanupOnAfter(() => { DialogV2.prompt = origPrompt; });

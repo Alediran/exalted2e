@@ -1,9 +1,9 @@
-import { register, sweep } from "../_helpers/cleanup.mjs";
-import { assertTestWorld, getTestScene }   from "../_helpers/world.mjs";
-import { createTempCharacter }              from "../_helpers/actors.mjs";
-import { placeToken }                      from "../_helpers/scenes.mjs";
-import { startTempCombat }                 from "../_helpers/combat.mjs";
-import { waitFor } from "../_helpers/wait.mjs";
+import { register, sweep } from "../../_helpers/cleanup.mjs";
+import { assertTestWorld, getTestScene }   from "../../_helpers/world.mjs";
+import { createTempCharacter }              from "../../_helpers/actors.mjs";
+import { placeToken }                      from "../../_helpers/scenes.mjs";
+import { startTempCombat }                 from "../../_helpers/combat.mjs";
+import { waitFor } from "../../_helpers/wait.mjs";
 
 function findFluxCard(actorId) {
   return Array.from(game.messages.values()).reverse()

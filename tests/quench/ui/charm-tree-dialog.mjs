@@ -10,9 +10,10 @@ import {
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 /**
- * Poll until `predicate` returns truthy or `timeoutMs` elapses.
+ * Poll until `predicate` returns truthy or `timeoutMs` elapses. The default is long on
+ * purpose: opening the dialog with a group preloaded also loads the charm packs.
  */
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
+async function waitFor(predicate, { timeoutMs = 10000, intervalMs = 25 } = {}) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await predicate()) return true;
@@ -157,7 +158,7 @@ export function registerCharmTreeDialogIntegration(context) {
       // The dialog should render asynchronously; wait for its element to appear.
       const appeared = await waitFor(
         () => !!dialog.element && document.contains(dialog.element),
-        { timeoutMs: 3000 }
+        { timeoutMs: 10000 }
       );
       assert.ok(appeared, 'dialog element is in the DOM after open()');
     });
@@ -165,7 +166,7 @@ export function registerCharmTreeDialogIntegration(context) {
     // Fails if: the dialog stops rendering, or renders a charm tree (cards or nodes) with no exaltType/groupKey filter
     it('[UI-CHARMTREE-10] no-actor, no filter → shows prompt state (no tree body charms)', async function () {
       dialog = await openTreeDialog();
-      const appeared = await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 3000 });
+      const appeared = await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 10000 });
       assert.ok(appeared, 'dialog element is in the DOM after open()');
       assert.ok(dialog.element, 'dialog.element exists');
 
@@ -281,7 +282,7 @@ export function registerCharmTreeDialogFairfolk(context) {
 
     it('[UI-CHARMTREE-14] exalt type select contains a "fairfolk" option', async function () {
       dialog = await openTreeDialog();
-      await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 3000 });
+      await waitFor(() => !!dialog.element && document.contains(dialog.element), { timeoutMs: 10000 });
 
       const exaltSelect = dialog.element.querySelector('select[name="exaltType"]');
       assert.ok(exaltSelect, 'exaltType select exists');
@@ -297,7 +298,7 @@ export function registerCharmTreeDialogFairfolk(context) {
           const sel = dialog.element.querySelector('select[name="exaltType"]');
           return sel && sel.value === 'fairfolk';
         },
-        { timeoutMs: 3000 }
+        { timeoutMs: 10000 }
       );
       assert.ok(rendered, 'dialog rendered with exaltType=fairfolk pre-selected');
 
@@ -316,7 +317,7 @@ export function registerCharmTreeDialogFairfolk(context) {
           const sel = dialog.element.querySelector('select[name="exaltType"]');
           return sel && sel.value === 'fairfolk';
         },
-        { timeoutMs: 3000 }
+        { timeoutMs: 10000 }
       );
 
       const groupSelect = dialog.element.querySelector('select[name="groupKey"]');

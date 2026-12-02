@@ -1,6 +1,6 @@
-import { sweep } from "../_helpers/cleanup.mjs";
-import { assertTestWorld } from "../_helpers/world.mjs";
-import { createTempCharacter } from "../_helpers/actors.mjs";
+import { sweep } from "../../_helpers/cleanup.mjs";
+import { assertTestWorld } from "../../_helpers/world.mjs";
+import { createTempCharacter } from "../../_helpers/actors.mjs";
 
 export function registerDBT(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -46,7 +46,7 @@ export function registerDBT(context) {
         { name: "DBT Knack", type: "knack", system: { enablesDBT: true } }
       ]);
       const warform = actor.items.find(i => i.name === "Dire Warform");
-      const { ShapeshiftDialog } = await import("../../../module/dialogs/shapeshift-dialog.mjs");
+      const { ShapeshiftDialog } = await import("../../../../module/dialogs/shapeshift-dialog.mjs");
 
       // activeFormId is "" by default — DBT not active, but the option is offered.
       let ctx = await new ShapeshiftDialog({ actor }, () => {})._prepareContext({});

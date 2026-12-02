@@ -133,6 +133,6 @@ To add a test:
 
 Old tags (`CB-GP-1`, `[58]`, `CTREE`, ...) are listed in `docs/quench-tag-map.md` (old tag and old place, new tag and new place, one line per test). `docs/` is not in git, so the file lives on the machine that ran the reorganization.
 
-## Quench reorganization tool
+## Quench re-layout tool
 
-`tools/ci/quench-reorg.mjs` and `tools/ci/quench-reorg-manifest.json` did the Phase 2 move (one time). `node tools/ci/quench-reorg.mjs dry-run` prints the plan and `apply` runs it; after `apply` both refuse to run (the tag map has the applied marker). They stay in the repo for history and have Vitest tests (`tests/ci/quench-reorg*.test.mjs`). `docs/quench-reorg-moves.txt` lists every file the move touched. You can delete the tool, the manifest and the two Vitest files when you no longer need them.
+`tools/ci/quench-relayout.mjs` is a one-off tool that is already applied: it moved the Quench files into the v2 folders (splat sub-folders, `ui`), renamed the batch ids and display names, and updated the imports, `_tags.mjs` and `run-quench.mjs`. `docs/quench-relayout-moves.txt` lists every move and edit. Its pure functions have Vitest tests in `tests/ci/quench-relayout.test.mjs`. The old `quench-reorg` tool and its tests were removed.

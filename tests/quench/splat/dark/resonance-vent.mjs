@@ -1,6 +1,6 @@
-import { sweep }               from "../_helpers/cleanup.mjs";
-import { assertTestWorld }     from "../_helpers/world.mjs";
-import { createTempCharacter } from "../_helpers/actors.mjs";
+import { sweep }               from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }     from "../../_helpers/world.mjs";
+import { createTempCharacter } from "../../_helpers/actors.mjs";
 
 export function registerResonanceVent(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -14,7 +14,7 @@ export function registerResonanceVent(context) {
       await actor.update({ "system.exaltType": "abyssal", "system.limit": 10 });
 
       const { _applyEruptionScripts } = await import(
-        "../../../module/dialogs/eruption-allocation-dialog.mjs"
+        "../../../../module/dialogs/eruption-allocation-dialog.mjs"
       );
       await _applyEruptionScripts(actor, { blight: 3, branding: 2, conduit: 0, stigmata: 0 });
 
@@ -37,7 +37,7 @@ export function registerResonanceVent(context) {
       const lethalBefore = actor.system.health.lethal ?? 0;
 
       const { _applyEruptionScripts } = await import(
-        "../../../module/dialogs/eruption-allocation-dialog.mjs"
+        "../../../../module/dialogs/eruption-allocation-dialog.mjs"
       );
       await _applyEruptionScripts(actor, { blight: 0, branding: 0, conduit: 0, stigmata: 2 });
 
@@ -50,7 +50,7 @@ export function registerResonanceVent(context) {
       await actor.update({ "system.exaltType": "abyssal", "system.limit": 10 });
 
       const { _applyEruptionScripts } = await import(
-        "../../../module/dialogs/eruption-allocation-dialog.mjs"
+        "../../../../module/dialogs/eruption-allocation-dialog.mjs"
       );
       await _applyEruptionScripts(actor, { blight: 0, branding: 0, conduit: 0, stigmata: 4 });
 
@@ -65,7 +65,7 @@ export function registerResonanceVent(context) {
       await actor.update({ "system.exaltType": "abyssal", "system.limit": 10 });
 
       const { _applyEruptionScripts } = await import(
-        "../../../module/dialogs/eruption-allocation-dialog.mjs"
+        "../../../../module/dialogs/eruption-allocation-dialog.mjs"
       );
       await _applyEruptionScripts(actor, { blight: 5, branding: 5, conduit: 0, stigmata: 0 });
 
