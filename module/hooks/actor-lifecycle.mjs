@@ -279,7 +279,7 @@ export async function _applyFluxDamage(actor, tier) {
     if (checkHazardImmunity(target, true)) continue;
     const lethalSoak = target.type === "character"
       ? (target.system.totalSoak?.lethal ?? 0)
-      : (target.system.soak?.lethal        ?? 0);
+      : (target.system.combat?.soak?.lethal ?? 0);
     if (flux.soakExempt && lethalSoak > 0) continue;
     if (!flux.soakExempt && target.type === "character" && target.system.exaltType === "terrestrial") continue;
     await target.applyDamage(1, "lethal");

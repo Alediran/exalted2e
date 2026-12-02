@@ -223,7 +223,8 @@ export class ExaltedRoll {
       }
     }
     const attrVal     = sys.attributes[defaultAttr]?.value ?? 0;
-    const essenceVal  = sys.essence ?? 0;
+    // Character essence is a { value, max } object; accept a plain number too (older data).
+    const essenceVal  = Number(sys.essence?.value ?? sys.essence) || 0;
     // Base pool — raw attribute + ability, before any penalties.
     const rawPool = attrVal + abilVal
       + (defaultAttr === "perception" ? (sys.bonuses?.perceptionBonus ?? 0) : 0);
@@ -319,6 +320,7 @@ export class ExaltedRoll {
         break;
       case "sidereal":
         keyVal = essenceVal; // Sidereals excel based on Essence, not an Attribute or Ability
+        break;
       case "terrestrial":
         keyVal = abilVal + selectedSpecialtyVal; // Specialties can be excelled for these Exalt types, so include them in the cap calculation
         break;
