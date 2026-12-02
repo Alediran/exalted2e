@@ -25,6 +25,10 @@ import { registerCharmTargetEffect } from "./charms/target-effect.mjs";
 import { registerCharmUpgradeTiersSchema, registerCharmUpgradeTiersPipeline } from "./charms/upgrade-tiers.mjs";
 import { registerCharmVariableCost } from "./charms/variable-cost.mjs";
 import { registerCharmWeaponArtifacts } from "./charms/weapon-artifacts.mjs";
+import { registerCharmActivationEffects } from "./charms/activation-effects.mjs";
+import { registerCharmActivationGates } from "./charms/activation-gates.mjs";
+import { registerCharmEnhances } from "./charms/enhances.mjs";
+import { registerItemLifecyclePaths } from "./documents/item-lifecycle-paths.mjs";
 
 // ── chat-cards ──────────────────────────────────────────────
 import { registerChatCardBugfix } from "./chat-cards/bugfix-batch.mjs";
@@ -332,5 +336,9 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.ui.app-shells",                 registerAppShells,                  { displayName: "UI › App shells" });
   registerBatch("exalted2e.data.migration-runner",         registerMigrationRunner,            { displayName: "Data › Migration runner (smoke)" });
   registerBatch("exalted2e.ui.computed-styles",            registerComputedStyles,             { displayName: "UI › Computed styles (token resolution)" });
+  registerBatch("exalted2e.charms.activation-gates",       registerCharmActivationGates,       { displayName: "Charms › Activation gates" });
+  registerBatch("exalted2e.charms.activation-effects",     registerCharmActivationEffects,     { displayName: "Charms › Activation side effects" });
+  registerBatch("exalted2e.charms.enhances",               registerCharmEnhances,              { displayName: "Charms › Enhancing permanent charms" });
+  registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
 
 });
