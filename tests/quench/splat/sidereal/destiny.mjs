@@ -1,14 +1,14 @@
-import { register, sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
-import { assertTestWorld }     from "../_helpers/world.mjs";
-import { createTempCharacter } from "../_helpers/actors.mjs";
-import { waitFor } from "../_helpers/wait.mjs";
+import { register, sweep, cleanupOnAfter } from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }     from "../../_helpers/world.mjs";
+import { createTempCharacter } from "../../_helpers/actors.mjs";
+import { waitFor } from "../../_helpers/wait.mjs";
 
 /**
  * Pin every ExaltedRoll evaluation to fixed dice (default [10, 8, 2] = 3 raw
  * successes: 10 counts double) so Paradox gains are exact. Restored after the test.
  */
 async function stubParadoxDice(dice = [10, 8, 2]) {
-  const { ExaltedRoll, ExaltedRollResult } = await import("../../../module/rolls/exalted-roll.mjs");
+  const { ExaltedRoll, ExaltedRollResult } = await import("../../../../module/rolls/exalted-roll.mjs");
   const orig = ExaltedRoll.prototype.evaluate;
   cleanupOnAfter(() => { ExaltedRoll.prototype.evaluate = orig; });
   ExaltedRoll.prototype.evaluate = async function () {
@@ -283,7 +283,7 @@ export function registerDestiny(context) {
       const actor = await makeSidereal("Q-RES-Spend");
       const d = await makeResplendentDestiny(actor, 5);
       const r = await makeResplendency(actor, d, { enduranceCost: 2 });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
 
       const ok = await activateResplendency(r, d);
       assert.equal(ok, true, "activation succeeded");
@@ -294,7 +294,7 @@ export function registerDestiny(context) {
       const actor = await makeSidereal("Q-RES-Short");
       const d = await makeResplendentDestiny(actor, 1);
       const r = await makeResplendency(actor, d, { enduranceCost: 3 });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
 
       const ok = await activateResplendency(r, d);
       assert.equal(ok, false, "activation aborted");
@@ -307,7 +307,7 @@ export function registerDestiny(context) {
       await actor.update({ "system.splat.sidereal.paradox": 2 });
       const d = await makeResplendentDestiny(actor, 5);
       const r = await makeResplendency(actor, d, { enduranceCost: 1, paradoxDice: 3 });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
       const successes = await stubParadoxDice();   // 3 raw successes
       assert.equal(successes, 3, "stub dice yield 3 successes");
 
@@ -322,7 +322,7 @@ export function registerDestiny(context) {
         isStatBonus: true,
         changes: [{ key: "system.bonuses.soakLethal", mode: 2, value: "2" }],
       });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
 
       await activateResplendency(r, d);
       const ae = await waitFor(() =>
@@ -335,7 +335,7 @@ export function registerDestiny(context) {
       const actor = await makeSidereal("Q-RES-Drain");
       const d = await makeResplendentDestiny(actor, 2);
       const r = await makeResplendency(actor, d, { enduranceCost: 2 });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
 
       await activateResplendency(r, d);
       const ended = await waitFor(() => d.system.ended === true);
@@ -350,7 +350,7 @@ export function registerDestiny(context) {
         isStatBonus: true,
         changes: [{ key: "system.bonuses.soakLethal", mode: 2, value: "2" }],
       });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
 
       // Activation both stamps the AE and drains Endurance 2→0, ending the destiny.
       await activateResplendency(r, d);
@@ -368,8 +368,8 @@ export function registerDestiny(context) {
         isStatBonus: true,
         changes: [{ key: "system.bonuses.soakLethal", mode: 2, value: "2" }],
       });
-      const { activateResplendency } = await import("../../../module/combat/resplendency.mjs");
-      const { removeResplendencyEffects } = await import("../../../module/combat/resplendent-destiny.mjs");
+      const { activateResplendency } = await import("../../../../module/combat/resplendency.mjs");
+      const { removeResplendencyEffects } = await import("../../../../module/combat/resplendent-destiny.mjs");
 
       await activateResplendency(r, d);
       await waitFor(() => actor.effects.some(e => e.flags?.exalted2e?.resplendencyEffect?.resplendencyId === r.id));
@@ -389,7 +389,7 @@ export function registerDestiny(context) {
     it("[SPLAT-DESTINY-21] applyResplendentParadox adds rolled successes to the track", async () => {
       const actor = await makeSidereal("Q-RP-Add");
       await actor.update({ "system.splat.sidereal.paradox": 0 });
-      const { applyResplendentParadox } = await import("../../../module/combat/resplendency.mjs");
+      const { applyResplendentParadox } = await import("../../../../module/combat/resplendency.mjs");
 
       await stubParadoxDice();   // 3 raw successes
       const gained = await applyResplendentParadox(actor, { dice: 5, triggerLabels: ["EX2E.RParadoxOutOfCharacter"] });
@@ -401,7 +401,7 @@ export function registerDestiny(context) {
       const actor = await makeSidereal("Q-RP-Bite");
       await actor.update({ "system.splat.sidereal.paradox": 9 });
       const startCount = game.messages.size;
-      const { applyResplendentParadox } = await import("../../../module/combat/resplendency.mjs");
+      const { applyResplendentParadox } = await import("../../../../module/combat/resplendency.mjs");
 
       // 30 dice make a zero-success roll about 1 in 5 million (10 dice: 1 in 170), pushing 9→10.
       await applyResplendentParadox(actor, { dice: 30, triggerLabels: ["EX2E.RParadoxConfusingOther"] });
@@ -416,7 +416,7 @@ export function registerDestiny(context) {
       const actor = await makeSidereal("Q-RP-Zero");
       await actor.update({ "system.splat.sidereal.paradox": 3 });
       const startCount = game.messages.size;
-      const { applyResplendentParadox } = await import("../../../module/combat/resplendency.mjs");
+      const { applyResplendentParadox } = await import("../../../../module/combat/resplendency.mjs");
 
       const gained = await applyResplendentParadox(actor, { dice: 0 });
       assert.equal(gained, 0, "returns 0");

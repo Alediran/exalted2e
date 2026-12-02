@@ -1,6 +1,6 @@
-import { sweep }               from "../_helpers/cleanup.mjs";
-import { assertTestWorld }     from "../_helpers/world.mjs";
-import { createTempCharacter } from "../_helpers/actors.mjs";
+import { sweep }               from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }     from "../../_helpers/world.mjs";
+import { createTempCharacter } from "../../_helpers/actors.mjs";
 
 export function registerGreaterSigns(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -13,7 +13,7 @@ export function registerGreaterSigns(context) {
       const actor = await createTempCharacter({ name: "Q-GS-Prereq1" });
       await actor.update({ "system.exaltType": "sidereal", "system.essence.value": 3 });
       const { _greaterSignPrereqMet } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       assert.isFalse(_greaterSignPrereqMet(actor, "journeys"), "should fail at essence 3");
     });
@@ -26,7 +26,7 @@ export function registerGreaterSigns(context) {
         "system.splat.sidereal.colleges.journeys.the_captain": 3,
       });
       const { _greaterSignPrereqMet } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       assert.isFalse(_greaterSignPrereqMet(actor, "journeys"), "should fail at 3 college dots");
     });
@@ -43,7 +43,7 @@ export function registerGreaterSigns(context) {
         "system.splat.sidereal.colleges.journeys.the_ships_wheel": 3,
       });
       const { _greaterSignPrereqMet } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       assert.isTrue(_greaterSignPrereqMet(actor, "journeys"), "should pass at essence 4 + 15 dots");
     });
@@ -66,7 +66,7 @@ export function registerGreaterSigns(context) {
         system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
       }]);
       const { _activateGreaterSign } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       await _activateGreaterSign(actor, item);
 
@@ -103,7 +103,7 @@ export function registerGreaterSigns(context) {
         system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
       }]);
       const { _activateGreaterSign } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       const result = await _activateGreaterSign(actor, greaterSign);
 
@@ -134,7 +134,7 @@ export function registerGreaterSigns(context) {
         system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
       }]);
       const { _activateGreaterSign, _deactivateGreaterSign } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       await _activateGreaterSign(actor, item);
       const essenceBefore = actor.system.essence.value;  // 4
@@ -167,7 +167,7 @@ export function registerGreaterSigns(context) {
         system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
       }]);
       const { _activateGreaterSign, _reverseGreaterSignActivation } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       await _activateGreaterSign(actor, item);
       const essenceBefore = actor.system.essence.value;
@@ -202,7 +202,7 @@ export function registerGreaterSigns(context) {
         system: { exaltType: "sidereal", caste: "journeys", isGreaterSign: true, active: false },
       }]);
       const { _activateGreaterSign } = await import(
-        "../../../module/sheets/actor/character-sheet.mjs"
+        "../../../../module/sheets/actor/character-sheet.mjs"
       );
       await _activateGreaterSign(actor, item);
       const essenceBefore = actor.system.essence.value;

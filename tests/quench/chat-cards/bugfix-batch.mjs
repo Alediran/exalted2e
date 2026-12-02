@@ -4,7 +4,7 @@
 import { describeCardState, describeUnlinkedTokens } from "./state.mjs";
 import { describeGmRollPool, describeGmPoolButton } from "./gmpool.mjs";
 import { describeResistCards } from "./resist.mjs";
-import { describeMassVillainySignCards, describeActorOwnerProxy } from "./mv-cards.mjs";
+import { describeMassVillainySignCards, describeActorOwnerProxy } from "./mass-villainy-cards.mjs";
 import { describeSpellSummonManseCards } from "./spell-cards.mjs";
 import { describeTranslatedCardText, describeSentenceText, describeCraftingLabels } from "./i18n.mjs";
 

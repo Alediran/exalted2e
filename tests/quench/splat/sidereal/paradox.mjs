@@ -1,8 +1,8 @@
-import { sweep }              from "../_helpers/cleanup.mjs";
-import { assertTestWorld }    from "../_helpers/world.mjs";
-import { createTempCharacter } from "../_helpers/actors.mjs";
-import { _patternBitePending } from "../../../module/exalted2e.mjs";
-import { waitFor } from "../_helpers/wait.mjs";
+import { sweep }              from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }    from "../../_helpers/world.mjs";
+import { createTempCharacter } from "../../_helpers/actors.mjs";
+import { _patternBitePending } from "../../../../module/exalted2e.mjs";
+import { waitFor } from "../../_helpers/wait.mjs";
 
 export function registerParadox(context) {
   const { describe, it, assert, before, afterEach } = context;

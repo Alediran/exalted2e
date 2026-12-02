@@ -1,6 +1,6 @@
-import { register, sweep }    from "../_helpers/cleanup.mjs";
-import { assertTestWorld }      from "../_helpers/world.mjs";
-import { createTempCharacter }  from "../_helpers/actors.mjs";
+import { register, sweep }    from "../../_helpers/cleanup.mjs";
+import { assertTestWorld }      from "../../_helpers/world.mjs";
+import { createTempCharacter }  from "../../_helpers/actors.mjs";
 
 async function makeInfernal(name) {
   const actor = await createTempCharacter({ name });

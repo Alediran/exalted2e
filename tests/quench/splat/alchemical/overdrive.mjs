@@ -1,9 +1,9 @@
-import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
-import { sweep }                         from "../_helpers/cleanup.mjs";
-import { createTempCharacter }           from "../_helpers/actors.mjs";
-import { placeToken }                    from "../_helpers/scenes.mjs";
-import { startTempCombat }               from "../_helpers/combat.mjs";
-import { createTempCharm }               from "../_helpers/charms.mjs";
+import { assertTestWorld, getTestScene } from "../../_helpers/world.mjs";
+import { sweep }                         from "../../_helpers/cleanup.mjs";
+import { createTempCharacter }           from "../../_helpers/actors.mjs";
+import { placeToken }                    from "../../_helpers/scenes.mjs";
+import { startTempCombat }               from "../../_helpers/combat.mjs";
+import { createTempCharm }               from "../../_helpers/charms.mjs";
 
 /** Set overdrive directly via update so tests can assert drain behaviour. */
 async function setOverdrive(actor, amount) {
