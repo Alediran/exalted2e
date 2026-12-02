@@ -29,6 +29,10 @@ import { registerCharmWeaponArtifacts } from "./charms/weapon-artifacts.mjs";
 // ── chat-cards ──────────────────────────────────────────────
 import { registerChatCardBugfix } from "./chat-cards/bugfix-batch.mjs";
 import { registerChatCardPhase2 } from "./chat-cards/card-families.mjs";
+import { registerClickAttackSteps } from "./chat-cards/click-attack-steps.mjs";
+import { registerClickDamage } from "./chat-cards/click-damage.mjs";
+import { registerClickMisc } from "./chat-cards/click-misc.mjs";
+import { registerClickSocial } from "./chat-cards/click-social.mjs";
 import { registerChatCardPhase3 } from "./chat-cards/notices.mjs";
 import { registerChatBugfixes } from "./chat-cards/regressions.mjs";
 import { registerChatCardShell } from "./chat-cards/shell.mjs";
@@ -320,6 +324,10 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.chat-cards.card-families",      registerChatCardPhase2,             { displayName: "Chat cards › Card families" });
   registerBatch("exalted2e.chat-cards.bugfix-batch",       registerChatCardBugfix,             { displayName: "Chat cards › Bug-fix batch (aggregator)" });
   registerBatch("exalted2e.chat-cards.notices",            registerChatCardPhase3,             { displayName: "Chat cards › Notices" });
+  registerBatch("exalted2e.chat-cards.click-attack-steps", registerClickAttackSteps,           { displayName: "Chat cards › Click handlers: attack steps" });
+  registerBatch("exalted2e.chat-cards.click-damage",       registerClickDamage,                { displayName: "Chat cards › Click handlers: damage and area" });
+  registerBatch("exalted2e.chat-cards.click-social",       registerClickSocial,                { displayName: "Chat cards › Click handlers: social attack" });
+  registerBatch("exalted2e.chat-cards.click-misc",         registerClickMisc,                  { displayName: "Chat cards › Click handlers: villainy, GM pool, flurry" });
   registerBatch("exalted2e.ui.dialog-shells",              registerDialogShells,               { displayName: "UI › Dialog shells" });
   registerBatch("exalted2e.ui.app-shells",                 registerAppShells,                  { displayName: "UI › App shells" });
   registerBatch("exalted2e.data.migration-runner",         registerMigrationRunner,            { displayName: "Data › Migration runner (smoke)" });
