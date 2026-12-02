@@ -575,6 +575,7 @@
     "CharmPenalty": "Penalización de Encanto",
     "CharmPermanent": "Permanente",
     "CharmReflexive": "Reflexivo",
+    "CharmRequiresBreeding": "{name} requiere Estirpe {min} (tienes {have}).",
     "CharmReversed": "Activación del encantamiento revertida.",
     "CharmShintai": "Shintai",
     "CharmSimple": "Simple",
