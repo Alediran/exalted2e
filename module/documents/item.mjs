@@ -333,7 +333,7 @@ export class ExaltedItem extends Item {
 
     // ── Breeding gate ──────────────────────────────────────────────────────
     if (!turningOff && (this.system.minBreeding ?? 0) > 0) {
-      const actorBreeding = actor.system.breeding ?? 0;
+      const actorBreeding = actor.system.breedingBonus?.rating ?? 0;
       if (actorBreeding < this.system.minBreeding) {
         ui.notifications.warn(
           `${this.name} requires Breeding ${this.system.minBreeding} (you have ${actorBreeding}).`
