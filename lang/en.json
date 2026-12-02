@@ -575,6 +575,7 @@
     "CharmPenalty": "Charm Penalty",
     "CharmPermanent": "Permanent",
     "CharmReflexive": "Reflexive",
+    "CharmRequiresBreeding": "{name} requires Breeding {min} (you have {have}).",
     "CharmReversed": "Charm activation reversed.",
     "CharmShintai": "Shintai",
     "CharmSimple": "Simple",

@@ -335,9 +335,9 @@ export class ExaltedItem extends Item {
     if (!turningOff && (this.system.minBreeding ?? 0) > 0) {
       const actorBreeding = actor.system.breedingBonus?.rating ?? 0;
       if (actorBreeding < this.system.minBreeding) {
-        ui.notifications.warn(
-          `${this.name} requires Breeding ${this.system.minBreeding} (you have ${actorBreeding}).`
-        );
+        ui.notifications.warn(game.i18n.format("EX2E.CharmRequiresBreeding", {
+          name: this.name, min: this.system.minBreeding, have: actorBreeding
+        }));
         return false;
       }
     }
@@ -543,7 +543,7 @@ ${capWarning}`;
           ?? null;
         if (touchTarget) {
           const dex = actor.system.attributes?.dexterity?.value ?? 0;
-          const ma  = actor.system.abilities?.martialarts?.value ?? 0;
+          const ma  = actor.system.abilities?.martialArts?.value ?? 0;
           const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
           const touchRoll = await new ExaltedRoll({ pool: Math.max(1, dex + ma), actorName: actor.name }).evaluate();
           const touchDV   = touchTarget.currentDodgeDV ?? 0;

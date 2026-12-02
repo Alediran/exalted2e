@@ -219,6 +219,8 @@ export function registerClickSocial(context) {
         assert.isNull(r.defenderMoteSpend);
         assert.isNull(r.effectiveMDV);
         assert.isNull(r.wpToResist);
+        // The card content is re-rendered after the flag is set: wait for the reversed card.
+        await waitFor(async () => !(await renderCard(msg)).querySelector(".btn-social-reverse"));
         const el = await renderCard(msg);
         assert.notOk(el.querySelector(".btn-social-reverse"), "no second Reverse");
         assert.ok(el.querySelector(".ex2e-card__banner--failure"), "reversed banner shown");
