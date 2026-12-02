@@ -3,6 +3,38 @@ import { refreshPips } from "../helpers/pip-track.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /**
+ * Fold the `mi-{keyword}-{aeId}` checkbox entries of the roll-dialog form into
+ * a dice penalty (Emotion effects accepted) and a Willpower cost + effect list
+ * (Compel/Servitude effects resisted). Entries that are unchecked, malformed,
+ * unknown, or whose keyword does not match the effect are ignored.
+ *
+ * @param {object} data     FormDataExtended output
+ * @param {Array}  effects  [{ id, keyword, penaltyMinor?, wpCostPerResist? }]
+ * @returns {{ mentalInfluencePenalty: number, wpToResist: number, resistedEffectIds: string[] }}
+ */
+export function parseMentalInfluenceSelections(data, effects) {
+  let mentalInfluencePenalty = 0;
+  let wpToResist             = 0;
+  const resistedEffectIds    = [];
+  for (const [key, value] of Object.entries(data ?? {})) {
+    if (!key.startsWith("mi-") || !value) continue;
+    // key format: "mi-{keyword}-{aeId}"  (keyword has no hyphens: Emotion/Compel/Servitude)
+    const dashIdx = key.indexOf("-", 3);               // first "-" after "mi-"
+    const keyword = key.slice(3, dashIdx);
+    const aeId    = key.slice(dashIdx + 1);
+    const ae = (effects ?? []).find(e => e.id === aeId);
+    if (!ae || ae.keyword !== keyword) continue;
+    if (keyword === "Emotion") {
+      mentalInfluencePenalty += ae.penaltyMinor ?? 1;
+    } else {
+      wpToResist += ae.wpCostPerResist ?? 1;
+      resistedEffectIds.push(ae.id);
+    }
+  }
+  return { mentalInfluencePenalty, wpToResist, resistedEffectIds };
+}
+
+/**
  * RollDialog – A pre-roll configuration dialog letting players set:
  *   - stunt bonus (0-3)
  *   - mote cost and pool
@@ -134,7 +166,6 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     };
     stuntSelect?.addEventListener("change", updateStuntFields);
-    updateStuntFields();
 
     // ── Excellency enforcement ───────────────────────────────────────────
     const enforceExcMutualExclusion = () => {
@@ -224,6 +255,9 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     specialtySelect?.addEventListener("change", updatePool);
     moteCostInput?.addEventListener("input", updateTotal);
     thirdExcCheck?.addEventListener("change", updateTotal);
+    // Initial stunt sync runs here (not at its definition) because with Essence
+    // Flow it calls enforceExcCap, a const declared further down (TDZ otherwise).
+    updateStuntFields();
     updateTotal();
 
     // ── Virtue channel ───────────────────────────────────────────────────
@@ -248,24 +282,8 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const baseMotes     = parseInt(data.moteCost)       || 0;
 
     // ── Mental influence selections ──────────────────────────────────────
-    let mentalInfluencePenalty = 0;
-    let wpToResist             = 0;
-    const resistedEffectIds    = [];
-    for (const [key, value] of Object.entries(data)) {
-      if (!key.startsWith("mi-") || !value) continue;
-      // key format: "mi-{keyword}-{aeId}"  (keyword has no hyphens: Emotion/Compel/Servitude)
-      const dashIdx = key.indexOf("-", 3);               // first "-" after "mi-"
-      const keyword = key.slice(3, dashIdx);
-      const aeId    = key.slice(dashIdx + 1);
-      const ae = this._data.mentalInfluenceEffects.find(e => e.id === aeId);
-      if (!ae || ae.keyword !== keyword) continue;
-      if (keyword === "Emotion") {
-        mentalInfluencePenalty += ae.penaltyMinor ?? 1;
-      } else {
-        wpToResist += ae.wpCostPerResist ?? 1;
-        resistedEffectIds.push(ae.id);
-      }
-    }
+    const { mentalInfluencePenalty, wpToResist, resistedEffectIds } =
+      parseMentalInfluenceSelections(data, this._data.mentalInfluenceEffects);
 
     this._resolved = true;
     this._resolve({
