@@ -221,6 +221,107 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   --ex2e-border-color: rgba(50, 50, 100, 0.5);
 }
 
+/* ── ALCHEMICAL — per caste. Each caste takes the palette of its magical material's
+      splat (Orichalcum=Solar, Moonsilver=Lunar, Starmetal=Sidereal, Soulsteel=Abyssal,
+      Jade=Terrestrial). Adamant has no splat, so it uses cyan-blue from its gear icon. ── */
+/* Orichalcum — Solar gold */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="orichalcum"] {
+  --ex2e-gold-bright:  #ffe066;
+  --ex2e-gold-main:    #c9a227;
+  --ex2e-gold-mid:     #a07820;
+  --ex2e-gold-dark:    #5c4510;
+  --ex2e-gold-shadow:  rgba(92, 69, 16, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(201, 162, 39, 0.55);
+  --ex2e-solar-color:  #c9a227;
+  --ex2e-bg-hover:     rgba(201, 162, 39, 0.06);
+  --ex2e-border-color: rgba(92, 69, 16, 0.6);
+}
+/* Moonsilver — Lunar silver-blue */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="moonsilver"] {
+  --ex2e-gold-bright:  #d8eaf8;
+  --ex2e-gold-main:    #8aaac8;
+  --ex2e-gold-mid:     #5a7a9a;
+  --ex2e-gold-dark:    #2a3a50;
+  --ex2e-gold-shadow:  rgba(42, 58, 80, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(138, 170, 200, 0.55);
+  --ex2e-solar-color:  #8aaac8;
+  --ex2e-bg-hover:     rgba(138, 170, 200, 0.06);
+  --ex2e-border-color: rgba(42, 58, 80, 0.6);
+}
+/* Starmetal — Sidereal silver-white */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="starmetal"] {
+  --ex2e-gold-bright:  #e0e8f0;
+  --ex2e-gold-main:    #9090b0;
+  --ex2e-gold-mid:     #686890;
+  --ex2e-gold-dark:    #282840;
+  --ex2e-gold-shadow:  rgba(40, 40, 64, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(144, 144, 176, 0.5);
+  --ex2e-solar-color:  #9090b0;
+  --ex2e-bg-hover:     rgba(144, 144, 176, 0.06);
+  --ex2e-border-color: rgba(40, 40, 64, 0.6);
+}
+/* Soulsteel — Abyssal crimson */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="soulsteel"] {
+  --ex2e-gold-bright:  #e87070;
+  --ex2e-gold-main:    #a01818;
+  --ex2e-gold-mid:     #780f0f;
+  --ex2e-gold-dark:    #3a0505;
+  --ex2e-gold-shadow:  rgba(58, 5, 5, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(160, 24, 24, 0.6);
+  --ex2e-solar-color:  #a01818;
+  --ex2e-bg-hover:     rgba(160, 24, 24, 0.06);
+  --ex2e-border-color: rgba(58, 5, 5, 0.6);
+}
+/* Jade — Terrestrial jade green */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="jade"] {
+  --ex2e-gold-bright:  #a8ddb8;
+  --ex2e-gold-main:    #4a9068;
+  --ex2e-gold-mid:     #327050;
+  --ex2e-gold-dark:    #1a3e28;
+  --ex2e-gold-shadow:  rgba(26, 62, 40, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(74, 144, 104, 0.55);
+  --ex2e-solar-color:  #4a9068;
+  --ex2e-bg-hover:     rgba(74, 144, 104, 0.06);
+  --ex2e-border-color: rgba(26, 62, 40, 0.6);
+}
+/* Adamant — Adamant cyan-blue, from the gear icon */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="adamant"] {
+  --ex2e-gold-bright:  #9af0ff;
+  --ex2e-gold-main:    #20a8d8;
+  --ex2e-gold-mid:     #1480b0;
+  --ex2e-gold-dark:    #083c58;
+  --ex2e-gold-shadow:  rgba(8, 60, 88, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(32, 168, 216, 0.6);
+  --ex2e-solar-color:  #20a8d8;
+  --ex2e-bg-hover:     rgba(32, 168, 216, 0.06);
+  --ex2e-border-color: rgba(8, 60, 88, 0.6);
+}
+
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="orichalcum"] {
+  --ex2e-gold-bright: #7a5500; --ex2e-gold-main: #9a7000; --ex2e-gold-mid: #6a4e00; --ex2e-gold-dark: #c8a040;
+  --ex2e-border-color: rgba(160, 120, 30, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="moonsilver"] {
+  --ex2e-gold-bright: #1a4a7a; --ex2e-gold-main: #2a5a8a; --ex2e-gold-mid: #1a3a60; --ex2e-gold-dark: #7aaacf;
+  --ex2e-border-color: rgba(50, 90, 130, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="starmetal"] {
+  --ex2e-gold-bright: #303060; --ex2e-gold-main: #404080; --ex2e-gold-mid: #282858; --ex2e-gold-dark: #8888b0;
+  --ex2e-border-color: rgba(50, 50, 100, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="soulsteel"] {
+  --ex2e-gold-bright: #800808; --ex2e-gold-main: #a01818; --ex2e-gold-mid: #600808; --ex2e-gold-dark: #c87070;
+  --ex2e-border-color: rgba(120, 20, 20, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="jade"] {
+  --ex2e-gold-bright: #1a5030; --ex2e-gold-main: #2a6040; --ex2e-gold-mid: #124028; --ex2e-gold-dark: #5aaa7a;
+  --ex2e-border-color: rgba(30, 90, 60, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="adamant"] {
+  --ex2e-gold-bright: #0a5a80; --ex2e-gold-main: #0f7aa8; --ex2e-gold-mid: #08486a; --ex2e-gold-dark: #6ac0dc;
+  --ex2e-border-color: rgba(15, 120, 170, 0.5);
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Ability Flag Button  (single tri-state: none / favored / caste)
 
@@ -1085,4 +1186,10 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
 .exalted2e .gremlin-syndrome-warning {
   background: rgba(120, 30, 140, 0.18);
   border-color: #7a1e8c;
+}
+
+/* Header labels (Concept, Splat Type, Caste, Essence, Willpower...) use the splat accent, bold */
+.exalted2e.actor.character .character-header .field-group > label {
+  color:       var(--ex2e-gold-main);
+  font-weight: 700;
 }
