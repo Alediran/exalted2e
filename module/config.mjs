@@ -203,7 +203,8 @@ EX2E.magicalMaterials = {
   starmetal:   "EX2E.MatStarmetal",
   soulsteel:   "EX2E.MatSoulsteel",
   jade:        "EX2E.MatJade",
-  adamant:     "EX2E.MatAdamant"
+  adamant:     "EX2E.MatAdamant",
+  none:        "EX2E.MatNone"
 };
 
 // Weapon stat bonuses applied when attuned to an artifact of that material.
