@@ -21,7 +21,7 @@ const ACTOR_EXPECTATIONS = {
   "white-venerable-bear":     { itemCount: 21, essence: 7, willpowerMax:  8, motesMax: 120 },
   "cloud-person":             { itemCount:  8, essence: 3, willpowerMax:  6, motesMax:  60 },
   "doldrum":                  { itemCount: 19, essence: 4, willpowerMax:  6, motesMax:  70 },
-  "storm-serpent":            { itemCount: 13, essence: 6, willpowerMax: 14, motesMax: 160 },
+  "storm-serpent":            { itemCount: 13, essence: 6, willpowerMax: 10, motesMax: 160 },
   "thunderbird":              { itemCount: 13, essence: 3, willpowerMax:  6, motesMax:  60 },
   "chief-storms-as-he-walks": { itemCount: 19, essence: 3, willpowerMax:  8, motesMax:  70 },
 };

@@ -516,13 +516,19 @@ details.charm-group > summary.charm-group-header {
 }
 
 .ma-style-name {
-  flex:           1;
+  flex:           0 1 auto;
+  min-width:      0;
   text-transform: none;
   font-family:    var(--ex2e-font-title);
   font-size:      13px;
   letter-spacing: 0.04em;
   color:          var(--ex2e-gold-bright);
 }
+
+/* The lookup button follows the name; it takes the free space after it */
+.ma-style-group > summary.charm-group-header .charm-tree-lookup-btn { margin-inline-end: auto; }
+/* Only the button takes free space, so the badge and weapons sit next to the controls */
+.ma-style-group > summary.charm-group-header .item-controls { margin-left: 0; }
 
 .ma-tier-badge {
   text-transform: capitalize;

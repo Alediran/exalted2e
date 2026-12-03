@@ -17,7 +17,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static DEFAULT_OPTIONS = {
     classes:  ["exalted2e", "actor", "npc"],
-    position: { width: 580, height: 640 },
+    position: { width: 738, height: 640 },
     window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {

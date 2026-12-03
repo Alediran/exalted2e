@@ -22,7 +22,9 @@ export function registerHandlebarsHelpers() {
     const safeVal = Math.max(min, Math.min(max, value ?? 0));
     const nameAttr = readonly ? "" : ` data-name="${name}"`;
     const roClass  = readonly ? " readonly" : "";
-    let html = `<div class="dot-rating${roClass}"${nameAttr} data-max="${max}" data-min="${min}" data-current="${safeVal}">`;
+    // Tracks longer than 10 wrap into rows of 10 (grouped in fives) instead of one very wide row.
+    const wideClass = max > 10 ? " dot-rating--wide" : "";
+    let html = `<div class="dot-rating${wideClass}${roClass}"${nameAttr} data-max="${max}" data-min="${min}" data-current="${safeVal}">`;
     for (let i = 1; i <= max; i++) {
       const filled = i <= safeVal ? "filled" : "";
       html += `<span class="dot ${filled}" data-value="${i}" title="${i}"></span>`;
