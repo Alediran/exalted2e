@@ -24,3 +24,5 @@ There is also a [Quench](https://github.com/Ethaks/FVTT-Quench) test Integration
 
 
 The d10 icon used in the intiative panel: https://www.svgrepo.com/svg/320084/d10, the highlight version was recolored using https://onlinesvgeditor.com/
+
+The Caste icons are from https://whitewolf.fandom.com/wiki/Exalted_symbols
