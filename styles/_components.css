@@ -17,6 +17,17 @@
   margin-left: auto;
 }
 
+/* Long tracks (more than 10 pips, e.g. NPC attributes up to 20): rows of 10, grouped in fives. */
+.dot-rating.dot-rating--wide {
+  display: grid;
+  grid-template-columns: repeat(10, 13px);
+  gap: var(--ex2e-gap-xs);
+  justify-content: end;
+}
+.dot-rating.dot-rating--wide .dot:is(:nth-child(5n)):not(:nth-child(10n)) {
+  margin-inline-end: 5px;
+}
+
 .dot-rating .dot {
   width:  13px;
   height: 13px;

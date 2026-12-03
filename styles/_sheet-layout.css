@@ -10,6 +10,11 @@
   min-height: 539px;
 }
 
+/* NPC sheet: wide enough for the attribute tracks and the Virtues / Soak + Health row */
+.exalted2e.sheet.npc {
+  min-width: 738px;
+}
+
 /* Foundry's window-content must also not clip the tabs */
 .exalted2e.sheet .window-content {
   overflow: visible;

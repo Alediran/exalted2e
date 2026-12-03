@@ -4,9 +4,9 @@
          data-action="onEditImage" {{#unless isEditable}}disabled{{/unless}}>
   </div>
   <div class="header-fields">
-    <input class="actor-name" type="text" name="name" value="{{actor.name}}"
-           {{#unless isEditable}}readonly{{/unless}}>
-    <div class="identity-row">
+    <div class="npc-name-row">
+      <input class="actor-name" type="text" name="name" value="{{actor.name}}"
+             {{#unless isEditable}}readonly{{/unless}}>
       <div class="field-group" style="flex:0 0 auto">
         <label>{{localize "EX2E.NpcType"}}</label>
         <select name="system.npcType" {{#unless isEditable}}disabled{{/unless}}>
@@ -15,26 +15,18 @@
           {{/each}}
         </select>
       </div>
-      <div class="field-group">
+    </div>
+    <div class="identity-row npc-identity-row">
+      <div class="field-group npc-concept-field">
         <label>{{localize "EX2E.Concept"}}</label>
         <input type="text" name="system.concept" value="{{system.concept}}"
                placeholder="{{localize 'EX2E.ConceptPlaceholder'}}" {{#unless isEditable}}readonly{{/unless}}>
       </div>
-      <div class="field-group" style="align-items:center">
-        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap">
-          {{#if isEditable}}
-          <input type="checkbox" name="system.isExtra" {{#if system.isExtra}}checked{{/if}}>
-          {{/if}}
-          {{#unless isEditable}}{{#if system.isExtra}}<i class="fa-solid fa-user-minus"></i>{{/if}}{{/unless}}
-          {{localize "EX2E.Extra"}}
-        </label>
+      <div class="field-group npc-motivation-field">
+        <label>{{localize "EX2E.Motivation"}}</label>
+        <input type="text" name="system.motivation" value="{{system.motivation}}"
+               placeholder="{{localize 'EX2E.MotivationPlaceholder'}}" {{#unless isEditable}}readonly{{/unless}}>
       </div>
-    </div>
-    <div class="motivation-row" style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-      <label style="white-space:nowrap;font-size:0.85em;flex:0 0 auto">{{localize "EX2E.Motivation"}}</label>
-      <input type="text" name="system.motivation" value="{{system.motivation}}"
-             placeholder="{{localize 'EX2E.MotivationPlaceholder'}}" style="flex:1"
-             {{#unless isEditable}}readonly{{/unless}}>
     </div>
     <!-- Essence + Willpower + Motes row -->
     <div class="ex2e-header-row">
@@ -44,8 +36,8 @@
       </div>
       <div class="field-group willpower-group">
         <label>{{localize "EX2E.Willpower"}}</label>
-        {{dotRating name="system.willpower.max" value=system.willpower.max max=20 min=1}}
-        {{boxRating name="system.willpower.value" value=system.willpower.value max=system.willpower.max total=20 min=0}}
+        {{dotRating name="system.willpower.max" value=system.willpower.max max=10 min=1}}
+        {{boxRating name="system.willpower.value" value=system.willpower.value max=system.willpower.max total=10 min=0}}
       </div>
       <div class="field-group mote-pools" style="flex:0 0 auto">
         <div class="mote-pool-block"
@@ -62,6 +54,15 @@
           <span class="pool-max">{{system.motes.max}}</span>
           {{/if}}
         </div>
+      </div>
+      <div class="field-group npc-extra-field">
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap">
+          {{#if isEditable}}
+          <input type="checkbox" name="system.isExtra" {{#if system.isExtra}}checked{{/if}}>
+          {{/if}}
+          {{#unless isEditable}}{{#if system.isExtra}}<i class="fa-solid fa-user-minus"></i>{{/if}}{{/unless}}
+          {{localize "EX2E.Extra"}}
+        </label>
       </div>
     </div>
   </div>

@@ -22,6 +22,25 @@ function abilField() {
  */
 export class NpcData extends foundry.abstract.TypeDataModel {
 
+  /** Willpower never goes above 10 (older NPCs allowed 20): clamp stored values on load. */
+  static migrateData(source) {
+    const wp = source?.willpower;
+    if (wp && typeof wp === "object") {
+      if (Number(wp.max)   > 10) wp.max   = 10;
+      if (Number(wp.value) > 10) wp.value = 10;
+    }
+    // Temporal virtue boxes: start full (equal to the permanent rating) for existing NPCs.
+    const v = source?.virtues;
+    if (v && typeof v === "object" && !source.virtuesCurrent) {
+      source.virtuesCurrent = {};
+      for (const k of ["compassion", "conviction", "temperance", "valor"]) {
+        const n = Number(v[k]);
+        if (Number.isFinite(n)) source.virtuesCurrent[k] = n;
+      }
+    }
+    return super.migrateData ? super.migrateData(source) : source;
+  }
+
   static defineSchema() {
     return {
       // ── Identity ────────────────────────────────────────────────────────
@@ -49,6 +68,13 @@ export class NpcData extends foundry.abstract.TypeDataModel {
         conviction:  new fields.NumberField({ initial: 1, min: 1, max: 5, integer: true }),
         temperance:  new fields.NumberField({ initial: 1, min: 1, max: 5, integer: true }),
         valor:       new fields.NumberField({ initial: 1, min: 1, max: 5, integer: true })
+      }),
+      // Temporal virtue track (square boxes), spent and recovered like a character's.
+      virtuesCurrent: new fields.SchemaField({
+        compassion: new fields.NumberField({ initial: 1, min: 0, max: 5, integer: true }),
+        conviction: new fields.NumberField({ initial: 1, min: 0, max: 5, integer: true }),
+        temperance: new fields.NumberField({ initial: 1, min: 0, max: 5, integer: true }),
+        valor:      new fields.NumberField({ initial: 1, min: 0, max: 5, integer: true })
       }),
 
       // ── Abilities ───────────────────────────────────────────────────────────
@@ -85,8 +111,8 @@ export class NpcData extends foundry.abstract.TypeDataModel {
         value: new fields.NumberField({ initial: 1, min: 1, max: 10, integer: true })
       }),
       willpower: new fields.SchemaField({
-        value: new fields.NumberField({ initial: 5, min: 0, max: 20, integer: true }),
-        max:   new fields.NumberField({ initial: 5, min: 1, max: 20, integer: true })
+        value: new fields.NumberField({ initial: 5, min: 0, max: 10, integer: true }),
+        max:   new fields.NumberField({ initial: 5, min: 1, max: 10, integer: true })
       }),
       motes: new fields.SchemaField({
         value: new fields.NumberField({ initial: 0, min: 0, max: 2000, integer: true }),

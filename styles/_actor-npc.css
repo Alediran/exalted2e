@@ -11,6 +11,32 @@
 
 .exalted2e.actor.npc .actor-name { color: #d4b8f0; }
 
+/* Header rows: Name + Type, Concept (1/3) + Motivation (2/3), Extra beside the Motes box */
+.exalted2e.actor.npc .npc-name-row {
+  display:     flex;
+  gap:         var(--ex2e-gap-md);
+  align-items: flex-end;
+}
+.exalted2e.actor.npc .npc-name-row .actor-name {
+  flex:          1 1 auto;
+  width:         auto;
+  min-width:     0;
+  margin-bottom: 0;
+}
+.exalted2e.actor.npc .npc-identity-row {
+  flex-wrap:   nowrap;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+.exalted2e.actor.npc .npc-identity-row > .field-group { min-width: 0; }
+.exalted2e.actor.npc .npc-concept-field    { flex: 1 1 0; }
+.exalted2e.actor.npc .npc-motivation-field { flex: 2 1 0; }
+.exalted2e.actor.npc .npc-extra-field {
+  align-self:  center;
+  flex:        0 0 auto;
+  margin-inline-start: var(--ex2e-gap-md);
+}
+
 .exalted2e.actor.npc .section-header { color: #b890e0; border-bottom-color: rgba(120,80,160,0.5); }
 
 /* ── NPC Light Mode Overrides ─────────────────────────────────────────────── */
@@ -25,6 +51,46 @@ body.ex2e-light-mode .exalted2e.actor.npc .actor-name { color: #3d1f6b !importan
 body.ex2e-light-mode .exalted2e.actor.npc .section-header {
   color: #5a3282 !important;
   border-bottom-color: rgba(90, 50, 130, 0.4) !important;
+}
+
+/* Damage buttons sit in the Health section header row */
+.exalted2e.actor.npc .npc-health-header .damage-controls {
+  flex:        0 0 auto;
+  flex-wrap:   nowrap;
+  gap:         3px;
+  margin:      0;
+  align-self:  center;
+}
+.exalted2e.actor.npc .npc-health-header .damage-btn { padding: 2px 6px; }
+/* The underline belongs to the row so it also runs under the buttons */
+.exalted2e.actor.npc .npc-health-header {
+  border-bottom: 1px solid rgba(120,80,160,0.5);
+  margin:        var(--ex2e-gap-lg) 0 var(--ex2e-gap-md);
+}
+.exalted2e.actor.npc .npc-health-header .section-header {
+  border-bottom: none;
+  margin:        0;
+}
+body.ex2e-light-mode .exalted2e.actor.npc .npc-health-header {
+  border-bottom-color: rgba(90, 50, 130, 0.4) !important;
+}
+
+/* Dice Pools: three compact boxes in one row, matching the Soak row */
+.exalted2e.actor.npc .npc-pools-column .stat-item { min-width: 0; }
+.exalted2e.actor.npc .npc-pools-column .stat-label {
+  text-align:  center;
+  font-size:   0.7em;
+  line-height: 1.15;
+}
+.exalted2e.actor.npc .npc-pools-column .roll-btn { padding-inline: 4px; }
+
+/* Virtues: 2x2 grid like the character sheet, name above its dots and boxes */
+.exalted2e.actor.npc .npc-virtues-list { gap: var(--ex2e-gap-sm) var(--ex2e-gap-md); }
+.exalted2e.actor.npc .npc-virtues-list .virtue-row {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-start;
+  min-width:      0;
 }
 
 /* ── Health Levels Inputs ─────────────────────────────────────────────────── */
