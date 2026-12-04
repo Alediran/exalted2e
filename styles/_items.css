@@ -9,6 +9,8 @@
 .exalted2e.sheet.item.charm             { overflow: visible; }
 .exalted2e.sheet.item.spell .window-content { overflow: visible; }
 .exalted2e.sheet.item.spell             { overflow: visible; }
+.exalted2e.sheet.item.weapon .window-content { overflow: visible; }
+.exalted2e.sheet.item.weapon             { overflow: visible; }
 
 /* ── Spell Effects Tab ──────────────────────────────────────────────────── */
 .exalted2e .tab.active.spell-effects-body {
@@ -1468,7 +1470,8 @@ details.charm-group > summary.charm-group-header {
   gap: 5px;
   padding: 2px 6px 4px;
 }
-.exalted2e.item.charm .effects-panel .keyword-chip {
+.exalted2e.item.charm .effects-panel .keyword-chip,
+.exalted2e.item.weapon .keyword-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1479,7 +1482,8 @@ details.charm-group > summary.charm-group-header {
   font-size: calc(var(--ex2e-font-size-base) - 2px);
   color: var(--ex2e-gold-bright);
 }
-.exalted2e.item.charm .effects-panel .keyword-chip-remove {
+.exalted2e.item.charm .effects-panel .keyword-chip-remove,
+.exalted2e.item.weapon .keyword-chip-remove {
   flex: none;
   width: 18px;
   height: 18px;
@@ -1491,7 +1495,8 @@ details.charm-group > summary.charm-group-header {
   line-height: 1;
   cursor: pointer;
 }
-.exalted2e.item.charm .effects-panel .keyword-chip-remove:hover { background: color-mix(in srgb, var(--ex2e-gold-bright) 30%, transparent); }
+.exalted2e.item.charm .effects-panel .keyword-chip-remove:hover,
+.exalted2e.item.weapon .keyword-chip-remove:hover { background: color-mix(in srgb, var(--ex2e-gold-bright) 30%, transparent); }
 
 /* Checkbox rows inside a box body: same look as simple rows (label left, checkbox right). */
 .exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row {
@@ -1570,3 +1575,131 @@ details.charm-group > summary.charm-group-header {
   min-width: 0;
   margin-left: 0;
 }
+
+/* ── Weapon sheet: grouped stats, chips, toggles ───────────────────────── */
+.exalted2e.item.weapon .weapon-toggles { display: flex; gap: 14px; margin-top: 4px; font-size: var(--ex2e-font-size-sm); }
+.exalted2e.item.weapon .weapon-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.exalted2e.item.weapon .weapon-mode {
+  border: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 55%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ex2e-bg-panel) 45%, transparent);
+  margin-bottom: 8px;
+  padding: 6px 8px;
+}
+.exalted2e.item.weapon .weapon-group { padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 25%, transparent); }
+.exalted2e.item.weapon .weapon-mode .mode-header + .weapon-group { border-top: 0; }
+.exalted2e.item.weapon .weapon-group-label {
+  margin: 0 0 2px;
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.weapon .weapon-group-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 4px 10px;
+}
+.exalted2e.item.weapon .weapon-add-mode { width: 100%; margin-top: 4px; }
+.exalted2e.item.weapon .tags-header { display: flex; align-items: center; justify-content: space-between; }
+.exalted2e.item.weapon select.tag-add { width: auto; max-width: 11em; height: 1.8em; }
+.exalted2e.item.weapon .keyword-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 0 2px; }
+
+/* Weapon tabs: side padding so focus rings and button borders are not clipped. */
+.exalted2e.item.weapon .tab.sheet-body { padding: 8px 10px; box-sizing: border-box; }
+
+/* Weapon artifact tab: hearthstone sockets as slot cards. */
+.exalted2e.item.weapon .socket-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.exalted2e.item.weapon .socket-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--ex2e-gold-mid);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ex2e-gold-mid) 14%, transparent);
+}
+.exalted2e.item.weapon .socket-slot.socket-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--ex2e-text-muted);
+}
+.exalted2e.item.weapon .socket-icon { flex: none; color: var(--ex2e-gold-bright); }
+.exalted2e.item.weapon .socket-empty .socket-icon { color: var(--ex2e-text-muted); }
+.exalted2e.item.weapon .socket-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exalted2e.item.weapon .socket-rating { flex: none; color: var(--ex2e-gold-bright); font-weight: 600; }
+.exalted2e.item.weapon .socket-action {
+  flex: none;
+  width: auto;
+  height: 26px;
+  min-width: 26px;
+  margin: 0;
+  padding: 0 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.exalted2e.item.weapon .socket-img { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: 3px; }
+
+/* Hearthstone aspect colours on the weapon's filled sockets. */
+.exalted2e.item.weapon .socket-slot[data-aspect="air"]      { --socket-color: #9ec9e8; }
+.exalted2e.item.weapon .socket-slot[data-aspect="earth"]    { --socket-color: #c08a3e; }
+.exalted2e.item.weapon .socket-slot[data-aspect="fire"]     { --socket-color: #e0583a; }
+.exalted2e.item.weapon .socket-slot[data-aspect="water"]    { --socket-color: #3aa8a0; }
+.exalted2e.item.weapon .socket-slot[data-aspect="wood"]     { --socket-color: #5fa04e; }
+.exalted2e.item.weapon .socket-slot[data-aspect="solar"]    { --socket-color: #f0c230; }
+.exalted2e.item.weapon .socket-slot[data-aspect="lunar"]    { --socket-color: #8aaac8; }
+.exalted2e.item.weapon .socket-slot[data-aspect="sidereal"] { --socket-color: #9a9ad0; }
+.exalted2e.item.weapon .socket-slot[data-aspect="abyssal"]  { --socket-color: #d04848; }
+.exalted2e.item.weapon .socket-slot[data-aspect="infernal"] { --socket-color: #6cb046; }
+.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] {
+  border-color: var(--socket-color);
+  background: color-mix(in srgb, var(--socket-color) 16%, transparent);
+}
+.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] .socket-rating { color: var(--socket-color); }
+.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] .socket-img {
+  box-shadow: 0 0 0 1px var(--socket-color), 0 0 6px color-mix(in srgb, var(--socket-color) 60%, transparent);
+}
+.exalted2e.item.weapon .socket-aspect {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--socket-color, var(--ex2e-gold-mid));
+  border-radius: 10px;
+  font-size: calc(var(--ex2e-font-size-base) - 3px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--socket-color, var(--ex2e-gold-bright));
+}
+.exalted2e.item.weapon .socket-filled .socket-name { flex: 0 1 auto; }
+.exalted2e.item.weapon .socket-filled .socket-aspect { margin-right: auto; }
+
+/* Weapon sheet: "Add mode" as a dashed placeholder card. */
+.exalted2e.item.weapon button.weapon-add-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--ex2e-gold-mid);
+  border-radius: 4px;
+  background: none;
+  color: var(--ex2e-text-secondary);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+.exalted2e.item.weapon button.weapon-add-mode:hover {
+  color: var(--ex2e-gold-bright);
+  border-color: var(--ex2e-gold-bright);
+  border-style: solid;
+  background: color-mix(in srgb, var(--ex2e-gold-mid) 14%, transparent);
+}
+
+/* Weapon mode header: name, type, remove. */
+.exalted2e.item.weapon .mode-header { align-items: center; gap: 6px; }
+.exalted2e.item.weapon .mode-header .mode-name-input { flex: 1; width: auto; min-width: 0; }
+.exalted2e.item.weapon .mode-header .mode-type-select { flex: none; width: 7.5em; }

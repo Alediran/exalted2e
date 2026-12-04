@@ -42,7 +42,7 @@ describe("crafting screens use the short label", () => {
 });
 
 describe("item sheets keep the full label", () => {
-  for (const rel of ["templates/item/armor/body.hbs", "templates/item/generic/body.hbs", "templates/item/weapon/body.hbs"]) {
+  for (const rel of ["templates/item/armor/body.hbs", "templates/item/generic/body.hbs", "templates/item/weapon/tab-artifact.hbs"]) {
     it(`${rel} still uses ArtifactRating`, () => {
       const src = read(rel);
       expect(src).toMatch(/EX2E\.ArtifactRating["'}]/);

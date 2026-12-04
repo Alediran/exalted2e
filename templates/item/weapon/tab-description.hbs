@@ -1,0 +1,9 @@
+<div class="tab {{cssClass}} sheet-body weapon-body" data-tab="tabDescription" data-group="sheet">
+  <div class="editor-container">
+    {{#if isEditable}}
+    {{> "systems/exalted2e/templates/item/_partials/description-langs.hbs"}}
+    {{else}}
+    <div class="editor-content">{{{enrichedDescription}}}</div>
+    {{/if}}
+  </div>
+</div>
