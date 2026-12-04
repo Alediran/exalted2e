@@ -67,7 +67,24 @@ export function effectKey(scope, id) {
   return `${scope}:${id}`;
 }
 
-/** "Active only" defaults to on, and turns itself off when no effect is active. */
+/** "Active only" is off until the user turns it on. It also stays off when no effect is active. */
 export function resolveActiveOnly(setting, anyActive) {
-  return (setting ?? true) && anyActive;
+  return (setting ?? false) && anyActive;
+}
+
+/**
+ * How an effect without a field body is laid out:
+ *  - "simple": only checkboxes or numbers (a grid row, control on the right)
+ *  - "list":   has an add button (a full-width row with entries below)
+ *  - "field":  one text or select control (a full-width row, control fills)
+ *  - "box":    everything else (has a body, or nothing to edit)
+ */
+export function rowKind({ hasBody, hasAdd, controls }) {
+  if (hasBody) return "box";
+  if (hasAdd) return "list";
+  const list = controls ?? [];
+  if (!list.length) return "box";
+  if (list.every(c => c.type === "checkbox" || c.type === "number")) return "simple";
+  if (list.length === 1) return "field";
+  return "box";
 }

@@ -774,25 +774,26 @@
     <div class="tags-header">
       <label>{{localize "EX2E.SupplementalKeywordInjection"}}</label>
       {{#if isEditable}}
-      <button data-action="addSupplementalKeyword"><i class="fa-solid fa-plus"></i></button>
+      <select class="keyword-add" data-add="keyword" aria-label="{{localize 'EX2E.EffectsAddKeyword'}}">
+        <option value="">{{localize "EX2E.EffectsAddKeyword"}}</option>
+        {{#each @root.allKeywords as |opt|}}
+        <option value="{{opt}}">{{opt}}</option>
+        {{/each}}
+      </select>
       {{/if}}
     </div>
-    <div class="tags-list">
+    {{#if system.supplementalKeywordInjection.length}}
+    <div class="keyword-chips">
       {{#each system.supplementalKeywordInjection as |kw idx|}}
-      <span class="keyword-tag-edit">
-        <select name="system.supplementalKeywordInjection.{{idx}}"
-                {{#unless @root.isEditable}}disabled{{/unless}}>
-          {{#each @root.allKeywords as |opt|}}
-          <option value="{{opt}}" {{#if (eq opt kw)}}selected{{/if}}>{{opt}}</option>
-          {{/each}}
-        </select>
+      <span class="keyword-chip">
+        {{kw}}
         {{#if @root.isEditable}}
-        <button data-action="removeSupplementalKeyword" data-index="{{idx}}">✕</button>
+        <button type="button" class="keyword-chip-remove" data-action="removeSupplementalKeyword" data-index="{{idx}}"
+                aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
         {{/if}}
       </span>
       {{/each}}
     </div>
-    {{#if system.supplementalKeywordInjection.length}}
     <p class="hint">{{localize "EX2E.SupplementalKeywordInjectionHint"}}</p>
     {{/if}}
   </div>
@@ -800,7 +801,7 @@
   {{!-- ── DEFENSIVE ────────────────────────────────────────────────────────── --}}
 
   {{!-- Perfect Defense ─────────────────────────────────────────────────────── --}}
-  <div class="effect-section" data-effect="perfectDefenseType">
+  <div class="effect-section" data-effect="perfectDefenseType" data-layout="field">
     <div class="effect-enable-row">
       <span>{{localize "EX2E.PerfectDefenseType"}}</span>
       <select name="system.perfectDefenseType" {{#unless isEditable}}disabled{{/unless}}>
@@ -809,7 +810,7 @@
         {{/each}}
       </select>
     </div>
-    <div class="effect-body">
+    <div class="effect-extra">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.hasFoi"
                {{#if system.hasFoi}}checked{{/if}}
@@ -848,21 +849,27 @@
     <div class="tags-header">
       <label>{{localize "EX2E.StatusImmunity"}}</label>
       {{#if isEditable}}
-      <button data-action="addStatusImmunity"><i class="fa-solid fa-plus"></i></button>
+      <select class="status-add" data-add="status" aria-label="{{localize 'EX2E.EffectsAddStatus'}}">
+        <option value="">{{localize "EX2E.EffectsAddStatus"}}</option>
+        {{#each @root.allStatuses as |opt|}}
+        <option value="{{opt}}">{{opt}}</option>
+        {{/each}}
+      </select>
       {{/if}}
     </div>
-    {{#each system.statusImmunity as |sid idx|}}
-    <div class="field-group effect-list-row">
-      <input type="text" name="system.statusImmunity.{{idx}}"
-             value="{{sid}}" placeholder="e.g. knockback"
-             style="flex:1"
-             {{#unless @root.isEditable}}readonly{{/unless}}>
-      {{#if @root.isEditable}}
-      <button type="button" class="btn-remove" data-action="removeStatusImmunity"
-              data-index="{{idx}}"><i class="fa-solid fa-times"></i></button>
-      {{/if}}
+    {{#if system.statusImmunity.length}}
+    <div class="keyword-chips">
+      {{#each system.statusImmunity as |sid idx|}}
+      <span class="keyword-chip">
+        {{sid}}
+        {{#if @root.isEditable}}
+        <button type="button" class="keyword-chip-remove" data-action="removeStatusImmunity" data-index="{{idx}}"
+                aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
+        {{/if}}
+      </span>
+      {{/each}}
     </div>
-    {{/each}}
+    {{/if}}
   </div>
 
   {{!-- M19 Hazard Immunity ────────────────────────────────────────────────── --}}
@@ -1667,9 +1674,9 @@
     <div class="effect-body">
       <div class="field-group">
         <label>{{localize "EX2E.SAStatus"}}</label>
-        <input type="text" name="system.statusApply.status"
-               value="{{system.statusApply.status}}"
-               {{#unless isEditable}}readonly{{/unless}}>
+        <select name="system.statusApply.status" {{#unless isEditable}}disabled{{/unless}}>
+          {{selectOptions @root.statusChoices selected=system.statusApply.status}}
+        </select>
       </div>
       <div class="field-group">
         <label>{{localize "EX2E.SAResistPool"}}</label>

@@ -1317,3 +1317,256 @@ details.charm-group > summary.charm-group-header {
   top: -6px;
   padding-top: 10px;
 }
+
+/* Effects tab: one-control effects are hairline rows (label left, control right); boxes span the width. */
+.exalted2e.item.charm .effects-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 16px;
+  align-content: start;
+}
+.exalted2e.item.charm .effects-panel > * { grid-column: 1 / -1; }
+.exalted2e.item.charm .effects-panel > .effect-section { margin: 0 0 4px; }
+.exalted2e.item.charm .effects-panel > .effect-section.effect-simple {
+  grid-column: auto;
+  margin: 0;
+  opacity: 1;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 40%, transparent);
+  border-radius: 0;
+}
+.exalted2e.item.charm .effect-simple .field-group {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+}
+.exalted2e.item.charm .effect-simple .field-group > label { margin: 0; }
+.exalted2e.item.charm .effect-simple input[type="checkbox"] { margin: 0; flex: none; }
+.exalted2e.item.charm .effect-simple input[type="number"] {
+  flex: none;
+  width: 3.6em;
+  height: 1.7em;
+  padding: 0 2px;
+  text-align: center;
+}
+.exalted2e.item.charm .effect-simple .effect-enable-row,
+.exalted2e.item.charm .effect-simple .checkbox-label {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 4px 6px;
+  background: none;
+}
+.exalted2e.item.charm .effect-simple .mode-exclusive-label { display: none; }
+.exalted2e.item.charm .effect-simple.effect-active { border-bottom-color: var(--ex2e-gold-bright); }
+.exalted2e.item.charm .effect-simple.effect-active label,
+.exalted2e.item.charm .effect-simple.effect-active span { color: var(--ex2e-gold-bright); }
+
+/* List effects: label left, small add button right. */
+.exalted2e.item.charm .effects-panel .tags-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ex2e-gap-sm);
+  padding: 2px 6px;
+}
+.exalted2e.item.charm .effects-panel .tags-header button {
+  flex: none;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0 10px;
+  line-height: 1.5;
+}
+
+/* ── Effects tab rows: one label style, control always on the right ─────── */
+.exalted2e.item.charm .effects-panel > .effect-section.effect-field,
+.exalted2e.item.charm .effects-panel > .effect-section.effect-list {
+  grid-column: 1 / -1;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 40%, transparent);
+  border-radius: 0;
+  margin: 0;
+  background: none;
+  opacity: 1;
+}
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) label,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) .effect-enable-row > span {
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  font-weight: 600;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel .effect-simple.effect-active label,
+.exalted2e.item.charm .effects-panel .effect-simple.effect-active .effect-enable-row > span {
+  color: var(--ex2e-gold-bright);
+}
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .field-group,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .effect-enable-row,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .checkbox-label,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .tags-header,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .effect-section-header-row > .effect-enable-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  background: none;
+  cursor: pointer;
+}
+/* Controls that mark the row (checkbox, number, add button) sit at the right edge. */
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-list) :is(input[type="checkbox"], input[type="number"], button[data-action^="add"], select.keyword-add, select.status-add) {
+  order: 5;
+  flex: none;
+  margin: 0 0 0 auto;
+}
+.exalted2e.item.charm .effects-panel .effect-simple .effect-help { order: 1; margin-left: 0; }
+.exalted2e.item.charm .effects-panel .effect-list button[data-action^="add"] {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0 10px;
+  line-height: 1.5;
+}
+/* Field rows: label left, control fills the rest. */
+.exalted2e.item.charm .effects-panel .effect-field > .field-group > label { flex: 0 1 38%; }
+.exalted2e.item.charm .effects-panel .effect-field :is(input[type="text"], select, textarea, .formula-field-row) {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.exalted2e.item.charm .effects-panel .effect-list .tags-list { padding: 0 6px 4px; }
+.exalted2e.item.charm .effects-panel .effect-list .hint { margin: 0 6px 4px; }
+
+/* Boxes (effects with fields): softer frame, header separated by a hairline */
+.exalted2e.item.charm .effects-panel > .effect-section:not(.effect-simple):not(.effect-field):not(.effect-list) {
+  border-color: color-mix(in srgb, var(--ex2e-gold-mid) 55%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ex2e-bg-panel) 45%, transparent);
+  margin-bottom: 6px;
+}
+.exalted2e.item.charm .effects-panel > .effect-section:not(.effect-simple):not(.effect-field):not(.effect-list) > .effect-enable-row,
+.exalted2e.item.charm .effects-panel > .effect-section:not(.effect-simple):not(.effect-field):not(.effect-list) > .effect-section-header-row {
+  background: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 35%, transparent);
+}
+/* Header with a select (Perfect Defense): label stays on one line, select takes the rest. */
+.exalted2e.item.charm .effects-panel .effect-enable-row:has(> select) > span { white-space: nowrap; flex: none; }
+.exalted2e.item.charm .effects-panel .effect-enable-row > select { flex: 1; min-width: 0; }
+
+/* Injected keywords: chips with a small remove button, one select to add. */
+.exalted2e.item.charm .effects-panel select.keyword-add { width: auto; max-width: 11em; height: 1.8em; }
+.exalted2e.item.charm .effects-panel .keyword-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px 6px 4px;
+}
+.exalted2e.item.charm .effects-panel .keyword-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px 1px 10px;
+  border: 1px solid var(--ex2e-gold-mid);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ex2e-gold-mid) 20%, transparent);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  color: var(--ex2e-gold-bright);
+}
+.exalted2e.item.charm .effects-panel .keyword-chip-remove {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.exalted2e.item.charm .effects-panel .keyword-chip-remove:hover { background: color-mix(in srgb, var(--ex2e-gold-bright) 30%, transparent); }
+
+/* Checkbox rows inside a box body: same look as simple rows (label left, checkbox right). */
+.exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 2px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row > span {
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  font-weight: 600;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row > input[type="checkbox"] {
+  order: 5;
+  flex: none;
+  margin: 0 0 0 auto;
+}
+.exalted2e.item.charm .effects-panel .effect-body h5 {
+  margin: 6px 0 2px !important;
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel .foi-list { margin: 0; padding-left: 18px; }
+
+.exalted2e.item.charm .effects-panel select.status-add { width: 11em; max-width: 11em; height: 1.8em; }
+/* Perfect Defense header: same label look as other rows. */
+.exalted2e.item.charm .effects-panel .effect-enable-row:has(> select) > span {
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  font-weight: 600;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ex2e-text-secondary);
+}
+
+/* Perfect Defense: flat field row; the extra options sit indented below it. */
+.exalted2e.item.charm .effects-panel .effect-extra { padding: 0 0 4px 14px; }
+.exalted2e.item.charm .effects-panel .effect-extra h5 {
+  margin: 6px 0 2px;
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel .effect-extra .foi-list { margin: 0; padding-left: 18px; }
+
+/* Perfect Defense: the select needs no more than a short width, pinned to the right. */
+.exalted2e.item.charm .effects-panel .effect-section.effect-field > .effect-enable-row > select {
+  flex: 0 1 14em;
+  width: auto;
+  max-width: 14em;
+  margin-left: auto;
+}
+
+/* Perfect Defense: one grid cell like the simple rows, not a full-width row. */
+.exalted2e.item.charm .effects-panel > .effect-section.effect-field[data-layout="field"] {
+  grid-column: auto;
+}
+.exalted2e.item.charm .effects-panel .effect-section.effect-field[data-layout="field"] > .effect-enable-row > select {
+  flex: 1 1 0;
+  max-width: none;
+  min-width: 0;
+  margin-left: 0;
+}

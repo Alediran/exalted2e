@@ -1,6 +1,6 @@
 import {
   EFFECT_CATEGORY_IDS, categoryOf, isEffectActive, summarizeEffect,
-  matchesFilter, categoryCounts, effectKey, resolveActiveOnly
+  matchesFilter, categoryCounts, effectKey, resolveActiveOnly, rowKind
 } from "../../helpers/effects-filter.mjs";
 import { CHARM_EFFECT_OFF_VALUES } from "../../helpers/effects-categories.mjs";
 
@@ -52,6 +52,8 @@ function readEntry(section, scope, categoryMap) {
     : [];
   return {
     section, id, header, body,
+    kind: section.dataset.layout === "field" ? "field" : rowKind({ hasBody: !!body, hasAdd: !!section.querySelector('[data-action^="add"], [data-add]'),
+      controls: controls.map(c => ({ type: c.type })) }),
     key: effectKey(scope, id),
     name: readName(section, id),
     category: categoryOf(categoryMap, id),
@@ -134,6 +136,7 @@ export function wireEffectsPanels(root, store, categoryMap) {
         const collapsed = !!e.body && state.collapsed.has(e.key);
         e.section.classList.toggle("effect-collapsed", collapsed);
         e.section.classList.toggle("effect-active", e.active);
+        for (const k of ["simple", "field", "list"]) e.section.classList.toggle(`effect-${k}`, e.kind === k);
         e.chevron?.setAttribute("aria-expanded", String(!collapsed));
       }
       activeToggle.checked = activeOnly;
