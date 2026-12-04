@@ -5,6 +5,7 @@ import { parseCostFormula } from "../../rolls/activation-ledger.mjs";
 import { evaluateCharmFormula } from "../../documents/item.mjs";
 import { buildCharmCostPreview, buildCharmOptions, buildTraitOptions, buildStatBoostPaths } from "../../helpers/charm-sheet-helpers.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
+import { createEffectsUiState, wireEffectsPanels } from "./charm-effects-panel.mjs";
 
 const { ItemSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -664,6 +665,10 @@ export class CharmSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     // Stamp exalt-type as data attribute for CSS palette theming.
     this.element.dataset.exaltType = this.document.system.exaltType ?? "solar";
+
+    // Effects tab: pills, search, active-only and collapsible rows.
+    this._effectsUi ??= createEffectsUiState();
+    wireEffectsPanels(this.element, this._effectsUi, EX2E.charmEffectCategories);
 
     // Keep the Attack-Steps <details> open across re-renders.
     const details = this.element.querySelector("details.steps-dropdown");

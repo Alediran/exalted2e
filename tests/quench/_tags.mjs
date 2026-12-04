@@ -30,6 +30,7 @@ export const TAG_AREAS = {
   "CHARM-COOP": { folder: "charms", file: "cooperative.mjs", meaning: "Cooperative charms: supporters, bonus dice, motes" },
   "CHARM-ECONOMICS": { folder: "charms", file: "economics.mjs", meaning: "Permanent essence and willpower costs, mastery commitment" },
   "CHARM-EFFECT": { folder: "charms", file: "activation-effects.mjs", meaning: "Activation side effects: surcharge, gossamer, overdrive, Circle transfers, mastery, FoI, Blasphemy, active tiers" },
+  "CHARM-EFFECTS": { folder: "charms", file: "effects-tab.mjs", meaning: "Charm Effects tab: toolbar, category pills, search, active-only, collapse and state across re-render" },
   "CHARM-ENHANCE": { folder: "charms", file: "enhances.mjs", meaning: "Permanent charms that enhance a base charm: effects exist only while the base is active" },
   "CHARM-ESSFLOW": { folder: "charms", file: "essence-flow.mjs", meaning: "Essence Flow detection passed to the RollDialog" },
   "CHARM-FORM": { folder: "charms", file: "forms.mjs", meaning: "Form charms and synthesised charm active effects" },

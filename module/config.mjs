@@ -2,6 +2,7 @@
  * Configuration constants for Exalted Second Edition
  */
 import { RESPLENDENT_PARADOX_TRIGGERS } from "./combat/resplendent-paradox.mjs";
+import { CHARM_EFFECT_CATEGORIES } from "./helpers/effects-categories.mjs";
 
 export const EX2E = {};
 
@@ -206,6 +207,9 @@ EX2E.magicalMaterials = {
   adamant:     "EX2E.MatAdamant",
   none:        "EX2E.MatNone"
 };
+
+// Effects tab: effect id -> category pill (see helpers/effects-categories.mjs).
+EX2E.charmEffectCategories = CHARM_EFFECT_CATEGORIES;
 
 // Weapon stat bonuses applied when attuned to an artifact of that material.
 // speed is a negative offset (lower = faster). All values added to base stats.

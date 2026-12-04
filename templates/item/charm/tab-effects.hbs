@@ -1,7 +1,8 @@
 <div class="tab {{cssClass}} sheet-body charm-effects-body" data-tab="tabEffects" data-group="sheet">
+  <div class="effects-panel" data-scope="base">
 
   {{!-- ── COUNTERMAGIC ──────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="isCountermagic">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.isCountermagic"
              {{#if system.isCountermagic}}checked{{/if}}
@@ -38,18 +39,17 @@
   </div>
 
   {{!-- ── OFFENSIVE ─────────────────────────────────────────────────────────── --}}
-  <h4 class="effects-group-header">{{localize "EX2E.EffectGroupOffensive"}}</h4>
 
   {{!-- M0 Weapon-Like Attack ──────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="attack">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.attack.enabled" {{#if system.attack.enabled}}checked{{/if}}
              {{#unless isEditable}}disabled{{/unless}}>
       <span>{{localize "EX2E.CharmAttackEnable"}}</span>
+      <i class="fa-solid fa-circle-question effect-help" data-tooltip="{{localize 'EX2E.CharmAttackHelp'}}"></i>
     </label>
     {{#if system.attack.enabled}}
     <div class="effect-body">
-      <p class="effect-section-label">{{localize "EX2E.CharmAttackHelp"}}</p>
       <div class="field-group" style="margin-bottom:4px">
         <label>{{localize "EX2E.CharmAttackWeaponName"}}</label>
         <input type="text" name="system.attack.name" value="{{system.attack.name}}"
@@ -232,7 +232,7 @@
   </div>
 
   {{!-- M12 Attack Bonus (Supplemental) ───────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="attackBonus">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.attackBonus.enabled"
@@ -366,7 +366,7 @@
   </div>
 
   {{!-- M12b Attack Success Multiplier ─────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="attackSuccessMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.AttackSuccessMultiplier"}}</label>
       <input type="number" name="system.attackSuccessMultiplier"
@@ -376,7 +376,7 @@
   </div>
 
   {{!-- M12c Extra Success Multiplier ─────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="extraSuccessMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.ExtraSuccessMultiplier"}}</label>
       <input type="number" name="system.extraSuccessMultiplier"
@@ -386,7 +386,7 @@
   </div>
 
   {{!-- M12d Attack Success Bonus ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="attackSuccessBonus">
     <div class="field-group">
       <label>{{localize "EX2E.AttackSuccessBonus"}}</label>
       <input type="number" name="system.attackSuccessBonus"
@@ -396,7 +396,7 @@
   </div>
 
   {{!-- M11 Penalty to Target ──────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="targetPenalty">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.targetPenalty.enabled"
@@ -459,7 +459,7 @@
   </div>
 
   {{!-- M19 Move Bonus ─────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="moveBonus">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.moveBonus.enabled"
              {{#if system.moveBonus.enabled}}checked{{/if}}
@@ -506,7 +506,7 @@
   </div>
 
   {{!-- M14 Rate Bonus ──────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="rateBonus">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.rateBonus.enabled"
@@ -547,7 +547,7 @@
   </div>
 
   {{!-- M9 Extra Actions ───────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="extraActions">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.extraActions.enabled"
              {{#if system.extraActions.enabled}}checked{{/if}}
@@ -589,16 +589,16 @@
   </div>
 
   {{!-- M16 Target Effect ──────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="targetEffect">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.targetEffect.enabled"
              {{#if system.targetEffect.enabled}}checked{{/if}}
              {{#unless isEditable}}disabled{{/unless}}>
       <span>{{localize "EX2E.CharmTargetEffectEnable"}}</span>
+      <i class="fa-solid fa-circle-question effect-help" data-tooltip="{{localize 'EX2E.CharmTargetEffectHelp'}}"></i>
     </label>
     {{#if system.targetEffect.enabled}}
     <div class="effect-body">
-      <p class="effect-section-label">{{localize "EX2E.CharmTargetEffectHelp"}}</p>
       <div class="effect-grid-2">
         <div class="field-group">
           <label>{{localize "EX2E.CharmTargetEffectTrigger"}}</label>
@@ -688,7 +688,7 @@
   </div>
 
   {{!-- M30 Guaranteed Knockback ──────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="guaranteedKnockback">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.guaranteedKnockback.enabled"
              {{#if system.guaranteedKnockback.enabled}}checked{{/if}}
@@ -719,7 +719,7 @@
   </div>
 
   {{!-- M31 Post-Soak Damage Bonus ─────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="postSoakDamageBonus">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.postSoakDamageBonus.enabled"
              {{#if system.postSoakDamageBonus.enabled}}checked{{/if}}
@@ -750,7 +750,7 @@
   </div>
 
   {{!-- Guaranteed Hit ─────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="guaranteedHit">
     <label class="checkbox-label">
       <input type="checkbox" name="system.guaranteedHit"
              {{#if system.guaranteedHit}}checked{{/if}}
@@ -760,7 +760,7 @@
   </div>
 
   {{!-- M36 Upgrade Weapon Range ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="upgradeWeaponRange">
     <label class="checkbox-label">
       <input type="checkbox" name="system.upgradeWeaponRange"
              {{#if system.upgradeWeaponRange}}checked{{/if}}
@@ -770,7 +770,7 @@
   </div>
 
   {{!-- Supplemental Keyword Injection ─────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="supplementalKeywordInjection">
     <div class="tags-header">
       <label>{{localize "EX2E.SupplementalKeywordInjection"}}</label>
       {{#if isEditable}}
@@ -798,10 +798,9 @@
   </div>
 
   {{!-- ── DEFENSIVE ────────────────────────────────────────────────────────── --}}
-  <h4 class="effects-group-header">{{localize "EX2E.EffectGroupDefensive"}}</h4>
 
   {{!-- Perfect Defense ─────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="perfectDefenseType">
     <div class="effect-enable-row">
       <span>{{localize "EX2E.PerfectDefenseType"}}</span>
       <select name="system.perfectDefenseType" {{#unless isEditable}}disabled{{/unless}}>
@@ -835,7 +834,7 @@
   </div>
 
   {{!-- Negates Crippling Effect ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="negatesCripplingEffect">
     <label class="checkbox-label">
       <input type="checkbox" name="system.negatesCripplingEffect"
              {{#if system.negatesCripplingEffect}}checked{{/if}}
@@ -845,7 +844,7 @@
   </div>
 
   {{!-- Status Immunity ────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="statusImmunity">
     <div class="tags-header">
       <label>{{localize "EX2E.StatusImmunity"}}</label>
       {{#if isEditable}}
@@ -853,7 +852,7 @@
       {{/if}}
     </div>
     {{#each system.statusImmunity as |sid idx|}}
-    <div class="field-group" style="display:flex;gap:4px;align-items:center;margin-bottom:2px">
+    <div class="field-group effect-list-row">
       <input type="text" name="system.statusImmunity.{{idx}}"
              value="{{sid}}" placeholder="e.g. knockback"
              style="flex:1"
@@ -867,7 +866,7 @@
   </div>
 
   {{!-- M19 Hazard Immunity ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="hazardImmunity">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.hazardImmunity.enabled"
              {{#if system.hazardImmunity.enabled}}checked{{/if}}
@@ -888,7 +887,7 @@
   </div>
 
   {{!-- M10 DV Bonus / Penalty Negation ───────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="dvBonus">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.dvBonus.enabled"
@@ -990,7 +989,7 @@
   </div>
 
   {{!-- M2 Soak / Hardness Bonus ──────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="soakBonus">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.soakBonus.enabled"
@@ -1092,7 +1091,7 @@
   </div>
 
   {{!-- M3 Wound Penalty Reduction ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="woundReduction">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.woundReduction.enabled"
              {{#if system.woundReduction.enabled}}checked{{/if}}
@@ -1122,7 +1121,7 @@
   </div>
 
   {{!-- M3b Minimum Damage ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="minimumDamage">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.minimumDamage.enabled"
              {{#if system.minimumDamage.enabled}}checked{{/if}}
@@ -1153,7 +1152,7 @@
   </div>
 
   {{!-- M3c Raw Damage Bonus (pre-soak) ────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="rawDamageBonus">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.rawDamageBonus.enabled"
              {{#if system.rawDamageBonus.enabled}}checked{{/if}}
@@ -1184,7 +1183,7 @@
   </div>
 
   {{!-- M25a Raw Damage Multiplier ────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="rawDamageMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.RawDamageMultiplier"}}</label>
       <input type="number" name="system.rawDamageMultiplier"
@@ -1194,7 +1193,7 @@
   </div>
 
   {{!-- M25b Post-Soak Damage Multiplier ──────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="postSoakDamageMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.PostSoakDamageMultiplier"}}</label>
       <input type="number" name="system.postSoakDamageMultiplier"
@@ -1204,7 +1203,7 @@
   </div>
 
   {{!-- M25c Damage Success Multiplier ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="damageSuccessMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.DamageSuccessMultiplier"}}</label>
       <input type="number" name="system.damageSuccessMultiplier"
@@ -1214,7 +1213,7 @@
   </div>
 
   {{!-- M25d Ignore Soak ───────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="ignoreSoak">
     <label class="checkbox-label">
       <input type="checkbox" name="system.ignoreSoak"
              {{#if system.ignoreSoak}}checked{{/if}}
@@ -1224,7 +1223,7 @@
   </div>
 
   {{!-- M1 Health Level Grant ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="healthGrant">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.healthGrant.enabled"
@@ -1284,7 +1283,7 @@
   </div>
 
   {{!-- M2b Temporary Health Levels ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="temporaryHealthLevels">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.temporaryHealthLevels.enabled"
@@ -1314,7 +1313,7 @@
   </div>
 
   {{!-- M2c Soak Reduction on Hit ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="soakReductionOnHit">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.soakReductionOnHit.enabled"
@@ -1348,7 +1347,7 @@
   </div>
 
   {{!-- M2d Damage-Driven Penalty ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="damageDrivenPenalty">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.damageDrivenPenalty.enabled"
@@ -1378,10 +1377,9 @@
   </div>
 
   {{!-- ── UTILITY ──────────────────────────────────────────────────────────── --}}
-  <h4 class="effects-group-header">{{localize "EX2E.EffectGroupUtility"}}</h4>
 
   {{!-- M4 Attribute / Ability Boost ──────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="statBoost">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.statBoost.enabled"
@@ -1433,7 +1431,7 @@
   </div>
 
   {{!-- M5 Mote Recovery Trigger ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="moteRecovery">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.moteRecovery.enabled"
@@ -1523,7 +1521,7 @@
   </div>
 
   {{!-- M5b Overdrive Mote Grant ──────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="overdriveMotes">
     <div class="effect-body effect-grid-2">
       <div class="field-group" style="grid-column:1/-1">
         <label>{{localize "EX2E.EffectOverdriveMotes"}}</label>
@@ -1545,7 +1543,7 @@
   </div>
 
   {{!-- M5c Converts Overdrive to Attunement (Surging Essence Reactor) ────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="convertsOverdriveToAttunement">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.convertsOverdriveToAttunement"
              {{#if system.convertsOverdriveToAttunement}}checked{{/if}}
@@ -1555,7 +1553,7 @@
   </div>
 
   {{!-- M8 Mote Pool Expansion ────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="motePoolBonus">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.motePoolBonus.enabled"
              {{#if system.motePoolBonus.enabled}}checked{{/if}}
@@ -1583,7 +1581,7 @@
   </div>
 
   {{!-- M6 Healing Roll ─────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="healingRoll">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.healingRoll.enabled"
              {{#if system.healingRoll.enabled}}checked{{/if}}
@@ -1645,7 +1643,7 @@
   </div>
 
   {{!-- M6b Healing Rate Multiplier ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="healingRateMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.HealingRateMultiplier"}}</label>
       <input type="number" name="system.healingRateMultiplier"
@@ -1658,7 +1656,7 @@
   </div>
 
   {{!-- M7 Status Application ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="statusApply">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.statusApply.enabled"
              {{#if system.statusApply.enabled}}checked{{/if}}
@@ -1702,7 +1700,7 @@
   </div>
 
   {{!-- M13 Speed Modifier ─────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="speedModifier">
     <div class="effect-section-header-row">
       <label class="effect-enable-row">
         <input type="checkbox" name="system.speedModifier.enabled"
@@ -1756,7 +1754,7 @@
 
   {{!-- M18 Social Bonus ───────────────────────────────────────────────────── --}}
   {{#if (or (eq system.charmType "supplemental") (includes system.keywords "Social"))}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="socialBonus">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.socialBonus.enabled"
              {{#if system.socialBonus.enabled}}checked{{/if}}
@@ -1817,7 +1815,7 @@
   {{/if}}
 
   {{!-- M22 Ability Dice Bonus ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="abilityDiceBonus">
     <div class="field-group">
       <label>{{localize "EX2E.AbilityDiceBonus"}}</label>
       {{#if isEditable}}
@@ -1848,7 +1846,7 @@
   </div>
 
   {{!-- M26a Social Success Bonus ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="socialSuccessBonus">
     <div class="field-group">
       <label>{{localize "EX2E.SocialSuccessBonus"}}</label>
       <input type="number" name="system.socialSuccessBonus"
@@ -1858,7 +1856,7 @@
   </div>
 
   {{!-- M26b Social Success Multiplier ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="socialSuccessMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.SocialSuccessMultiplier"}}</label>
       <input type="number" name="system.socialSuccessMultiplier"
@@ -1868,7 +1866,7 @@
   </div>
 
   {{!-- M37 Combat Dice Bonus ───────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="combatDiceBonus">
     <div class="field-group">
       <label>{{localize "EX2E.CombatDiceBonus"}}</label>
       <input type="number" name="system.combatDiceBonus"
@@ -1878,7 +1876,7 @@
   </div>
 
   {{!-- M38 Majestic Resistance Type ──────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="majesticResistanceType">
     <div class="field-group">
       <label>{{localize "EX2E.MajesticResistanceType"}}</label>
       <select name="system.majesticResistanceType" {{#unless isEditable}}disabled{{/unless}}>
@@ -1890,7 +1888,7 @@
   </div>
 
   {{!-- M39 Add Appearance Dice ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="addAppearanceDice">
     <label class="checkbox-label">
       <input type="checkbox" name="system.addAppearanceDice"
              {{#if system.addAppearanceDice}}checked{{/if}}
@@ -1900,7 +1898,7 @@
   </div>
 
   {{!-- M40 DV Penalty Reduction ───────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="dvPenaltyReduction">
     <div class="field-group">
       <label>{{localize "EX2E.DVPenaltyReduction"}}</label>
       <input type="number" name="system.dvPenaltyReduction"
@@ -1910,7 +1908,7 @@
   </div>
 
   {{!-- M41 Onslaught Penalty Reduction ───────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="onslaughtPenaltyReduction">
     <div class="field-group">
       <label>{{localize "EX2E.OnslaughtPenaltyReduction"}}</label>
       <input type="number" name="system.onslaughtPenaltyReduction"
@@ -1920,7 +1918,7 @@
   </div>
 
   {{!-- M42 DV Halving (both) ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="dvHalving">
     <div class="field-group">
       <label>{{localize "EX2E.DvHalving"}}</label>
       <input type="checkbox" name="system.dvHalving"
@@ -1930,7 +1928,7 @@
   </div>
 
   {{!-- M43 Halves Parry DV ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="halvesParryDV">
     <div class="field-group">
       <label>{{localize "EX2E.HalvesParryDV"}}</label>
       <input type="checkbox" name="system.halvesParryDV"
@@ -1940,7 +1938,7 @@
   </div>
 
   {{!-- M44 Incoming Attack Dice Penalty ──────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="incomingAttackDicePenalty">
     <div class="field-group">
       <label>{{localize "EX2E.IncomingAttackDicePenalty"}}</label>
       <input type="number" name="system.incomingAttackDicePenalty"
@@ -1950,7 +1948,7 @@
   </div>
 
   {{!-- M45 Ignores Hardness ───────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="ignoresHardness">
     <div class="field-group">
       <label>{{localize "EX2E.IgnoresHardness"}}</label>
       <input type="checkbox" name="system.ignoresHardness"
@@ -1960,7 +1958,7 @@
   </div>
 
   {{!-- M46 Target Number Reduction ───────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="targetNumberReduction">
     <div class="field-group">
       <label>{{localize "EX2E.TargetNumberReduction"}}</label>
       <input type="number" name="system.targetNumberReduction"
@@ -1971,7 +1969,7 @@
   </div>
 
   {{!-- M47 Onslaught Multiplier ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="onslaughtMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.OnslaughtMultiplier"}}</label>
       <input type="number" name="system.onslaughtMultiplier"
@@ -1982,7 +1980,7 @@
   </div>
 
   {{!-- M49 Onslaught to DV Penalty ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="onslaughtToDVPenalty">
     <div class="field-group">
       <label>{{localize "EX2E.OnslaughtToDVPenalty"}}</label>
       <input type="checkbox" name="system.onslaughtToDVPenalty"
@@ -1992,7 +1990,7 @@
   </div>
 
   {{!-- M50 Ignore DV Penalties ────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="ignoreDVPenalties">
     <div class="field-group">
       <label>{{localize "EX2E.IgnoreDVPenaltiesDodge"}}</label>
       <input type="checkbox" name="system.ignoreDVPenalties.dodge"
@@ -2008,7 +2006,7 @@
   </div>
 
   {{!-- M51 Mental DV Bonus ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="mentalDVBonus">
     <div class="field-group">
       <label>{{localize "EX2E.MentalDVBonus"}}</label>
       <input type="number" name="system.mentalDVBonus"
@@ -2019,7 +2017,7 @@
   </div>
 
   {{!-- M52 Shaping Immunity ───────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="shapingImmunity">
     <div class="field-group">
       <label>{{localize "EX2E.ShapingImmunity"}}</label>
       <input type="checkbox" name="system.shapingImmunity"
@@ -2029,7 +2027,7 @@
   </div>
 
   {{!-- M53 Automatic Knockdown ────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="automaticKnockdown">
     <div class="field-group">
       <label>{{localize "EX2E.AutomaticKnockdown"}}</label>
       <input type="checkbox" name="system.automaticKnockdown"
@@ -2039,7 +2037,7 @@
   </div>
 
   {{!-- M54 Detect Dematerialized ──────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="detectDematerialized">
     <div class="field-group">
       <label>{{localize "EX2E.DetectDematerialized"}}</label>
       <input type="checkbox" name="system.detectDematerialized"
@@ -2049,7 +2047,7 @@
   </div>
 
   {{!-- M55 Limit Break Influence Immunity ─────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="limitBreakInfluenceImmunity">
     <div class="field-group">
       <label>{{localize "EX2E.LimitBreakInfluenceImmunity"}}</label>
       <input type="checkbox" name="system.limitBreakInfluenceImmunity"
@@ -2059,7 +2057,7 @@
   </div>
 
   {{!-- M56 Virtue Recovery ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="virtueRecovery">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.virtueRecovery.enabled"
              {{#if system.virtueRecovery.enabled}}checked{{/if}}
@@ -2087,7 +2085,7 @@
   </div>
 
   {{!-- M57 Social Success Bonus Formula ───────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="socialSuccessBonusFormula">
     <div class="field-group">
       <label>{{localize "EX2E.SocialSuccessBonusFormula"}}</label>
       <input type="text" name="system.socialSuccessBonusFormula"
@@ -2097,7 +2095,7 @@
   </div>
 
   {{!-- M58 Attacker Movement ──────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="attackerMovement">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.attackerMovement.enabled"
              {{#if system.attackerMovement.enabled}}checked{{/if}}
@@ -2115,7 +2113,7 @@
   </div>
 
   {{!-- M59 Makes Attack Unexpected ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="makesAttackUnexpected">
     <div class="field-group">
       <label>{{localize "EX2E.MakesAttackUnexpected"}}</label>
       <input type="checkbox" name="system.makesAttackUnexpected"
@@ -2125,7 +2123,7 @@
   </div>
 
   {{!-- M60 Join Battle Success Bonus ──────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="joinBattleSuccessBonus">
     <div class="field-group">
       <label>{{localize "EX2E.JoinBattleSuccessBonus"}}</label>
       <input type="number" name="system.joinBattleSuccessBonus"
@@ -2136,7 +2134,7 @@
   </div>
 
   {{!-- M61 First Attack Unexpected ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="firstAttackUnexpected">
     <div class="field-group">
       <label>{{localize "EX2E.FirstAttackUnexpected"}}</label>
       <input type="checkbox" name="system.firstAttackUnexpected"
@@ -2146,7 +2144,7 @@
   </div>
 
   {{!-- M62 Max Perfect Uses ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="maxPerfectUses">
     <div class="field-group">
       <label>{{localize "EX2E.MaxPerfectUses"}}</label>
       <input type="number" name="system.maxPerfectUses"
@@ -2157,7 +2155,7 @@
   </div>
 
   {{!-- M63 Intimacy Protection ────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="intimacyProtection">
     <div class="tags-header">
       <label>{{localize "EX2E.IntimacyProtection"}}</label>
       {{#if isEditable}}
@@ -2165,7 +2163,7 @@
       {{/if}}
     </div>
     {{#each system.intimacyProtection as |ip idx|}}
-    <div class="field-group" style="display:flex;gap:4px;align-items:center;margin-bottom:2px">
+    <div class="field-group effect-list-row">
       <input type="text" name="system.intimacyProtection.{{idx}}.description"
              value="{{ip.description}}" placeholder="{{localize "EX2E.IntimacyProtectionDescHint"}}"
              style="flex:1"
@@ -2185,7 +2183,7 @@
   </div>
 
   {{!-- M64 Counterattack Unblockable Variant ──────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="counterattackUnblockableVariant">
     <label class="checkbox-label">
       <input type="checkbox" name="system.counterattackUnblockableVariant"
              {{#if system.counterattackUnblockableVariant}}checked{{/if}}
@@ -2195,7 +2193,7 @@
   </div>
 
   {{!-- M65 Range Multiplier ───────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="rangeMultiplier">
     <div class="field-group">
       <label>{{localize "EX2E.RangeMultiplier"}}</label>
       <input type="number" name="system.rangeMultiplier"
@@ -2206,7 +2204,7 @@
   </div>
 
   {{!-- M66 Melee Range Extension ──────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="meleeRangeExtension">
     <label class="checkbox-label">
       <input type="checkbox" name="system.meleeRangeExtension"
              {{#if system.meleeRangeExtension}}checked{{/if}}
@@ -2216,7 +2214,7 @@
   </div>
 
   {{!-- M70 Homing Attack ──────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="homingAttack">
     <label class="checkbox-label">
       <input type="checkbox" name="system.homingAttack"
              {{#if system.homingAttack}}checked{{/if}}
@@ -2226,7 +2224,7 @@
   </div>
 
   {{!-- M69 Halve MDV ──────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="halveMDV">
     <label class="checkbox-label">
       <input type="checkbox" name="system.halveMDV"
              {{#if system.halveMDV}}checked{{/if}}
@@ -2236,7 +2234,7 @@
   </div>
 
   {{!-- M67 Mote Loan ──────────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="moteLoan">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.moteLoan.enabled"
              {{#if system.moteLoan.enabled}}checked{{/if}}
@@ -2261,7 +2259,7 @@
   </div>
 
   {{!-- M68 Willpower Gift ─────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="willpowerGift">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.willpowerGift.enabled"
              {{#if system.willpowerGift.enabled}}checked{{/if}}
@@ -2286,7 +2284,7 @@
   </div>
 
   {{!-- M71 Bypass Ammo Consumption ──────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="bypassAmmoConsumption">
     <label class="checkbox-label">
       <input type="checkbox" name="system.bypassAmmoConsumption"
              {{#if system.bypassAmmoConsumption}}checked{{/if}}
@@ -2296,7 +2294,7 @@
   </div>
 
   {{!-- M72 Sends Weapon to Elsewhere ─────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="sendsWeaponToElsewhere">
     <label class="checkbox-label">
       <input type="checkbox" name="system.sendsWeaponToElsewhere"
              {{#if system.sendsWeaponToElsewhere}}checked{{/if}}
@@ -2306,7 +2304,7 @@
   </div>
 
   {{!-- M73 Maladic Capture ──────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="capturesMalados">
     <label class="checkbox-label">
       <input type="checkbox" name="system.capturesMalados"
              {{#if system.capturesMalados}}checked{{/if}}
@@ -2316,7 +2314,7 @@
   </div>
 
   {{!-- M73 Malados Transfer ───────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="transfersMalados">
     <label class="checkbox-label">
       <input type="checkbox" name="system.transfersMalados"
              {{#if system.transfersMalados}}checked{{/if}}
@@ -2326,7 +2324,7 @@
   </div>
 
   {{!-- M74 Background Grant ───────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="grantsBackground">
     <label class="checkbox-label">
       <input type="checkbox" name="system.grantsBackground"
              {{#if system.grantsBackground}}checked{{/if}}
@@ -2336,7 +2334,7 @@
   </div>
 
   {{!-- M75 Linked NPC Companion ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="linksNpcCompanion">
     <label class="checkbox-label">
       <input type="checkbox" name="system.linksNpcCompanion"
              {{#if system.linksNpcCompanion}}checked{{/if}}
@@ -2346,7 +2344,7 @@
   </div>
 
   {{!-- M48 Virtue Roll Trigger ────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="virtueRollTrigger">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.virtueRollTrigger.enabled"
              {{#if system.virtueRollTrigger.enabled}}checked{{/if}}
@@ -2374,7 +2372,7 @@
   </div>
 
   {{!-- M15 Willpower Recovery ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="willpowerRecovery">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.willpowerRecovery.enabled"
              {{#if system.willpowerRecovery.enabled}}checked{{/if}}
@@ -2413,7 +2411,7 @@
   </div>
 
   {{!-- M17 Grants Initiation ─────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="grantsInitiation">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.grantsInitiation.enabled"
              {{#if system.grantsInitiation.enabled}}checked{{/if}}
@@ -2443,7 +2441,7 @@
   </div>  
 
   {{!-- Grants Celestial MA ────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="grantsCelestialMA">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.grantsCelestialMA"
              {{#if system.grantsCelestialMA}}checked{{/if}}
@@ -2453,7 +2451,7 @@
   </div>
 
   {{!-- M20 Artifact Ability Minimum Reduction ────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="artifactAbilityReduction">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.artifactAbilityReduction.enabled"
              {{#if system.artifactAbilityReduction.enabled}}checked{{/if}}
@@ -2476,7 +2474,7 @@
   </div>
 
   {{!-- Words-as-Workshop Method ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="wordsAsWorkshop">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.wordsAsWorkshop"
              {{#if system.wordsAsWorkshop}}checked{{/if}}
@@ -2486,7 +2484,7 @@
   </div>
 
   {{!-- M21 Essence Drain (on hit) ─────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="essenceDrain">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.essenceDrain.enabled"
              {{checked system.essenceDrain.enabled}}
@@ -2525,7 +2523,7 @@
   </div>
 
   {{!-- M22b Target Willpower Drain ─────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="targetWillpowerDrain">
     <label class="effect-enable-row">
       <input type="checkbox" name="system.targetWillpowerDrain.enabled"
              {{checked system.targetWillpowerDrain.enabled}}
@@ -2556,7 +2554,7 @@
   </div>
 
   {{!-- M28a Harm Immaterial ──────────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="harmImmaterial">
     <label class="checkbox-label">
       <input type="checkbox" name="system.harmImmaterial"
              {{#if system.harmImmaterial}}checked{{/if}}
@@ -2566,7 +2564,7 @@
   </div>
 
   {{!-- M28b Spirit Aggravated Damage ─────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="spiritAggravatedDamage">
     <label class="checkbox-label">
       <input type="checkbox" name="system.spiritAggravatedDamage"
              {{#if system.spiritAggravatedDamage}}checked{{/if}}
@@ -2576,7 +2574,7 @@
   </div>
 
   {{!-- M29 Post-Soak Damage Reduction ────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="postSoakDamageReduction">
     <div class="field-group">
       <label>{{localize "EX2E.PostSoakDamageReduction"}}</label>
       <input type="number" name="system.postSoakDamageReduction"
@@ -2586,7 +2584,7 @@
   </div>
 
   {{!-- M32 DV Bonus Formula (attack-phase bonus) ────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="dvBonusFormula">
     <div class="field-group">
       <label>{{localize "EX2E.DVBonusFormula"}}</label>
       <div class="formula-field-row">
@@ -2607,7 +2605,7 @@
   </div>
 
   {{!-- M33 Minimum Damage Reduction ───────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="minimumDamageReduction">
     <div class="field-group">
       <label>{{localize "EX2E.MinimumDamageReduction"}}</label>
       <input type="number" name="system.minimumDamageReduction"
@@ -2617,7 +2615,7 @@
   </div>
 
   {{!-- M34 Post-Soak Damage Reduction Per Mote ──────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="postSoakDamageReductionPerMote">
     <div class="field-group">
       <label>{{localize "EX2E.PostSoakDamageReductionPerMote"}}</label>
       <input type="number" name="system.postSoakDamageReductionPerMote"
@@ -2627,7 +2625,7 @@
   </div>
 
   {{!-- M35 Creature of Darkness Raw Damage Reduction ───────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="creatureOfDarknessRawDamageReduction">
     <div class="field-group">
       <label>{{localize "EX2E.CreatureOfDarknessRawDamageReduction"}}</label>
       <div class="formula-field-row">
@@ -2648,7 +2646,7 @@
   </div>
 
   {{!-- M27 Clockwork Auto-Success Conversion ─────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="clockworkAutoSuccessConversion">
     <label class="checkbox-label">
       <input type="checkbox" name="system.clockworkAutoSuccessConversion"
              {{#if system.clockworkAutoSuccessConversion}}checked{{/if}}
@@ -2658,7 +2656,7 @@
   </div>
 
   {{!-- M30 Ability Max Override ──────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="abilityMaxOverride">
     <div class="field-group">
       <label>{{localize "EX2E.AbilityMaxOverride"}}</label>
       <input type="number" name="system.abilityMaxOverride"
@@ -2668,7 +2666,7 @@
   </div>
 
   {{!-- Dynasty / Martyr Effects ──────────────────────────────────────────────── --}}
-  <div class="effect-section">
+  <div class="effect-section" data-effect="dynastyEffect">
     <div class="field-group">
       <label>{{localize "EX2E.DynastyEffect"}}</label>
       <input type="text" name="system.dynastyEffect"
@@ -2678,7 +2676,7 @@
     </div>
   </div>
 
-  <div class="effect-section">
+  <div class="effect-section" data-effect="hasMartyrOption">
     <label class="checkbox-label">
       <input type="checkbox" name="system.hasMartyrOption"
              {{#if system.hasMartyrOption}}checked{{/if}}
@@ -2697,6 +2695,8 @@
     </div>
     {{/if}}
   </div>
+
+  </div>{{!-- /effects-panel base --}}
 
   {{!-- ── UPGRADE TIERS ────────────────────────────────────────────────────────── --}}
   <div class="upgrade-tiers-section">
@@ -2779,10 +2779,10 @@
       </div>
 
       {{!-- Tier effect sections ───────────────────────────────────────────── --}}
-      <div class="tier-effects">
+      <div class="tier-effects effects-panel" data-scope="tier-{{i}}">
 
         {{!-- Attack Bonus --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="attackBonus">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.attackBonus.enabled"
                    {{#if tier.attackBonus.enabled}}checked{{/if}}
@@ -2906,7 +2906,7 @@
         </div>
 
         {{!-- DV Bonus --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="dvBonus">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.dvBonus.enabled"
                    {{#if tier.dvBonus.enabled}}checked{{/if}}
@@ -2999,7 +2999,7 @@
         </div>
 
         {{!-- Target Penalty --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="targetPenalty">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.targetPenalty.enabled"
                    {{#if tier.targetPenalty.enabled}}checked{{/if}}
@@ -3052,7 +3052,7 @@
         </div>
 
         {{!-- Mote Recovery --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="moteRecovery">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.moteRecovery.enabled"
                    {{#if tier.moteRecovery.enabled}}checked{{/if}}
@@ -3112,7 +3112,7 @@
         </div>
 
         {{!-- Soak Bonus --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="soakBonus">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.soakBonus.enabled"
                    {{#if tier.soakBonus.enabled}}checked{{/if}}
@@ -3207,7 +3207,7 @@
         </div>
 
         {{!-- Stat Boost --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="statBoost">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.statBoost.enabled"
                    {{#if tier.statBoost.enabled}}checked{{/if}}
@@ -3250,7 +3250,7 @@
         </div>
 
         {{!-- Health Grant --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="healthGrant">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.healthGrant.enabled"
                    {{#if tier.healthGrant.enabled}}checked{{/if}}
@@ -3291,7 +3291,7 @@
         </div>
 
         {{!-- Rate Bonus --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="rateBonus">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.rateBonus.enabled"
                    {{#if tier.rateBonus.enabled}}checked{{/if}}
@@ -3322,7 +3322,7 @@
         </div>
 
         {{!-- Speed Modifier --}}
-        <div class="effect-section">
+        <div class="effect-section" data-effect="speedModifier">
           <label class="effect-enable-row">
             <input type="checkbox" name="system.upgradeTiers.{{i}}.speedModifier.enabled"
                    {{#if tier.speedModifier.enabled}}checked{{/if}}
