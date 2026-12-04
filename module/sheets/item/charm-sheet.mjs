@@ -64,9 +64,7 @@ export class CharmSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       removeTierDVIgnorePenaltyType: CharmSheet.#onRemoveTierDVIgnorePenaltyType,
       addAbilityDiceBonus:              CharmSheet.#onAddAbilityDiceBonus,
       removeAbilityDiceBonus:           CharmSheet.#onRemoveAbilityDiceBonus,
-      addSupplementalKeyword:           CharmSheet.#onAddSupplementalKeyword,
       removeSupplementalKeyword:        CharmSheet.#onRemoveSupplementalKeyword,
-      addStatusImmunity:                CharmSheet.#onAddStatusImmunity,
       removeStatusImmunity:             CharmSheet.#onRemoveStatusImmunity,
       addIntimacyProtection:            CharmSheet.#onAddIntimacyProtection,
       removeIntimacyProtection:         CharmSheet.#onRemoveIntimacyProtection,
@@ -169,6 +167,11 @@ export class CharmSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ],
       weaponTags:   EX2E.weaponTags,
       allKeywords:  EX2E.charmKeywords,
+      allStatuses:  EX2E.charmStatuses,
+      statusChoices: Object.fromEntries([
+        ["", "—"],
+        ...new Set([...EX2E.charmStatuses, ...(this.document.system.statusApply?.status ? [this.document.system.statusApply.status] : [])])
+      ].map(v => Array.isArray(v) ? v : [v, v])),
       prereqSummary: describeAllPrereqs(item),
       prereqAltTypes: [
         { value: "charm",         label: game.i18n.localize("EX2E.PrereqTypeCharm") },
@@ -597,25 +600,12 @@ export class CharmSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     await this.document.update({ "system.abilityDiceBonus": current });
   }
 
-  static async #onAddSupplementalKeyword(event, target) {
-    const current = foundry.utils.deepClone(this.document.system.supplementalKeywordInjection ?? []);
-    const first = game.exalted2e?.EX2E?.charmKeywords?.[0] ?? "Unblockable";
-    current.push(first);
-    await this.document.update({ "system.supplementalKeywordInjection": current });
-  }
-
   static async #onRemoveSupplementalKeyword(event, target) {
     const index = parseInt(target.dataset.index);
     if (!Number.isFinite(index)) return;
     const current = foundry.utils.deepClone(this.document.system.supplementalKeywordInjection ?? []);
     current.splice(index, 1);
     await this.document.update({ "system.supplementalKeywordInjection": current });
-  }
-
-  static async #onAddStatusImmunity(event, target) {
-    const current = foundry.utils.deepClone(this.document.system.statusImmunity ?? []);
-    current.push("");
-    await this.document.update({ "system.statusImmunity": current });
   }
 
   static async #onRemoveStatusImmunity(event, target) {
@@ -665,6 +655,34 @@ export class CharmSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     // Stamp exalt-type as data attribute for CSS palette theming.
     this.element.dataset.exaltType = this.document.system.exaltType ?? "solar";
+
+    // Injected keywords: the select adds one chip per pick.
+    this.element.querySelectorAll("select.keyword-add").forEach(sel => {
+      sel.addEventListener("change", async ev => {
+        ev.stopPropagation();
+        const kw = sel.value;
+        sel.value = "";
+        if (!kw) return;
+        const current = foundry.utils.deepClone(this.document.system.supplementalKeywordInjection ?? []);
+        if (current.includes(kw)) return;
+        current.push(kw);
+        await this.document.update({ "system.supplementalKeywordInjection": current });
+      });
+    });
+
+    // Status immunity: the select adds one chip per pick.
+    this.element.querySelectorAll("select.status-add").forEach(input => {
+      const add = async () => {
+        const v = input.value.trim();
+        input.value = "";
+        if (!v) return;
+        const current = foundry.utils.deepClone(this.document.system.statusImmunity ?? []);
+        if (current.includes(v)) return;
+        current.push(v);
+        await this.document.update({ "system.statusImmunity": current });
+      };
+      input.addEventListener("change", ev => { ev.stopPropagation(); add(); });
+    });
 
     // Effects tab: pills, search, active-only and collapsible rows.
     this._effectsUi ??= createEffectsUiState();

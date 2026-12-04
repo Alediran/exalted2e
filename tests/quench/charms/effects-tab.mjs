@@ -48,14 +48,18 @@ export function registerCharmEffectsTab(context) {
       await charm.sheet.close();
     });
 
-    it("[CHARM-EFFECTS-03] with effects enabled, only they show, and pills filter by category", async function () {
+    it("[CHARM-EFFECTS-03] active-only is manual; once on only enabled effects show, and pills filter by category", async function () {
       const { charm } = await setup();
       await charm.update({ "system.attackBonus.enabled": true, "system.dvBonus.enabled": true });
       const panel = await openEffectsTab(charm);
-      assert.isTrue(panel.querySelector(".effects-active-only").checked, "defaults on");
+      assert.isFalse(panel.querySelector(".effects-active-only").checked, "stays off until the user turns it on");
+      assert.isFalse(section(panel, "soakBonus").hidden, "inactive effect still visible");
+      const toggle = panel.querySelector(".effects-active-only");
+      toggle.checked = true;
+      toggle.dispatchEvent(new Event("change", { bubbles: true }));
       assert.isFalse(section(panel, "attackBonus").hidden);
       assert.isFalse(section(panel, "dvBonus").hidden);
-      assert.isTrue(section(panel, "soakBonus").hidden, "inactive effect hidden");
+      assert.isTrue(section(panel, "soakBonus").hidden, "inactive effect hidden once active-only is on");
       assert.equal(pill(panel, "attack").querySelector(".effects-pill-count").textContent, "1");
 
       pill(panel, "defense").click();
@@ -127,6 +131,19 @@ export function registerCharmEffectsTab(context) {
       input.dispatchEvent(new Event("change", { bubbles: true }));
       await waitFor(() => charm.system.attackBonus.accuracyDice === "4");
       assert.equal(charm.system.attackBonus.accuracyDice, "4");
+      await charm.sheet.close();
+    });
+
+    it("[CHARM-EFFECTS-09] a disabled one-control effect is a simple row and an enabled multi-field effect is a box", async function () {
+      const { charm } = await setup();
+      await charm.update({ "system.attackBonus.enabled": true });
+      const panel = await openEffectsTab(charm);
+      assert.isTrue(section(panel, "dvHalving").classList.contains("effect-simple"), "flag is a simple row");
+      assert.isTrue(section(panel, "incomingAttackDicePenalty").classList.contains("effect-simple"), "number is a simple row");
+      assert.isFalse(section(panel, "attackBonus").classList.contains("effect-simple"), "enabled attack bonus is a box");
+      assert.isTrue(section(panel, "dvBonus").classList.contains("effect-simple"), "disabled dv bonus is a simple row");
+      assert.isTrue(section(panel, "dvBonusFormula").classList.contains("effect-field"), "formula is a field row");
+      assert.isTrue(section(panel, "abilityDiceBonus").classList.contains("effect-list"), "add-list is a list row");
       await charm.sheet.close();
     });
   });

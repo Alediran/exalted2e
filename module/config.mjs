@@ -370,6 +370,11 @@ EX2E.commandMagnitude = [0, 1, 2, 3, 4, 5];
 // Followers background: mass-combat unit Magnitude cap (index = rating 0–5)
 EX2E.followersMagnitude = [0, 1, 2, 3, 4, 5];
 
+// ── Charm Statuses ──────────────────────────────────────────────────────
+// Statuses a charm can apply (statusApply.status) and be immune to
+// (statusImmunity). The two are compared by exact name.
+EX2E.charmStatuses = ["Blinded", "Crippling", "Knockback", "Poison", "Sickness", "Silenced"];
+
 // ── Charm Keywords ──────────────────────────────────────────────────────
 // Predefined list for autocomplete / dropdown suggestions on Charm sheets.
 // Alphabetised and deduped — source categories preserved in comments below

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   EFFECT_CATEGORY_IDS, categoryOf, isEffectActive, summarizeEffect,
-  matchesFilter, categoryCounts, effectKey, resolveActiveOnly
+  matchesFilter, categoryCounts, effectKey, resolveActiveOnly, rowKind
 } from "../../module/helpers/effects-filter.mjs";
 
 describe("categoryOf", () => {
@@ -106,10 +106,36 @@ describe("effectKey and resolveActiveOnly", () => {
   it("builds scoped keys", () => {
     expect(effectKey("tier-1", "dvBonus")).toBe("tier-1:dvBonus");
   });
-  it("defaults to on, and turns itself off when nothing is active", () => {
-    expect(resolveActiveOnly(null, true)).toBe(true);
+  it("is off by default and only on when the user turned it on and something is active", () => {
+    expect(resolveActiveOnly(null, true)).toBe(false);
     expect(resolveActiveOnly(null, false)).toBe(false);
+    expect(resolveActiveOnly(true, true)).toBe(true);
     expect(resolveActiveOnly(true, false)).toBe(false);
     expect(resolveActiveOnly(false, true)).toBe(false);
+  });
+});
+
+describe("rowKind", () => {
+  const cb = { type: "checkbox" }, num = { type: "number" };
+  it("is simple for checkboxes and numbers only", () => {
+    expect(rowKind({ hasBody: false, controls: [cb] })).toBe("simple");
+    expect(rowKind({ hasBody: false, controls: [num] })).toBe("simple");
+    expect(rowKind({ hasBody: false, controls: [cb, cb] })).toBe("simple");
+  });
+  it("is a box when it has a body or nothing to edit", () => {
+    expect(rowKind({ hasBody: true, controls: [cb] })).toBe("box");
+    expect(rowKind({ hasBody: false, controls: [] })).toBe("box");
+    expect(rowKind({ hasBody: false })).toBe("box");
+  });
+  it("is a list when an add button exists, even with entries", () => {
+    expect(rowKind({ hasBody: false, hasAdd: true, controls: [] })).toBe("list");
+    expect(rowKind({ hasBody: false, hasAdd: true, controls: [{ type: "select-one" }] })).toBe("list");
+  });
+  it("is a field for one text or select control", () => {
+    expect(rowKind({ hasBody: false, controls: [{ type: "select-one" }] })).toBe("field");
+    expect(rowKind({ hasBody: false, controls: [{ type: "text" }] })).toBe("field");
+  });
+  it("is a box for several mixed controls", () => {
+    expect(rowKind({ hasBody: false, controls: [{ type: "text" }, cb] })).toBe("box");
   });
 });

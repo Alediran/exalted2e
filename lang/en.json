@@ -1096,6 +1096,8 @@
     "EffectiveMDV": "Effective MDV",
     "EffectiveSpeed": "Effective Speed",
     "EffectsActiveOnly": "Active only",
+    "EffectsAddKeyword": "+ Add keyword",
+    "EffectsAddStatus": "+ Add status",
     "EffectsCollapseAll": "Collapse all",
     "EffectsExpandAll": "Expand all",
     "EffectsNonePermanent": "No permanent effects applied.",

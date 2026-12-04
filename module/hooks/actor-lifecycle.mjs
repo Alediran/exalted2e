@@ -42,7 +42,7 @@ export async function _applyStatusEffect(actor, onFail, status) {
   const isImmune = actor.items.some(i =>
     i.type === "charm" && i.system.active &&
     Array.isArray(i.system.statusImmunity) &&
-    i.system.statusImmunity.includes(status)
+    i.system.statusImmunity.some(s => String(s).toLowerCase() === String(status).toLowerCase())
   );
   if (isImmune) return;
 

@@ -1096,6 +1096,8 @@
     "EffectiveMDV": "MDV Efectivo",
     "EffectiveSpeed": "Velocidad Efectiva",
     "EffectsActiveOnly": "Solo activos",
+    "EffectsAddKeyword": "+ Añadir palabra clave",
+    "EffectsAddStatus": "+ Añadir estado",
     "EffectsCollapseAll": "Contraer todo",
     "EffectsExpandAll": "Expandir todo",
     "EffectsNonePermanent": "No hay efectos permanentes aplicados.",
