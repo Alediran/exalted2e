@@ -1,12 +1,14 @@
 import { EX2E } from "../../config.mjs";
 import { computeWielderPenalty } from "./weapon-math.mjs";
 import { descriptionsField } from "./_shared/descriptions-field.mjs";
+import { effectiveWeaponType } from "../../helpers/weapon-sheet-helpers.mjs";
 
 const fields = foundry.data.fields;
 
 function modeSchema() {
   return new fields.SchemaField({
     name:           new fields.StringField({ initial: "" }),
+    weaponType:     new fields.StringField({ initial: "", blank: true, choices: ["", "melee", "ranged"] }),
     speed:          new fields.NumberField({ initial: 5, min: 0,  max: 10,  integer: true }),
     accuracy:       new fields.NumberField({ initial: 0, min: -5, max: 10,  integer: true }),
     damage:         new fields.NumberField({ initial: 1, min: 0,  max: 20,  integer: true }),
@@ -90,7 +92,9 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       mode.effectiveSpeed    = mode.speed    + (bonus.speed    ?? 0) + missingDots;
       mode.effectiveAccuracy = mode.accuracy + (bonus.accuracy ?? 0) - missingDots;
       mode.effectiveDamage   = mode.damage   + (bonus.damage   ?? 0);
-      mode.effectiveDefense  = mode.defense  + (bonus.defense  ?? 0) - missingDots;
+      // Ranged modes have no Defense in the rules; only the material bonus and wielder penalty apply.
+      const baseDefense      = effectiveWeaponType(mode) === "ranged" ? 0 : mode.defense;
+      mode.effectiveDefense  = baseDefense + (bonus.defense  ?? 0) - missingDots;
       mode.effectiveRate     = mode.rate     + (bonus.rate     ?? 0);
       mode.effectiveRange    = mode.range    + rangeBonus;
 

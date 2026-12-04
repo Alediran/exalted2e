@@ -92,6 +92,7 @@ import { registerActorSheets } from "./sheets/actor.mjs";
 import { registerFairfolkSheet } from "./sheets/fairfolk.mjs";
 import { registerItemSheets } from "./sheets/item.mjs";
 import { registerSplatRelocation } from "./sheets/splat-relocation.mjs";
+import { registerWeaponSheet } from "./sheets/weapon-sheet.mjs";
 import { registerCharacterContext } from "./sheets/character-context.mjs";
 import { registerCharacterActions } from "./sheets/character-actions.mjs";
 import { registerFairfolkActions } from "./sheets/fairfolk-actions.mjs";
@@ -358,6 +359,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.charms.activation-effects",     registerCharmActivationEffects,     { displayName: "Charms › Activation side effects" });
   registerBatch("exalted2e.charms.enhances",               registerCharmEnhances,              { displayName: "Charms › Enhancing permanent charms" });
   registerBatch("exalted2e.charms.effects-tab",            registerCharmEffectsTab,            { displayName: "Charms › Effects tab UI" });
+  registerBatch("exalted2e.sheets.weapon-sheet",           registerWeaponSheet,                { displayName: "Sheets › Weapon sheet tabs and chips" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

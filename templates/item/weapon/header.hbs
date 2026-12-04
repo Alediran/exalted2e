@@ -20,8 +20,11 @@
     {{#if system.attuned}}
     <span class="keyword-tag" style="color:var(--ex2e-gold-main);margin-top:4px">Attuned</span>
     {{/if}}
-    {{#if system.isBroken}}
-    <span class="keyword-tag" style="color:#c0392b;margin-top:4px">{{localize "EX2E.Broken"}}</span>
-    {{/if}}
+    <div class="weapon-toggles">
+      <label><input type="checkbox" name="system.artifact" {{#if system.artifact}}checked{{/if}}
+                    {{#unless isEditable}}disabled{{/unless}}> {{localize "EX2E.ArtifactWeapon"}}</label>
+      <label><input type="checkbox" name="system.isBroken" {{#if system.isBroken}}checked{{/if}}
+                    {{#unless isEditable}}disabled{{/unless}}> {{localize "EX2E.IsBroken"}}</label>
+    </div>
   </div>
 </div>

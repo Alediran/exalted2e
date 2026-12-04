@@ -98,6 +98,7 @@ export const TAG_AREAS = {
   "SHEET-ITEMACT": { folder: "sheets", file: "item-sheet-actions.mjs", meaning: "Charm sheet cost preview and drop zones; manse, familiar and cult drop zones" },
   "SHEET-NPCACT": { folder: "sheets", file: "npc-actions.mjs", meaning: "NPC sheet combo previews, Extra health levels, dot and box clicks" },
   "SHEET-SPLATMOVE": { folder: "sheets", file: "splat-relocation.mjs", meaning: "Splat fields relocated off the removed Splat tab" },
+  "SHEET-WEAPON": { folder: "sheets", file: "weapon-sheet.mjs", meaning: "Weapon sheet: tabs, artifact tab visibility, tag chips and mode cards" },
   "SOCIAL-ATTACK": { folder: "social", file: "attack.mjs", meaning: "Social attack pipeline, intimacy claims and ablation (focused)" },
   "SOCIAL-ATTACKSMOKE": { folder: "social", file: "attack-smoke.mjs", meaning: "Smoke: real SocialAttackDialog, motivation break, scene clear" },
   "SOCIAL-DEFENSE": { folder: "social", file: "defense.mjs", meaning: "Social defense step 2, UMI, social scene cleanup" },
