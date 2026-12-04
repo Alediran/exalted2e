@@ -1642,16 +1642,26 @@ details.charm-group > summary.charm-group-header {
 .exalted2e.item.weapon .socket-img { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: 3px; }
 
 /* Hearthstone aspect colours on the weapon's filled sockets. */
-.exalted2e.item.weapon .socket-slot[data-aspect="air"]      { --socket-color: #9ec9e8; }
-.exalted2e.item.weapon .socket-slot[data-aspect="earth"]    { --socket-color: #c08a3e; }
-.exalted2e.item.weapon .socket-slot[data-aspect="fire"]     { --socket-color: #e0583a; }
-.exalted2e.item.weapon .socket-slot[data-aspect="water"]    { --socket-color: #3aa8a0; }
-.exalted2e.item.weapon .socket-slot[data-aspect="wood"]     { --socket-color: #5fa04e; }
-.exalted2e.item.weapon .socket-slot[data-aspect="solar"]    { --socket-color: #f0c230; }
-.exalted2e.item.weapon .socket-slot[data-aspect="lunar"]    { --socket-color: #8aaac8; }
-.exalted2e.item.weapon .socket-slot[data-aspect="sidereal"] { --socket-color: #9a9ad0; }
-.exalted2e.item.weapon .socket-slot[data-aspect="abyssal"]  { --socket-color: #d04848; }
-.exalted2e.item.weapon .socket-slot[data-aspect="infernal"] { --socket-color: #6cb046; }
+.exalted2e .socket-slot[data-aspect="air"],
+.exalted2e .socket-chip[data-aspect="air"] { --socket-color: #9ec9e8; }
+.exalted2e .socket-slot[data-aspect="earth"],
+.exalted2e .socket-chip[data-aspect="earth"] { --socket-color: #c08a3e; }
+.exalted2e .socket-slot[data-aspect="fire"],
+.exalted2e .socket-chip[data-aspect="fire"] { --socket-color: #e0583a; }
+.exalted2e .socket-slot[data-aspect="water"],
+.exalted2e .socket-chip[data-aspect="water"] { --socket-color: #3aa8a0; }
+.exalted2e .socket-slot[data-aspect="wood"],
+.exalted2e .socket-chip[data-aspect="wood"] { --socket-color: #5fa04e; }
+.exalted2e .socket-slot[data-aspect="solar"],
+.exalted2e .socket-chip[data-aspect="solar"] { --socket-color: #f0c230; }
+.exalted2e .socket-slot[data-aspect="lunar"],
+.exalted2e .socket-chip[data-aspect="lunar"] { --socket-color: #8aaac8; }
+.exalted2e .socket-slot[data-aspect="sidereal"],
+.exalted2e .socket-chip[data-aspect="sidereal"] { --socket-color: #9a9ad0; }
+.exalted2e .socket-slot[data-aspect="abyssal"],
+.exalted2e .socket-chip[data-aspect="abyssal"] { --socket-color: #d04848; }
+.exalted2e .socket-slot[data-aspect="infernal"],
+.exalted2e .socket-chip[data-aspect="infernal"] { --socket-color: #6cb046; }
 .exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] {
   border-color: var(--socket-color);
   background: color-mix(in srgb, var(--socket-color) 16%, transparent);
@@ -1703,3 +1713,36 @@ details.charm-group > summary.charm-group-header {
 .exalted2e.item.weapon .mode-header { align-items: center; gap: 6px; }
 .exalted2e.item.weapon .mode-header .mode-name-input { flex: 1; width: auto; min-width: 0; }
 .exalted2e.item.weapon .mode-header .mode-type-select { flex: none; width: 7.5em; }
+
+/* Hearthstone chips under an inventory row (weapons, armor, equipment). */
+.exalted2e .item-row > .item-sockets {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.exalted2e .socket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 14em;
+  padding: 0 8px 0 3px;
+  border: 1px solid var(--socket-color, var(--ex2e-gold-mid));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--socket-color, var(--ex2e-gold-mid)) 16%, transparent);
+  font-size: calc(var(--ex2e-font-size-base) - 3px);
+  line-height: 18px;
+  color: var(--ex2e-text-primary);
+}
+.exalted2e .socket-chip-img { width: 16px; height: 16px; border: 0; border-radius: 50%; object-fit: contain; flex: none; }
+.exalted2e .socket-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.exalted2e .socket-chip-rating { flex: none; color: var(--socket-color, var(--ex2e-gold-bright)); font-weight: 600; }
+.exalted2e .socket-chip-empty {
+  padding: 0 7px;
+  border-style: dashed;
+  background: none;
+  color: var(--ex2e-text-muted);
+}
+
+.exalted2e .item-row:has(> .item-sockets) > .item-name { flex: 0 1 auto; }
