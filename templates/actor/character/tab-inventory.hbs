@@ -14,6 +14,22 @@
     <div class="item-row" data-item-id="{{w.id}}">
       <img class="item-img" src="{{w.img}}" alt="{{w.name}}">
       <span class="item-name">{{w.name}}</span>
+      {{#if w.system.hearthstoneSlots}}
+      <div class="item-sockets">
+        {{#each (lookup ../artifactSlotMap w.id) as |slot|}}
+        {{#if slot.filled}}
+        <span class="socket-chip" data-aspect="{{slot.stoneAspect}}"
+              data-tooltip="{{slot.stoneName}}{{#if slot.stoneAspectLabel}} · {{slot.stoneAspectLabel}}{{/if}} ★{{slot.stoneRating}}">
+          <img class="socket-chip-img" src="{{slot.stoneImg}}" alt="">
+          <span class="socket-chip-name">{{slot.stoneName}}</span>
+          <span class="socket-chip-rating">★{{slot.stoneRating}}</span>
+        </span>
+        {{else}}
+        <span class="socket-chip socket-chip-empty" data-tooltip="{{localize 'EX2E.EmptySocket'}}"><i class="fa-regular fa-gem"></i></span>
+        {{/if}}
+        {{/each}}
+      </div>
+      {{/if}}
       {{#with (lookup @root.weaponAmmoData w.id) as |ammoData|}}
       {{#if ammoData}}
       <select class="ammo-selector" data-weapon-id="{{w.id}}"
@@ -48,19 +64,6 @@
         <button data-action="deleteItem">🗑</button>
         {{/if}}
       </div>
-      {{#if w.system.hearthstoneSlots}}
-      <div class="hearthstone-socket-rows">
-        {{#each (lookup ../artifactSlotMap w.id) as |slot|}}
-        <div class="hearthstone-slot-row ex2e-row">
-          {{#if slot.filled}}
-          <span class="socket-label">⬡ {{slot.stoneName}} ★{{slot.stoneRating}}</span>
-          {{else}}
-          <span class="socket-label socket-empty">○ —</span>
-          {{/if}}
-        </div>
-        {{/each}}
-      </div>
-      {{/if}}
     </div>
     {{/each}}
 
@@ -137,6 +140,22 @@
     <div class="item-row" data-item-id="{{a.id}}">
       <img class="item-img" src="{{a.img}}" alt="{{a.name}}">
       <span class="item-name">{{a.name}}</span>
+      {{#if a.system.hearthstoneSlots}}
+      <div class="item-sockets">
+        {{#each (lookup ../artifactSlotMap a.id) as |slot|}}
+        {{#if slot.filled}}
+        <span class="socket-chip" data-aspect="{{slot.stoneAspect}}"
+              data-tooltip="{{slot.stoneName}}{{#if slot.stoneAspectLabel}} · {{slot.stoneAspectLabel}}{{/if}} ★{{slot.stoneRating}}">
+          <img class="socket-chip-img" src="{{slot.stoneImg}}" alt="">
+          <span class="socket-chip-name">{{slot.stoneName}}</span>
+          <span class="socket-chip-rating">★{{slot.stoneRating}}</span>
+        </span>
+        {{else}}
+        <span class="socket-chip socket-chip-empty" data-tooltip="{{localize 'EX2E.EmptySocket'}}"><i class="fa-regular fa-gem"></i></span>
+        {{/if}}
+        {{/each}}
+      </div>
+      {{/if}}
       <span class="item-stat">B{{a.system.effectiveSoak.bashing}}/L{{a.system.effectiveSoak.lethal}}/A{{a.system.effectiveSoak.aggravated}}</span>
       <span class="item-stat">Hard {{a.system.effectiveHardness}}</span>
       <span class="item-stat">Mob {{a.system.effectiveMobilityPenalty}}</span>
@@ -154,19 +173,6 @@
         <button data-action="deleteItem">🗑</button>
         {{/if}}
       </div>
-      {{#if a.system.hearthstoneSlots}}
-      <div class="hearthstone-socket-rows">
-        {{#each (lookup ../artifactSlotMap a.id) as |slot|}}
-        <div class="hearthstone-slot-row ex2e-row">
-          {{#if slot.filled}}
-          <span class="socket-label">⬡ {{slot.stoneName}} ★{{slot.stoneRating}}</span>
-          {{else}}
-          <span class="socket-label socket-empty">○ —</span>
-          {{/if}}
-        </div>
-        {{/each}}
-      </div>
-      {{/if}}
     </div>
     {{/each}}
 
@@ -370,6 +376,22 @@
     <div class="item-row" data-item-id="{{eq.id}}">
       <img class="item-img" src="{{eq.img}}" alt="{{eq.name}}">
       <span class="item-name">{{eq.name}}</span>
+      {{#if eq.system.hearthstoneSlots}}
+      <div class="item-sockets">
+        {{#each (lookup ../artifactSlotMap eq.id) as |slot|}}
+        {{#if slot.filled}}
+        <span class="socket-chip" data-aspect="{{slot.stoneAspect}}"
+              data-tooltip="{{slot.stoneName}}{{#if slot.stoneAspectLabel}} · {{slot.stoneAspectLabel}}{{/if}} ★{{slot.stoneRating}}">
+          <img class="socket-chip-img" src="{{slot.stoneImg}}" alt="">
+          <span class="socket-chip-name">{{slot.stoneName}}</span>
+          <span class="socket-chip-rating">★{{slot.stoneRating}}</span>
+        </span>
+        {{else}}
+        <span class="socket-chip socket-chip-empty" data-tooltip="{{localize 'EX2E.EmptySocket'}}"><i class="fa-regular fa-gem"></i></span>
+        {{/if}}
+        {{/each}}
+      </div>
+      {{/if}}
       {{#if eq.system.artifact}}<span class="keyword-tag">{{localize "EX2E.ArtifactItem"}}</span>{{/if}}
       <div class="item-controls">
         <button data-action="toggleEquip">{{#if eq.system.equipped}}✓{{else}}○{{/if}}</button>
@@ -378,19 +400,6 @@
         <button data-action="deleteItem">🗑</button>
         {{/if}}
       </div>
-      {{#if eq.system.hearthstoneSlots}}
-      <div class="hearthstone-socket-rows">
-        {{#each (lookup ../artifactSlotMap eq.id) as |slot|}}
-        <div class="hearthstone-slot-row ex2e-row">
-          {{#if slot.filled}}
-          <span class="socket-label">⬡ {{slot.stoneName}} ★{{slot.stoneRating}}</span>
-          {{else}}
-          <span class="socket-label socket-empty">○ —</span>
-          {{/if}}
-        </div>
-        {{/each}}
-      </div>
-      {{/if}}
     </div>
     {{/each}}
 

@@ -723,6 +723,10 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           filled:      !!stone,
           stoneId:     id,
           stoneName:   stone?.name ?? "",
+          stoneImg:    stone?.img ?? "",
+          stoneAspect: stone?.system?.hearthstoneType ?? "",
+          stoneAspectLabel: stone?.system?.hearthstoneType
+            ? game.i18n.localize(EX2E.hearthstoneTypes[stone.system.hearthstoneType] ?? "") : "",
           stoneRating: stone?.system?.rating ?? 0
         };
       });
