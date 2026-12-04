@@ -26,6 +26,7 @@ import { registerCharmUpgradeTiersSchema, registerCharmUpgradeTiersPipeline } fr
 import { registerCharmVariableCost } from "./charms/variable-cost.mjs";
 import { registerCharmWeaponArtifacts } from "./charms/weapon-artifacts.mjs";
 import { registerCharmActivationEffects } from "./charms/activation-effects.mjs";
+import { registerCharmEffectsTab } from "./charms/effects-tab.mjs";
 import { registerCharmActivationGates } from "./charms/activation-gates.mjs";
 import { registerCharmEnhances } from "./charms/enhances.mjs";
 import { registerItemLifecyclePaths } from "./documents/item-lifecycle-paths.mjs";
@@ -356,6 +357,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.charms.activation-gates",       registerCharmActivationGates,       { displayName: "Charms › Activation gates" });
   registerBatch("exalted2e.charms.activation-effects",     registerCharmActivationEffects,     { displayName: "Charms › Activation side effects" });
   registerBatch("exalted2e.charms.enhances",               registerCharmEnhances,              { displayName: "Charms › Enhancing permanent charms" });
+  registerBatch("exalted2e.charms.effects-tab",            registerCharmEffectsTab,            { displayName: "Charms › Effects tab UI" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

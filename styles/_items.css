@@ -1200,3 +1200,120 @@ details.charm-group > summary.charm-group-header {
 .afflictions-panel .affliction-intervals { font-size: var(--ex2e-font-size-xs); color: var(--ex2e-text-muted); white-space: nowrap; }
 .exalted2e.item.generic .btn-afflict { display: inline-flex; align-items: center; gap: 4px; padding: 4px var(--ex2e-gap-sm); border: 1px solid var(--ex2e-gold-dark); border-radius: var(--ex2e-border-radius); background: var(--ex2e-bg-darkest); color: var(--ex2e-gold-bright); cursor: pointer; }
 .exalted2e.item.generic .btn-afflict:hover { background: var(--ex2e-bg-hover); border-color: var(--ex2e-gold-main); }
+
+/* ── Effects tab redesign: panel, toolbar, pills, rows, fields ───────────── */
+.exalted2e.item.charm .effects-panel [hidden] { display: none !important; }
+
+.exalted2e.item.charm .effects-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ex2e-gap-sm);
+  padding: 6px 4px;
+  margin-bottom: 6px;
+  background: var(--ex2e-bg-panel);
+  border-bottom: 1px solid var(--ex2e-gold-mid);
+}
+.exalted2e.item.charm .effects-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--ex2e-gap-sm);
+}
+.exalted2e.item.charm .effects-search { flex: 1; min-width: 0; }
+.exalted2e.item.charm .effects-active-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+.exalted2e.item.charm .effects-collapse-all {
+  flex: none;
+  width: auto;
+  padding: 2px 8px;
+  font-size: 0.8em;
+}
+.exalted2e.item.charm .effects-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.exalted2e.item.charm .effects-pill {
+  width: auto;
+  height: auto;
+  padding: 1px 10px;
+  border: 1px solid var(--ex2e-gold-mid);
+  border-radius: 10px;
+  background: transparent;
+  font-size: 0.75em;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.exalted2e.item.charm .effects-pill.active {
+  background: var(--ex2e-gold-mid);
+  color: var(--ex2e-bg-darkest);
+  font-weight: bold;
+}
+.exalted2e.item.charm .effects-pill-count { font-weight: bold; margin-left: 2px; }
+
+/* Rows */
+.exalted2e.item.charm .effect-section:not(.effect-active) { opacity: 0.75; }
+.exalted2e.item.charm .effect-section.effect-active { border-color: var(--ex2e-gold-bright); }
+.exalted2e.item.charm .effect-section .effect-enable-row,
+.exalted2e.item.charm .effect-section .checkbox-label { flex: 1; }
+.exalted2e.item.charm .effect-section-header-row { align-items: stretch; }
+.exalted2e.item.charm .effect-section.effect-collapsed > .effect-body { display: none; }
+.exalted2e.item.charm .effect-summary {
+  margin-left: auto;
+  font-weight: normal;
+  font-size: 0.9em;
+  color: var(--ex2e-text-secondary);
+  display: none;
+}
+.exalted2e.item.charm .effect-section.effect-collapsed .effect-summary { display: inline; }
+.exalted2e.item.charm .effects-chevron {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.exalted2e.item.charm .effect-section.effect-collapsed .effects-chevron { transform: rotate(-90deg); }
+.exalted2e.item.charm .effect-help { opacity: 0.7; cursor: help; margin-left: 4px; }
+
+/* Fields: one grid, one label size */
+.exalted2e.item.charm .effects-panel .effect-body .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.exalted2e.item.charm .effects-panel .effect-body .field-group > label {
+  font-size: 0.75em;
+  color: var(--ex2e-text-label);
+}
+.exalted2e.item.charm .effects-panel .effect-body input[type="text"],
+.exalted2e.item.charm .effects-panel .effect-body input[type="number"],
+.exalted2e.item.charm .effects-panel .effect-body select { width: 100%; min-width: 0; }
+.exalted2e.item.charm .effects-panel .formula-field-row { display: flex; gap: 4px; align-items: center; }
+.exalted2e.item.charm .effects-panel .formula-field-row input { flex: 1; }
+.exalted2e.item.charm .effect-list-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+/* Effects toolbar: tiers scroll with the page; the base toolbar covers the tab padding. */
+.exalted2e.item.charm .effects-panel:not([data-scope="base"]) .effects-toolbar {
+  position: static;
+  background: transparent;
+  border-bottom: 0;
+  padding: 4px 0;
+}
+.exalted2e.item.charm .effects-panel[data-scope="base"] .effects-toolbar {
+  top: -6px;
+  padding-top: 10px;
+}
