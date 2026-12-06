@@ -5,16 +5,7 @@ import { placeToken } from "../_helpers/scenes.mjs";
 import { startTempCombat, advanceWheel } from "../_helpers/combat.mjs";
 import { getPendingStunts, findStuntRewardCard } from "../_helpers/stunts.mjs";
 import { bankStuntReward } from "../../../module/combat/stunt-payment.mjs";
-
-async function waitFor(predicate, { timeoutMs = 2000, intervalMs = 25 } = {}) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const ok = await predicate();
-    if (ok) return ok;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
+import { waitFor } from "../_helpers/wait.mjs";
 
 export function registerStuntRewards(context) {
   const { describe, it, assert, before, afterEach } = context;
@@ -24,7 +15,7 @@ export function registerStuntRewards(context) {
     afterEach(async () => { await sweep(); });
 
     // Test 1: In-combat banking writes the flag
-    it("[91] banks a stunt record on the combatant flag when in combat", async () => {
+    it("[COMBAT-STUNT-01] banks a stunt record on the combatant flag when in combat", async () => {
       const actor = await createTempCharacter({
         name: "Q-Stunt-Bank",
         str: 3, dex: 4, sta: 3,
@@ -54,7 +45,7 @@ export function registerStuntRewards(context) {
     });
 
     // Test 2: Out-of-combat immediate payout
-    it("[92] pays immediately when no combat is active", async () => {
+    it("[COMBAT-STUNT-02] pays immediately when no combat is active", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-Immediate" });
       await actor.update({ "system.essence.value": 5 });
       await actor.update({ "system.motes.personal.value": 0 });
@@ -71,7 +62,7 @@ export function registerStuntRewards(context) {
     });
 
     // Test 3: Drain at landed tick
-    it("[93] drains banked stunt at the combatant's landed tick", async () => {
+    it("[COMBAT-STUNT-03] drains banked stunt at the combatant's landed tick", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-Drain" });
       await actor.update({ "system.essence.value": 5, "system.motes.personal.value": 0 });
       await placeToken(actor, getTestScene());
@@ -94,7 +85,7 @@ export function registerStuntRewards(context) {
     });
 
     // Test 4: Drain gate (pass-action bump does NOT drain)
-    it("[94] does NOT drain when neither committedAction nor actedThisTick is set", async () => {
+    it("[COMBAT-STUNT-04] does NOT drain when neither committedAction nor actedThisTick is set", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-Gate" });
       await actor.update({ "system.essence.value": 5, "system.motes.personal.value": 0 });
       await placeToken(actor, getTestScene());
@@ -118,7 +109,7 @@ export function registerStuntRewards(context) {
     });
 
     // Test 5: End-of-combat killing-blow drain
-    it("[95] drains pending stunts via endCombat (killing-blow case)", async () => {
+    it("[COMBAT-STUNT-05] drains pending stunts via endCombat (killing-blow case)", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-EndCombat" });
       await actor.update({ "system.essence.value": 5, "system.motes.personal.value": 0 });
       await placeToken(actor, getTestScene());
@@ -142,7 +133,7 @@ export function registerStuntRewards(context) {
     });
 
     // Test 6: Aggregate drain (three records, one card)
-    it("[96] aggregates multiple banked records into one card and one update", async () => {
+    it("[COMBAT-STUNT-06] aggregates multiple banked records into one card and one update", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-Aggregate" });
       await actor.update({ "system.essence.value": 5, "system.motes.personal.value": 0 });
       await placeToken(actor, getTestScene());
@@ -169,7 +160,7 @@ export function registerStuntRewards(context) {
     });
 
     // Test 7: NPC no-op
-    it("[97] is a silent no-op when actor.type !== 'character'", async () => {
+    it("[COMBAT-STUNT-07] is a silent no-op when actor.type !== 'character'", async () => {
       const npc = await Actor.create({
         name: "Q-Stunt-NPC",
         type: "npc",

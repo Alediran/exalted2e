@@ -4,20 +4,12 @@ import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
 import { sweep, cleanupOnAfter, register } from "../_helpers/cleanup.mjs";
 import { createTempCharacter }     from "../_helpers/actors.mjs";
 import { placeToken }              from "../_helpers/scenes.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate returns truthy or `timeoutMs` elapses.
  * Used to await async click handlers that have no completion signal.
  */
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await predicate()) return true;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /** Find the rendered chat-card element for a given message id. */
 function findCardElement(messageId) {
   return document.querySelector(`[data-message-id="${messageId}"] .ex2e-attack-card`);
@@ -119,7 +111,7 @@ export function registerKnockbackSmoke(context) {
     // missing-content in v13. The test instead serves as E2E coverage:
     // confirm the auto-apply path actually invokes the chain end-to-end
     // (damage applied, token moved, AE created, content re-rendered).
-    it("[11] auto-apply path runs the chain end-to-end", async function () {
+    it("[ATTACK-KNOCKBACKSMOKE-01] auto-apply path runs the chain end-to-end", async function () {
       // Stub strategy:
       //   • The damage roll uses `new Roll(formula).evaluate()` directly —
       //     NOT ExaltedRoll.rollPool. We stub Roll.prototype.evaluate to
@@ -199,7 +191,8 @@ export function registerKnockbackSmoke(context) {
     });
 
     // S2: Manual-apply path — covers the .btn-apply-damage handler.
-    it("[12] manual-apply path runs the chain after the user clicks Apply Damage", async function () {
+    // Fails if: the .btn-apply-damage handler stops running the knockback chain, or the chain stops recording knockdownResolution="auto-knocked-down" / applying Prone.
+    it("[ATTACK-KNOCKBACKSMOKE-02] manual-apply path runs the chain after the user clicks Apply Damage", async function () {
       // Same stub strategy as S1:
       //   • Roll.prototype.evaluate → 5 dice showing face 7 (rawDamage=5).
       //   • ExaltedRoll.rollPool → 0 successes (knockdown auto-fail → Prone).
@@ -249,6 +242,8 @@ export function registerKnockbackSmoke(context) {
 
       const resolution = message.flags.exalted2e.attack.knockback;
       assert.ok(resolution.fired, "knockback fired");
+      assert.equal(resolution.knockdownResolution, "auto-knocked-down",
+        "NPC defender fails the stubbed knockdown-resist roll on the manual path too");
       assert.notEqual(defToken.x, startX, "token moved");
       assert.notEqual(defender.system.health.lethal, startLethal, "damage applied via manual button");
 

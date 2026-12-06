@@ -5,20 +5,12 @@ import { placeToken }                     from "../_helpers/scenes.mjs";
 import { startTempCombat, advanceToActor } from "../_helpers/combat.mjs";
 import { createTempWeapon }               from "../_helpers/weapons.mjs";
 import { createTempCharm }                from "../_helpers/charms.mjs";
+import { waitFor } from "../_helpers/wait.mjs";
 
 /**
  * Poll until predicate truthy or timeoutMs elapses. Mirrors the
  * sorcery-shaping-smoke pattern.
  */
-async function waitFor(predicate, { timeoutMs = 3000, intervalMs = 50 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await predicate()) return true;
-    await new Promise(r => setTimeout(r, intervalMs));
-  }
-  throw new Error(`waitFor: predicate never returned truthy within ${timeoutMs}ms`);
-}
-
 /** Find the open AttackDialog DOM (DEFAULT_OPTIONS.classes carries `attack-dialog`). */
 function findOpenAttackDialog() {
   return document.querySelector(".attack-dialog");
@@ -60,7 +52,7 @@ export function registerAttackCharmSmoke(context) {
     afterEach(sweep);
 
     // S1: Real AttackDialog flow — open, click confirm, verify chat card.
-    it("[69] real AttackDialog: open → confirm → chat card posted with snapshot", async function () {
+    it("[ATTACK-CHARMSMOKE-01] real AttackDialog: open → confirm → chat card posted with snapshot", async function () {
       const attacker = await createTempCharacter({ name: "AtkSmoke", str: 4, dex: 4 });
       const defender = await createTempCharacter({ name: "DefSmoke", dex: 3 });
       await attacker.update({ "system.essence.value": 5 });
@@ -97,7 +89,7 @@ export function registerAttackCharmSmoke(context) {
     });
 
     // S2: Real charm activation + real Reverse from chat card.
-    it("[70] real charm activation: skipXpConfirm path → chat card → click Reverse → motes restored", async function () {
+    it("[ATTACK-CHARMSMOKE-02] real charm activation: skipXpConfirm path → chat card → click Reverse → motes restored", async function () {
       const actor = await createTempCharacter({ name: "CharmSmoker" });
       await actor.update({
         "system.essence.value": 5,

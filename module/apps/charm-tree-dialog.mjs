@@ -64,6 +64,7 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       [game.i18n.localize('EX2E.ExaltInfernal'),    'infernal'],
       [game.i18n.localize('EX2E.ExaltAlchemical'),  'alchemical'],
       [game.i18n.localize('EX2E.ExaltMartialArts'), 'martialarts'],
+      [game.i18n.localize('EX2E.ExaltFairfolk'),    'fairfolk'],
     ];
 
     // Group options: [{ label: string|null, options: [[label,key],…] }]
@@ -103,7 +104,7 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (et === 'martialarts') {
       // Collect style name → tier; first entry wins (all charms in a style share the same tier)
       const styleTier = new Map();
-      const maPack = game.packs.get('exalted2e.martialarts');
+      const maPack = game.packs.get('exalted2e-compendium.martialarts');
       if (maPack) {
         const index = await maPack.getIndex({
           fields: ['system.martialArtsStyleName', 'system.martialArtsTier', 'type'],
@@ -139,6 +140,11 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       if (other.length) groups.push({ label: 'Other', options: other.sort().map(n => [n, n]) });
       return groups;
+    }
+    if (et === 'fairfolk') {
+      const graceKeys = ['cup', 'ring', 'staff', 'sword', 'heart'];
+      const opts = graceKeys.map(k => [game.i18n.localize(`EX2E.Grace${k.charAt(0).toUpperCase()}${k.slice(1)}`), k]);
+      return [{ label: null, options: opts }];
     }
     // Solar, DB, Sidereal, Abyssal → abilities
     const opts = (EX2E.abilities ?? [])
@@ -333,7 +339,7 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // System pack — MA charms are in a separate pack from regular charms
     if (this.#sources.systemPack) {
-      const packId = et === 'martialarts' ? 'exalted2e.martialarts' : 'exalted2e.charms';
+      const packId = et === 'martialarts' ? 'exalted2e-compendium.martialarts' : 'exalted2e-compendium.charms';
       const pack = game.packs.get(packId);
       if (pack) {
         const docs = await pack.getDocuments({ type: 'charm' });
@@ -381,7 +387,7 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const externalUids = new Map();
 
     if (this.#sources.systemPack) {
-      const pack = game.packs.get('exalted2e.charms');
+      const pack = game.packs.get('exalted2e-compendium.charms');
       if (pack) {
         const index = await pack.getIndex({
           fields: ['type', 'system.charmUid', 'system.ability', 'system.exaltType'],

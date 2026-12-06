@@ -13,6 +13,7 @@ import { CharacterData }    from "../data/actor/character-data.mjs";
 import { NpcData }          from "../data/actor/npc-data.mjs";
 import { UnitData }         from "../data/actor/unit-data.mjs";
 import { VehicleData }      from "../data/actor/vehicle-data.mjs";
+import { FairFolkData }    from "../data/actor/fairfolk-data.mjs";
 import { CharmData }        from "../data/item/charm-data.mjs";
 import { SpellData }        from "../data/item/spell-data.mjs";
 import { WeaponData }       from "../data/item/weapon-data.mjs";
@@ -85,6 +86,7 @@ export function registerDocuments() {
     npc:       NpcData,
     unit:      UnitData,
     vehicle:   VehicleData,
+    fairfolk:  FairFolkData,
   };
   CONFIG.Item.dataModels = {
     charm:      CharmData,
@@ -176,10 +178,12 @@ export function registerDocuments() {
     crippled:        { id: "crippled",        name: "EX2E.StatusCrippled",        img: "icons/svg/blood.svg",   flags: { exalted2e: { internalPenalty: { value: 1, type: "physical" }, crippled: true } } },
     // Dematerialized: spirit is in the spirit world; only harmImmaterial attacks can hit.
     dematerialized:  { id: "dematerialized",  name: "EX2E.StatusDematerialized",  img: "icons/svg/eye.svg",     flags: { exalted2e: { dematerialized: true } } },
+    // Shaped: raksha is wearing their natural form; required to activate ShapedOnly charms.
+    shaped:          { id: "shaped",          name: "EX2E.StatusShaped",          img: "icons/magic/symbols/runes-star-magenta.webp", flags: { exalted2e: { shaped: true } } },
   });
   // Unit mass-combat states — pushed as plain array entries so toggleStatusEffect / .find() can locate them by id.
   CONFIG.statusEffects.push(
-    { id: "unit-hesitating", name: "EX2E.StatusHesitating", img: "icons/svg/stun.svg"  },
+    { id: "unit-hesitating", name: "EX2E.StatusHesitating", img: "icons/svg/daze.svg"  },
     { id: "unit-engaged",    name: "EX2E.StatusEngaged",    img: "icons/svg/net.svg"   },
     { id: "unit-disbanded",  name: "EX2E.StatusDisbanded",  img: "icons/svg/skull.svg" },
   );

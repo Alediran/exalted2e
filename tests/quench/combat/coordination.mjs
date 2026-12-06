@@ -1,69 +1,68 @@
-import { assertTestWorld } from "../_helpers/world.mjs";
+import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
+import { sweep, register }              from "../_helpers/cleanup.mjs";
+import { placeToken }                   from "../_helpers/scenes.mjs";
+import { startTempCombat }              from "../_helpers/combat.mjs";
+
+/**
+ * Build a one-combatant combat, give a separate actor a coordination AE
+ * expiring at `expiryOffset` ticks relative to the tick the committed action
+ * lands on, commit the combatant for `speed` ticks, and return the AE id
+ * together with the target actor. The loop under test is in
+ * ExaltedCombat#advanceCurrentByTicks (it scans every game actor).
+ */
+async function commitWithCoordinationAE(expiryOffset, speed = 3) {
+  const actor  = await Actor.create({ name: "QCoordActor",  type: "character" });
+  const target = await Actor.create({ name: "QCoordTarget", type: "character" });
+  register(actor);
+  register(target);
+  await placeToken(actor, getTestScene(), { x: 0, y: 0 });
+  const combat = await startTempCombat([actor]);
+
+  // advanceCurrentByTicks sets the committer's initiative to currentTick + speed
+  // and, as the only combatant, it is then the combatant that sets newTick.
+  const newTick = combat.currentTick + speed;
+  const [ae] = await target.createEmbeddedDocuments("ActiveEffect", [{
+    name: "Test Coordination",
+    flags: {
+      exalted2e: {
+        dvPenalty:          { type: "both", value: 2 },
+        dvRefreshable:      false,
+        coordinationExpiry: { tick: newTick + expiryOffset }
+      }
+    }
+  }]);
+
+  await combat.advanceCurrentByTicks(speed);
+  return { combat, target, aeId: ae.id, newTick };
+}
 
 export function registerCoordinationTests(context) {
-  const { describe, it, assert, before, after } = context;
-
-  let coordinator, target;
+  const { describe, it, assert, before, afterEach } = context;
 
   before(assertTestWorld);
-
-  before(async () => {
-    coordinator = await Actor.create({ name: "QCoordinator", type: "character" });
-    target      = await Actor.create({ name: "QTarget",      type: "character" });
-  });
-
-  after(async () => {
-    await coordinator?.delete();
-    await target?.delete();
-  });
+  afterEach(sweep);
 
   describe("coordination AE expiry", () => {
-    it("AE with expiry.tick=5 persists while newTick=5", async () => {
-      const ae = await target.createEmbeddedDocuments("ActiveEffect", [{
-        name: "Test Coordination",
-        flags: {
-          exalted2e: {
-            dvPenalty:          { type: "both", value: 2 },
-            dvRefreshable:      false,
-            coordinationExpiry: { tick: 5 }
-          }
-        }
-      }]);
-      // Simulate the cleanup predicate with newTick = 5 (5 < 5 is false → AE stays)
-      const newTick = 5;
-      const toDelete = [];
-      for (const a of game.actors) {
-        for (const ef of a.effects) {
-          const expiry = ef.flags?.exalted2e?.coordinationExpiry;
-          if (expiry && expiry.tick < newTick) toDelete.push({ actor: a, aeId: ef.id });
-        }
-      }
-      assert.isFalse(toDelete.some(x => x.aeId === ae[0].id),
-        "AE with tick=5 should survive when newTick=5");
-      await ae[0].delete();
+    // Fails if: the coordination expiry loop in ExaltedCombat#advanceCurrentByTicks uses `<=` instead of `<` (or deletes AEs whose expiry tick equals the new tick).
+    it("[COMBAT-COORD-01] AE with expiry.tick=5 persists while newTick=5", async function () {
+      this.timeout(20000);
+      const { combat, target, aeId, newTick } = await commitWithCoordinationAE(0);
+
+      assert.equal(combat.combatant?.initiative, newTick,
+        "precondition: the wheel landed on the tick the AE expires at");
+      assert.ok(target.effects.get(aeId),
+        "AE whose expiry tick equals the new tick should survive");
     });
 
-    it("AE with expiry.tick=4 is removed when newTick=5", async () => {
-      await target.createEmbeddedDocuments("ActiveEffect", [{
-        name: "Test Coordination Expired",
-        flags: {
-          exalted2e: {
-            dvPenalty:          { type: "both", value: 2 },
-            dvRefreshable:      false,
-            coordinationExpiry: { tick: 4 }
-          }
-        }
-      }]);
-      const sizeBefore = target.effects.size;
-      // Simulate the cleanup loop with newTick = 5
-      const newTick = 5;
-      const toDelete = [];
-      for (const ef of target.effects) {
-        const expiry = ef.flags?.exalted2e?.coordinationExpiry;
-        if (expiry && expiry.tick < newTick) toDelete.push(ef.id);
-      }
-      await target.deleteEmbeddedDocuments("ActiveEffect", toDelete);
-      assert.equal(target.effects.size, sizeBefore - 1, "Expired AE should be removed");
+    // Fails if: the coordination expiry loop in ExaltedCombat#advanceCurrentByTicks stops deleting AEs whose expiry tick is below the new tick.
+    it("[COMBAT-COORD-02] AE with expiry.tick=4 is removed when newTick=5", async function () {
+      this.timeout(20000);
+      const { combat, target, aeId, newTick } = await commitWithCoordinationAE(-1);
+
+      assert.equal(combat.combatant?.initiative, newTick,
+        "precondition: the wheel landed on the expected tick");
+      assert.notOk(target.effects.get(aeId),
+        "AE whose expiry tick is below the new tick should be removed");
     });
   });
 }

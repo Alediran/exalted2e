@@ -4,6 +4,29 @@ import { getOutOfAspectSurcharge, getForeignCharmSurcharge, getCelestialMASurcha
 import { computeFoiSurcharge } from "../helpers/foi-helpers.mjs";
 import { SCOPE_TO_TYPE } from "../rolls/charm-event-math.mjs";
 import { initialRemainingActions } from "../helpers/charm-deactivation.mjs";
+import { EX2E } from "../config.mjs";
+import { itemCardFamily } from "../helpers/chat-card.mjs";
+import { itemDescription } from "../helpers/localize-description.mjs";
+
+/**
+ * Item hook runs (_onCreate auto-activation, _onUpdate effect sync) that are still working.
+ * Foundry does not wait for these hooks, so a caller that must know the work is done
+ * (the Quench cleanup, before it deletes the actor the effects belong to) awaits
+ * settlePendingItemHooks().
+ */
+export const pendingItemHooks = new Set();
+
+/** Resolve when every running item hook has finished (or failed). */
+export async function settlePendingItemHooks() {
+  await Promise.allSettled([...pendingItemHooks]);
+}
+
+function trackItemHook(run) {
+  pendingItemHooks.add(run);
+  const done = () => pendingItemHooks.delete(run);
+  run.then(done, done);
+  return run;
+}
 
 /**
  * ExaltedItem – extends the base Foundry Item document.
@@ -21,7 +44,11 @@ export class ExaltedItem extends Item {
   }
 
   /** @override — auto-activate permanent charms when added to an actor. */
-  async _onCreate(data, options, userId) {
+  _onCreate(data, options, userId) {
+    return trackItemHook(this._onCreateWork(data, options, userId));
+  }
+
+  async _onCreateWork(data, options, userId) {
     await super._onCreate(data, options, userId);
     if (game.userId !== userId) return;
     if (this.type !== "charm" || this.system.duration !== "permanent" || !this.actor) return;
@@ -29,7 +56,11 @@ export class ExaltedItem extends Item {
   }
 
   /** @override — re-sync synth AEs for permanent charms when their system data changes. */
-  async _onUpdate(changed, options, userId) {
+  _onUpdate(changed, options, userId) {
+    return trackItemHook(this._onUpdateWork(changed, options, userId));
+  }
+
+  async _onUpdateWork(changed, options, userId) {
     await super._onUpdate(changed, options, userId);
     if (game.userId !== userId) return;
     if (this.type !== "charm" || this.system.duration !== "permanent" || !this.actor) return;
@@ -136,6 +167,15 @@ export class ExaltedItem extends Item {
   }
 
   /**
+   * Mark this weapon, armor, or equipment as broken or repaired.
+   * @param {boolean} [broken=true]
+   */
+  async setBroken(broken = true) {
+    if (!["weapon", "armor", "equipment"].includes(this.type)) return;
+    return this.update({ "system.isBroken": broken });
+  }
+
+  /**
    * Block deletion of the system-managed Unarmed Attacks weapon, and return
    * committed motes to the pool if an attuned artifact is deleted.
    */
@@ -223,6 +263,18 @@ export class ExaltedItem extends Item {
       }
     }
 
+    // ── ShapedOnly gate ────────────────────────────────────────────────────
+    // ShapedOnly charms require the raksha to be currently Shaped — wearing
+    // their natural raksha form rather than a mortal Assumption.
+    if (!turningOff && this.system.keywords?.includes("ShapedOnly")) {
+      if (!actor.statuses?.has("shaped")) {
+        ui.notifications.warn(
+          game.i18n.format("EX2E.ShapedOnlyCharmForbidden", { name: this.name })
+        );
+        return false;
+      }
+    }
+
     // ── Axiomatic gate ─────────────────────────────────────────────────────
     // Axiomatic charms cannot be used by creatures of the Void.
     if (!turningOff && (this.system.keywords ?? []).includes("Axiomatic")) {
@@ -281,11 +333,11 @@ export class ExaltedItem extends Item {
 
     // ── Breeding gate ──────────────────────────────────────────────────────
     if (!turningOff && (this.system.minBreeding ?? 0) > 0) {
-      const actorBreeding = actor.system.breeding ?? 0;
+      const actorBreeding = actor.system.breedingBonus?.rating ?? 0;
       if (actorBreeding < this.system.minBreeding) {
-        ui.notifications.warn(
-          `${this.name} requires Breeding ${this.system.minBreeding} (you have ${actorBreeding}).`
-        );
+        ui.notifications.warn(game.i18n.format("EX2E.CharmRequiresBreeding", {
+          name: this.name, min: this.system.minBreeding, have: actorBreeding
+        }));
         return false;
       }
     }
@@ -473,6 +525,14 @@ ${capWarning}`;
         motesOverride = (costParsed?.motes ?? 0) + surcharge;
       }
 
+      // Resolve variable gossamer cost (Xg).
+      let gossamerOverride;
+      if (costParsed?.gossamerVar) {
+        const resolved = await this._resolveVariableGossamerCost(costParsed);
+        if (resolved === null) return false;
+        gossamerOverride = resolved;
+      }
+
       // ── Touch gate ─────────────────────────────────────────────────────
       // Touch charms on a non-consenting target require a Dex+MA attack to
       // establish physical contact before the costs are spent. No target =
@@ -483,7 +543,7 @@ ${capWarning}`;
           ?? null;
         if (touchTarget) {
           const dex = actor.system.attributes?.dexterity?.value ?? 0;
-          const ma  = actor.system.abilities?.martialarts?.value ?? 0;
+          const ma  = actor.system.abilities?.martialArts?.value ?? 0;
           const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
           const touchRoll = await new ExaltedRoll({ pool: Math.max(1, dex + ma), actorName: actor.name }).evaluate();
           const touchDV   = touchTarget.currentDodgeDV ?? 0;
@@ -502,7 +562,7 @@ ${capWarning}`;
       const isOffensive = this._isCharmOffensive();
       ledger = await this._spendActivationCosts(
         { ...cost, formula: _effectiveCostFormula },
-        { motePool, skipXpConfirm, motesOverride, allowOverdrive: isOffensive }
+        { motePool, skipXpConfirm, motesOverride, gossamerOverride, allowOverdrive: isOffensive }
       );
       if (!ledger) return false;
 
@@ -1082,13 +1142,15 @@ ${capWarning}`;
     return false;
   }
 
-  async _spendActivationCosts(cost, { motePool = "peripheral", skipXpConfirm = false, motesOverride, allowOverdrive = true } = {}) {
+  async _spendActivationCosts(cost, { motePool = "peripheral", skipXpConfirm = false, motesOverride, gossamerOverride, allowOverdrive = true } = {}) {
     const actor = this.actor;
     if (!actor) return null;
 
     const {
-      moteCost, willpowerCost, bashingCost, lethalCost, aggravatedCost, xpCost
+      moteCost, willpowerCost, bashingCost, lethalCost, aggravatedCost, xpCost, gossamerCost: _gossamerBase
     } = normalizeCost(cost, { motesOverride });
+
+    const gossamerCost = gossamerOverride !== undefined ? gossamerOverride : _gossamerBase;
 
     const ledger = {
       moteBreakdown: null,
@@ -1096,7 +1158,8 @@ ${capWarning}`;
       bashing:       0,
       lethal:        0,
       aggravated:    0,
-      xp:            0
+      xp:            0,
+      gossamer:      0
     };
 
     // XP is irrecoverable in-world — confirm before touching anything.
@@ -1167,6 +1230,15 @@ ${capWarning}`;
       ledger.willpower = willpowerCost;
     }
 
+    // Gossamer (Fair Folk).
+    if (gossamerCost > 0) {
+      const currentG = Number(actor.system.gossamer?.value) || 0;
+      await actor.update({
+        "system.gossamer.value": Math.max(0, currentG - gossamerCost)
+      });
+      ledger.gossamer = gossamerCost;
+    }
+
     // Health costs — sequential so wound-cap / incapacitation runs per bucket.
     if (bashingCost    > 0) { await actor.applyDamage(bashingCost,    "bashing");    ledger.bashing    = bashingCost; }
     if (lethalCost     > 0) { await actor.applyDamage(lethalCost,     "lethal");     ledger.lethal     = lethalCost; }
@@ -1182,6 +1254,42 @@ ${capWarning}`;
     }
 
     return ledger;
+  }
+
+  /**
+   * Prompt the player to choose how much Gossamer to spend for an Xg cost.
+   * Returns the total gossamer to spend (fixed base + chosen variable amount),
+   * or null if cancelled.
+   *
+   * @param {ParsedCost} parsed  Pre-parsed result of parseCostFormula(cost.formula).
+   * @returns {Promise<number|null>}
+   */
+  async _resolveVariableGossamerCost(parsed) {
+    if (!parsed?.gossamerVar) return parsed?.gossamer ?? 0;
+    const actor   = this.actor;
+    const current = actor?.system?.gossamer?.value ?? 0;
+    const result  = await foundry.applications.api.DialogV2.wait({
+      window:  { title: game.i18n.format("EX2E.VariableGossamerPromptTitle", { name: this.name }) },
+      content: `<div style="padding:8px">
+        <p>${game.i18n.localize("EX2E.SelectGossamerPrompt")}</p>
+        <div class="form-group">
+          <label>${game.i18n.localize("EX2E.Gossamer")}</label>
+          <input type="number" name="gossamer" value="1" min="0" max="${current}" style="width:60px">
+        </div>
+      </div>`,
+      buttons: [
+        { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
+          callback: (_ev, _btn, dialog) => {
+            const v = parseInt(dialog.element.querySelector("input[name=gossamer]")?.value ?? "0", 10);
+            return Math.max(0, isNaN(v) ? 0 : v);
+          }
+        },
+        { action: "cancel", label: game.i18n.localize("EX2E.Cancel") }
+      ],
+      rejectClose: false
+    });
+    if (result == null || result === "cancel") return null;
+    return (parsed.gossamer ?? 0) + result;
   }
 
   /**
@@ -1565,11 +1673,19 @@ ${capWarning}`;
    *       spawnedWeapon, rolledInstant }
    */
   async sendToChat({ activation = null } = {}) {
+    const sys = this.system ?? {};
+    const isCharm = this.type === "charm";
+    const typeLabel = game.i18n.localize(CONFIG.Item?.typeLabels?.[this.type] ?? this.type);
     const templateData = {
-      item:  this,
-      actor: this.actor,
+      item:         this,
+      actor:        this.actor,
       activation,
-      canReverse: !!activation && !!this.actor
+      canReverse:   !!activation && !!this.actor,
+      cardFamily:   itemCardFamily(this.type),
+      cardSubtitle: [this.actor?.name, typeLabel].filter(Boolean).join(" · "),
+      charmTypeLabel: isCharm && sys.charmType ? game.i18n.localize(EX2E.charmTypes[sys.charmType] ?? sys.charmType) : "",
+      durationLabel:  isCharm && sys.duration  ? game.i18n.localize(EX2E.durations[sys.duration] ?? sys.duration)   : "",
+      hasDescription: !!String(itemDescription(this) ?? "").trim(),
     };
     const content = await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/item-card.hbs",
@@ -1624,7 +1740,8 @@ export async function sendCombinedActivationCard(actor, entries, { title = "", i
 
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/charm-activation-combined.hbs",
-    { title, actorName: actor.name, entries: processedEntries, canReverse: processedEntries.length > 0, socialSubtle }
+    { title: title || game.i18n.localize("EX2E.CombinedActivationTitle"),
+      actorName: actor.name, entries: processedEntries, canReverse: processedEntries.length > 0, socialSubtle }
   );
   const speaker = ChatMessage.getSpeaker({ actor });
   const flags = {

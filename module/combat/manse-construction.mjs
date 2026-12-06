@@ -1,5 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
-import { mansePowerDesignReqs, canDesignPower, simulateManseDamage } from "../helpers/manse-geomancy.mjs";
+import { mansePowerDesignReqs, canDesignPower, simulateManseDamage, manseCardSubtitle } from "../helpers/manse-geomancy.mjs";
 
 function _rating(manse) {
   const bg = manse.parent?.items.get(manse.system.backgroundId);
@@ -14,10 +14,17 @@ function _traits(actor) {
     occult:       s.abilities?.occult?.value         ?? 0,
   };
 }
-async function _card(actor, title, lines, warning = "") {
+/** Post a manse card. Takes the manse item so the card can name it. */
+async function _card(manse, title, lines, warning = "") {
+  const actor = manse?.parent ?? null;
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/manse-construction-card.hbs",
-    { actorName: actor?.name ?? "", title, lines, warning }
+    {
+      actorName: actor?.name ?? "",
+      manseName: manse?.name ?? "",
+      subtitle:  manseCardSubtitle(manse?.name, actor?.name),
+      title, lines, warning,
+    }
   );
   await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
 }
@@ -41,7 +48,7 @@ export async function rollManseCapping(manse) {
   } else {
     lines.push(game.i18n.localize("EX2E.ManseCappingFailed"));
   }
-  await _card(actor, game.i18n.localize("EX2E.ManseCappingTitle"), lines, warning);
+  await _card(manse, game.i18n.localize("EX2E.ManseCappingTitle"), lines, warning);
 }
 
 /** Per-power design roll: Int + lowest(Occult,Lore) vs (cost+3); prereq Lore & Occult >= cost+2. */
@@ -68,12 +75,11 @@ export async function rollDesignPower(manse, index) {
   else if (roll.successes >= difficulty) { next[index].status = "designed"; line = game.i18n.localize("EX2E.MansePowerDesignSuccess"); }
   else { next[index].status = "pending"; line = game.i18n.localize("EX2E.MansePowerDesignFail"); }
   await manse.update({ "system.powers": next });
-  await _card(actor, game.i18n.format("EX2E.ManseDesignTitle", { name: power.name }), [line], "");
+  await _card(manse, game.i18n.format("EX2E.ManseDesignTitle", { name: power.name }), [line], "");
 }
 
 /** Apply post-soak damage, cascading Power Failures; rolls the maintenance-modified buildup die per failure. */
 export async function applyManseDamage(manse, amount) {
-  const actor  = manse.parent;
   const rating = _rating(manse);
   const s      = manse.system;
   const sim = simulateManseDamage(
@@ -86,14 +92,14 @@ export async function applyManseDamage(manse, amount) {
     const eff = Math.max(0, rating - (s.powerFailures + i + 1));
     const die = await new Roll("1d10").evaluate();
     const buildup = (die.total - maint) < 1;
-    await _card(actor,
+    await _card(manse,
       game.i18n.localize("EX2E.MansePowerFailureTitle"),
       [ game.i18n.format("EX2E.MansePowerFailureLevel", { rating: eff }),
         game.i18n.localize("EX2E.MansePowerFailureHearthstone") ],
       buildup ? game.i18n.localize("EX2E.ManseEssenceBuildup") : "");
   }
   if (sim.destroyed) {
-    await _card(actor, game.i18n.localize("EX2E.ManseDestroyedTitle"),
+    await _card(manse, game.i18n.localize("EX2E.ManseDestroyedTitle"),
       [ game.i18n.localize("EX2E.ManseDestroyed") ], game.i18n.localize("EX2E.ManseEssenceBuildup"));
   }
 }
@@ -116,5 +122,5 @@ export async function rollManseRepair(manse) {
   } else {
     line = game.i18n.localize("EX2E.ManseRepairFail");
   }
-  await _card(actor, game.i18n.localize("EX2E.ManseRepairTitle"), [line], "");
+  await _card(manse, game.i18n.localize("EX2E.ManseRepairTitle"), [line], "");
 }

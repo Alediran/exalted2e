@@ -1,8 +1,11 @@
 import { ExaltedRoll } from "../../rolls/exalted-roll.mjs";
+import { EX2E } from "../../config.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
 import { editImageAction } from "../_edit-image.mjs";
 import { ex2eCan } from "../../helpers/permissions.mjs";
 import { parseCostFormula } from "../../rolls/activation-ledger.mjs";
+import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
+import { buildItemChatHtml } from "../../helpers/inline-cards.mjs";
 
 const { ActorSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -14,7 +17,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static DEFAULT_OPTIONS = {
     classes:  ["exalted2e", "actor", "npc"],
-    position: { width: 580, height: 640 },
+    position: { width: 738, height: 640 },
     window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -32,7 +35,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       activateCharm:      NpcSheet.#onActivateCharm,
       addAttack:          NpcSheet.#onAddAttack,
       deleteAttack:       NpcSheet.#onDeleteAttack,
-      rollNpcAttack:      NpcSheet.#onRollNpcAttack
+      rollNpcAttack:      NpcSheet.#onRollNpcAttack,
+      openCharmTree:      NpcSheet.#onOpenCharmTree
     }
   };
 
@@ -82,12 +86,62 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       };
     });
 
+    let extraHealthLevels = null;
+    if (sys.isExtra) {
+      const agg  = Math.min(sys.health.aggravated ?? 0, 3);
+      const let_ = Math.min(sys.health.lethal     ?? 0, 3 - agg);
+      const bash = Math.min(sys.health.bashing    ?? 0, 3 - agg - let_);
+      const total = agg + let_ + bash;
+      const cls  = i => i < agg ? "aggravated" : i < agg + let_ ? "lethal" : i < total ? "bashing" : "empty";
+      const mark = c => c === "aggravated" ? "X" : c === "lethal" ? "/" : c === "bashing" ? "\\" : "";
+      const box  = i => { const c = cls(i); return { dmgClass: c, mark: mark(c) }; };
+      const incCls = total >= 3 ? cls(2) : "empty";
+      extraHealthLevels = [
+        { label: "-0",  ...box(0) },
+        { label: "-1",  ...box(1) },
+        { label: "-3",  ...box(2) },
+        { label: "Inc", dmgClass: incCls, mark: mark(incCls) }
+      ];
+    }
+
+    const cap = k => k.charAt(0).toUpperCase() + k.slice(1);
+    const attributeGroups = [
+      { labelKey: "EX2E.AttrGroupPhysical", keys: ["strength", "dexterity", "stamina"] },
+      { labelKey: "EX2E.AttrGroupSocial",   keys: ["charisma", "manipulation", "appearance"] },
+      { labelKey: "EX2E.AttrGroupMental",   keys: ["perception", "intelligence", "wits"] }
+    ].map(g => ({
+      labelKey: g.labelKey,
+      attrs: g.keys.map(k => ({
+        key: k,
+        name: `system.attributes.${k}.value`,
+        labelKey: `EX2E.Attr${cap(k)}`,
+        value: sys.attributes?.[k]?.value ?? 1
+      }))
+    }));
+
+    const abilityColumns = [
+      ["archery", "athletics", "awareness", "bureaucracy", "craft", "dodge", "integrity", "investigation", "larceny"],
+      ["linguistics", "lore", "martialArts", "medicine", "melee", "occult", "performance", "presence"],
+      ["resistance", "ride", "sail", "socialize", "stealth", "survival", "thrown", "war"]
+    ].map(keys => keys.map(k => ({
+      key: k,
+      name: `system.abilities.${k}.value`,
+      labelKey: `EX2E.Ability${cap(k)}`,
+      value: sys.abilities?.[k]?.value ?? 0,
+      specialties: sys.abilities?.[k]?.specialties ?? []
+    })));
+
     const enrichOpts = { secrets: this.document.isOwner, relativeTo: this.document };
     return {
       ...context, actor, system: sys, charms, combos: comboRows, isEditable: this.isEditable,
+      isExtra: sys.isExtra,
+      attributeGroups, abilityColumns, extraHealthLevels,
       enrichedPowers:    await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.powers,    enrichOpts),
       enrichedNotes:     await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.notes,     enrichOpts),
-      enrichedBiography: await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.biography, enrichOpts)
+      enrichedBiography: await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.biography, enrichOpts),
+      enrichedSanctum:   await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.sanctum ?? "",   enrichOpts),
+      enrichedSummoning: await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.summoning ?? "", enrichOpts),
+      npcTypes: EX2E.npcTypes,
     };
   }
 
@@ -118,6 +172,19 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const name  = track?.dataset.name;
         const val   = parseInt(ev.currentTarget.dataset.value);
         if (name) this.document.update({ [name]: val });
+      });
+    });
+
+    // Box clicks (willpower temporal track)
+    this.element.querySelectorAll(".box-rating .box").forEach(box => {
+      box.addEventListener("click", (ev) => {
+        if (!this.isEditable) return;
+        const track   = ev.currentTarget.closest(".box-rating");
+        const name    = track?.dataset.name;
+        const newVal  = parseInt(ev.currentTarget.dataset.value);
+        const min     = parseInt(track?.dataset.min  ?? 0);
+        const current = parseInt(track?.dataset.current ?? 0);
+        if (name) this.document.update({ [name]: resolveNewDotValue(newVal, current, min) });
       });
     });
   }
@@ -172,9 +239,14 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const TextEditor = foundry.applications.ux.TextEditor.implementation;
     const powers     = item.system.powers     ? await TextEditor.enrichHTML(item.system.powers,     enrichOpts) : "";
     const desc       = item.system.description ? await TextEditor.enrichHTML(itemDescription(item), enrichOpts) : "";
+    const typeLabel = game.i18n.localize(CONFIG.Item?.typeLabels?.[item.type] ?? item.type);
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.document }),
-      content: `<h2>${item.name}</h2>${powers}${desc}`,
+      content: buildItemChatHtml({
+        itemName: item.name, itemImg: item.img, itemType: item.type,
+        actorName: this.document.name, typeLabel,
+        powersHtml: powers, descriptionHtml: desc,
+      }, game.i18n),
       flags:   { exalted2e: { itemId: item.id, actorId: this.document.id } }
     });
   }
@@ -202,6 +274,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const idx = parseInt(target.closest("[data-attack-index]")?.dataset.attackIndex);
     if (isNaN(idx)) return;
     await ExaltedRoll.rollNpcAttack(this.document, idx);
+  }
+
+  static #onOpenCharmTree(event, target) {
+    const { CharmTreeDialog } = game.exalted2e;
+    CharmTreeDialog.open({ actor: this.actor });
   }
 
   static async #onRollSocialAttack(event, target) {

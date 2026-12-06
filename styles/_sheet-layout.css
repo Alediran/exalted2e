@@ -10,6 +10,11 @@
   min-height: 539px;
 }
 
+/* NPC sheet: wide enough for the attribute tracks and the Virtues / Soak + Health row */
+.exalted2e.sheet.npc {
+  min-width: 738px;
+}
+
 /* Foundry's window-content must also not clip the tabs */
 .exalted2e.sheet .window-content {
   overflow: visible;
@@ -128,8 +133,54 @@
 .essence-row {
   display:     flex;
   gap:         var(--ex2e-gap-xl);
-  align-items: center;
+  align-items: flex-start;   /* labels share one top line */
   flex-wrap:   wrap;
+}
+.essence-row > .field-group > label { line-height: 14px; }
+
+/* Header mote chips (character + fairfolk): a 2-row grid that mirrors the
+   Willpower tracks — row 1 on the dot row, row 2 on the box row. Chips flow
+   down then across: Personal / Peripheral, then Attunement / Committed.
+   Geometry: label 14px + field-group gap 2px = 16px to the dot row; the
+   tracks are 13px + 2px gap = 15px apart, so 15px chips with no row gap,
+   starting 1px above the dot row, are centred on both tracks. */
+.essence-row > .mote-pools {
+  display:               grid;
+  grid-template-rows:    repeat(2, 15px);
+  grid-auto-flow:        column;
+  gap:                   0 var(--ex2e-gap-xs);
+  margin-top:            15px;
+}
+.essence-row .mote-pool-block .pool-label { margin-right: auto; }  /* values align right in a column */
+.essence-row .mote-pool-block {
+  height:  15px;
+  padding: 0 5px;
+  gap:     3px;
+}
+.essence-row .mote-pool-block > * { line-height: 13px; }
+.essence-row .pool-max,
+.essence-row .pool-sep,
+.essence-row .pool-attunement { font-size: var(--ex2e-font-size-sm); }
+.exalted2e .essence-row input.mote-value-input {
+  width:       3ch !important;
+  height:      13px;
+  min-height:  0;
+  padding:     0;
+  font-size:   var(--ex2e-font-size-sm);
+  line-height: 13px;
+  text-align:  right;
+  appearance:  textfield;
+  -moz-appearance: textfield;
+}
+.exalted2e .essence-row input.mote-value-input::-webkit-inner-spin-button,
+.exalted2e .essence-row input.mote-value-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.essence-row .btn-attunement-motes {
+  height:      13px;
+  min-height:  0;
+  line-height: 13px;
 }
 
 .mote-pools {
@@ -143,7 +194,14 @@
 /* ── TAB NAVIGATION (vertical, right side) ──────────────────────────────── */
 
 .exalted2e nav.tabs {
-  top:            calc(100px + 1rem);  /* below the header */
+  top:            0;                  /* the strip spans the whole window height ... */
+  bottom:         0;
+  justify-content: center;
+  justify-content: safe center;       /* ... and the tabs stay together, centred vertically (fixed 0.25rem gap) */
+  min-height:     0;
+  overflow-x:     hidden;
+  overflow-y:     auto;               /* only when the window is too short even for the smallest tabs */
+  scrollbar-width: none;
   position:       absolute;
   display:        flex;
   flex-direction: column;
@@ -171,7 +229,8 @@
   margin-inline-start: -6px;
   color:          var(--ex2e-text-muted);
   cursor:         pointer;
-  flex:           none;
+  flex:           0 1 40px;           /* 40px when there is room, shrinks with the window */
+  min-height:     24px;
   transition:     all 250ms ease;
 }
 
@@ -524,16 +583,8 @@
 .attribute-group {
   padding-left: 3px;
 }
-.attribute-group .group-label {
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-gold-dark);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom:  var(--ex2e-gap-sm);
-  border-bottom:  1px solid var(--ex2e-gold-dark);
-  padding-bottom: 2px;
-}
+/* .attribute-group .group-label is styled together with .ability-column-header
+   in _actor-character.css so the two headers stay identical. */
 
 .attribute-row {
   display:     flex;
@@ -542,9 +593,10 @@
   padding:     3px 0;
 }
 
+/* Attribute labels and ability names share one typographic style. */
 .attribute-label {
   min-width:   100px;
-  font-family: var(--ex2e-font-body);
+  font-family: var(--ex2e-font-ui);
   font-size:   var(--ex2e-font-size-base);
   color:       var(--ex2e-text-primary);
 }
@@ -562,7 +614,7 @@
 
 .ability-name {
   min-width:   105px;
-  font-family: var(--ex2e-font-body);
+  font-family: var(--ex2e-font-ui);
   font-size:   var(--ex2e-font-size-base);
   color:       var(--ex2e-text-primary);
 }

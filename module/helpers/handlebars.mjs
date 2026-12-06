@@ -1,6 +1,8 @@
 import { EX2E } from "../config.mjs";
 import { moteCostString } from "../rolls/activation-ledger.mjs";
 import { itemDescription } from "./localize-description.mjs";
+import { buildBoxRatingHtml } from "./dot-rating.mjs";
+import { buildCardHtml, buildSectionHtml, buildBannerHtml } from "./chat-card.mjs";
 
 /**
  * Register all Handlebars helpers used by the Exalted 2e system.
@@ -20,7 +22,9 @@ export function registerHandlebarsHelpers() {
     const safeVal = Math.max(min, Math.min(max, value ?? 0));
     const nameAttr = readonly ? "" : ` data-name="${name}"`;
     const roClass  = readonly ? " readonly" : "";
-    let html = `<div class="dot-rating${roClass}"${nameAttr} data-max="${max}" data-min="${min}" data-current="${safeVal}">`;
+    // Tracks longer than 10 wrap into rows of 10 (grouped in fives) instead of one very wide row.
+    const wideClass = max > 10 ? " dot-rating--wide" : "";
+    let html = `<div class="dot-rating${wideClass}${roClass}"${nameAttr} data-max="${max}" data-min="${min}" data-current="${safeVal}">`;
     for (let i = 1; i <= max; i++) {
       const filled = i <= safeVal ? "filled" : "";
       html += `<span class="dot ${filled}" data-value="${i}" title="${i}"></span>`;
@@ -33,22 +37,33 @@ export function registerHandlebarsHelpers() {
   // Renders a row of clickable square boxes (temporal / resource tracks).
   // `total` controls how many boxes are rendered (matches the pip track above).
   // Boxes beyond `max` are shown disabled (greyed out, not clickable).
-  // Usage: {{boxRating name=fieldName value=currentVal max=5 total=10 min=0}}
+  // `floor` leading boxes are locked-filled (see buildBoxRatingHtml).
+  // Usage: {{boxRating name=fieldName value=currentVal max=5 total=10 min=0 floor=0 floorTitle="…"}}
   Handlebars.registerHelper("boxRating", function(options) {
-    const { name, value, max = 5, total, min = 0 } = options.hash;
-    const display = total ?? max;
-    const safeVal = Math.max(min, Math.min(max, value ?? 0));
-    let html = `<div class="box-rating" data-name="${name}" data-max="${max}" data-min="${min}" data-current="${safeVal}">`;
-    for (let i = 1; i <= display; i++) {
-      if (i > max) {
-        html += `<span class="box disabled" title="—"></span>`;
-      } else {
-        const filled = i <= safeVal ? "filled" : "";
-        html += `<span class="box ${filled}" data-value="${i}" title="${i}"></span>`;
-      }
-    }
-    html += "</div>";
-    return new Handlebars.SafeString(html);
+    return new Handlebars.SafeString(buildBoxRatingHtml(options.hash));
+  });
+
+  // ── Chat card shell (spec 2026-11-27 chat-card design system) ─────────
+  // SECURITY: trusted HTML comes ONLY from the block (options.fn), never from hash values.
+  // {{#ex2eCard family= icon= img= title= subtitle= gm= cardClass=}}…{{/ex2eCard}}
+  Handlebars.registerHelper("ex2eCard", function(options) {
+    const h = options.hash ?? {};
+    return new Handlebars.SafeString(buildCardHtml({
+      family: h.family, icon: h.icon, img: h.img, title: h.title, subtitle: h.subtitle,
+      gm: !!h.gm, gmLabel: game.i18n.localize("EX2E.CardGMBadge"), cardClass: h.cardClass,
+      body: options.fn ? options.fn(this) : "",
+    }));
+  });
+  // {{#ex2eCardSection label=}}…{{/ex2eCardSection}}
+  Handlebars.registerHelper("ex2eCardSection", function(options) {
+    return new Handlebars.SafeString(buildSectionHtml({
+      label: options.hash?.label, html: options.fn ? options.fn(this) : "",
+    }));
+  });
+  // {{ex2eCardBanner state= text= detail=}}
+  Handlebars.registerHelper("ex2eCardBanner", function(options) {
+    const h = options.hash ?? {};
+    return new Handlebars.SafeString(buildBannerHtml({ state: h.state, text: h.text, detail: h.detail }));
   });
 
   // ── pipTrack ───────────────────────────────────────────────────────────
@@ -80,16 +95,18 @@ export function registerHandlebarsHelpers() {
     // `levelCounts` is written by _prepareHealthData and includes charm bonuses
     // (Ox-Body etc.). Fall back to manual calculation for contexts that don't
     // run prepareDerivedData (NPC sheet, isolated template tests).
-    let zeroCount, oneCount, twoCount;
+    let zeroCount, oneCount, twoCount, fourCount;
     if (health.levelCounts) {
-      ({ zero: zeroCount, one: oneCount, two: twoCount } = health.levelCounts);
+      ({ zero: zeroCount, one: oneCount, two: twoCount, four: fourCount } = health.levelCounts);
+      fourCount = fourCount ?? 1;
     } else {
       const bonus = health.bonus ?? { zero: 0, one: 0, two: 0 };
       zeroCount = 1 + (bonus.zero ?? 0);
       oneCount  = 2 + (bonus.one  ?? 0);
       twoCount  = 2 + (bonus.two  ?? 0);
+      fourCount = 1;
     }
-    const totalBoxes = zeroCount + oneCount + twoCount + 1 /* -4 */ + 1 /* Inc */;
+    const totalBoxes = zeroCount + oneCount + twoCount + fourCount + 1 /* Inc */;
 
     const agg    = Math.min(health.aggravated ?? 0, totalBoxes);
     const lethal = Math.min(health.lethal     ?? 0, totalBoxes - agg);
@@ -99,7 +116,7 @@ export function registerHandlebarsHelpers() {
       { label: "-0",  count: zeroCount },
       { label: "-1",  count: oneCount  },
       { label: "-2",  count: twoCount  },
-      { label: "-4",  count: 1         },
+      { label: "-4",  count: fourCount },
       { label: "Inc", count: 1         }
     ];
 

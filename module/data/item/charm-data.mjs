@@ -14,6 +14,9 @@ export class CharmData extends foundry.abstract.TypeDataModel {
       // charmUids of the other versions of this charm in alternate ability trees.
       // Purchasing any one version grants all others automatically.
       mergedIds:    new fields.ArrayField(new fields.StringField({ blank: true }), { initial: [] }),
+      // charmUid of the paired Echo variant (Dreaming ↔ Waking). Purchasing either
+      // variant automatically grants the other; blank for non-Echo or combined-file charms.
+      echoId:       new fields.StringField({ initial: "", blank: true }),
       exaltType:    new fields.StringField({ initial: "solar", blank: true }),
       ability:         new fields.StringField({ initial: "melee", blank: true }),
       yoziPatron:      new fields.StringField({ initial: "", blank: true }),
@@ -685,6 +688,7 @@ export class CharmData extends foundry.abstract.TypeDataModel {
       postSoakDamageReduction: new fields.NumberField({ required: false, nullable: false, integer: true, min: 0, initial: 0 }),
 
       negatesCripplingEffect: new fields.BooleanField({ required: false, initial: false }),
+      mundaneWeaponBreakage: new fields.BooleanField({ required: false, initial: false }),
       guaranteedHit: new fields.BooleanField({ required: false, initial: false }),
       statusImmunity: new fields.ArrayField(new fields.StringField(), { required: false, initial: [] }),
       minBreeding: new fields.NumberField({ required: false, initial: 0, min: 0 }),

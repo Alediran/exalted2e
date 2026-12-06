@@ -41,6 +41,6 @@ export function buildSocketedSlots(item) {
   return Array.from({ length: count }, (_, i) => {
     const id    = ids[i] ?? "";
     const stone = id ? actorItems.find(s => s.id === id && s.type === "hearthstone") : null;
-    return { index: i, filled: !!stone, stoneId: id, stoneName: stone?.name ?? "", stoneRating: stone?.system?.rating ?? 0 };
+    return { index: i, filled: !!stone, stoneId: id, stoneName: stone?.name ?? "", stoneImg: stone?.img ?? "", stoneAspect: stone?.system?.hearthstoneType ?? "", stoneRating: stone?.system?.rating ?? 0 };
   });
 }

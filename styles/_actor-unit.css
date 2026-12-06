@@ -339,92 +339,6 @@
   cursor:         not-allowed;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   Mass Combat Chat Card
-   ════════════════════════════════════════════════════════════════════════════ */
-
-.mass-combat-result {
-  background:  linear-gradient(135deg, var(--ex2e-bg-darkest) 0%, var(--ex2e-bg-medium) 100%);
-  padding:     var(--ex2e-gap-md);
-  font-family: var(--ex2e-font-body);
-  color:       var(--ex2e-text-primary);
-}
-
-.mass-combat-result .card-header {
-  display:        flex;
-  align-items:    center;
-  gap:            var(--ex2e-gap-sm);
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-sm);
-  letter-spacing: 0.08em;
-  color:          var(--ex2e-gold-main);
-  border-bottom:  1px solid rgba(140, 40, 40, 0.5);
-  padding-bottom: var(--ex2e-gap-sm);
-  margin-bottom:  var(--ex2e-gap-md);
-}
-
-.mass-combat-result .card-header i {
-  color: var(--ex2e-unit-accent);
-}
-
-.mass-combat-result .combat-step {
-  margin-bottom:  var(--ex2e-gap-md);
-  padding:        var(--ex2e-gap-sm);
-  border-left:    3px solid rgba(140, 40, 40, 0.5);
-  background:     var(--ex2e-bg-panel);
-  border-radius:  0 var(--ex2e-border-radius-sm) var(--ex2e-border-radius-sm) 0;
-}
-
-.mass-combat-result .step-label {
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-text-muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom:  var(--ex2e-gap-xs);
-}
-
-.mass-combat-result .step-result {
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-sm);
-  letter-spacing: 0.06em;
-  margin-top:     var(--ex2e-gap-xs);
-}
-
-.mass-combat-result .step-result.success {
-  color:       var(--ex2e-success);
-  text-shadow: 0 0 6px rgba(39, 174, 96, 0.4);
-}
-
-.mass-combat-result .step-result.failure {
-  color:       var(--ex2e-dmg-lethal);
-  text-shadow: 0 0 6px rgba(192, 57, 43, 0.3);
-}
-
-.mass-combat-result .damage-pool-row {
-  display:     flex;
-  align-items: center;
-  gap:         var(--ex2e-gap-sm);
-  margin-bottom: 2px;
-}
-
-.mass-combat-result .pool-label {
-  min-width:      72px;
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-text-secondary);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.mass-combat-result .pool-successes {
-  font-family: var(--ex2e-font-ui);
-  font-weight: bold;
-  font-size:   var(--ex2e-font-size-sm);
-  color:       var(--ex2e-text-primary);
-  margin-left: auto;
-}
-
 /* ── Light mode overrides ─────────────────────────────────────────────────── */
 
 body.ex2e-light-mode .exalted2e.sheet.unit {
@@ -456,10 +370,6 @@ body.ex2e-light-mode .sheet.unit .commander-section .commander-drop-zone {
 
 body.ex2e-light-mode .sheet.unit .unit-footer {
   background: linear-gradient(180deg, #ecdcdc 0%, #f5e8e8 100%) !important;
-}
-
-body.ex2e-light-mode .mass-combat-result {
-  background: linear-gradient(135deg, #f5e8e8 0%, #ecdcdc 100%) !important;
 }
 
 /* Formation row */
@@ -862,99 +772,6 @@ body.ex2e-light-mode .mass-combat-result {
   color:        #e0c060;
 }
 
-/* ── Hero/Unit cross-type chat tints ───────────────────────────────────────── */
-.mass-combat-result.hero-attacker,
-.mass-combat-result.hero-defender {
-  border-left-color: rgba(180, 140, 40, 0.5);
-}
-
-.mass-combat-result .soak-row {
-  display:       flex;
-  align-items:   center;
-  gap:           var(--ex2e-gap-sm);
-  margin-bottom: 2px;
-}
-
-.mass-combat-result .min-damage-note {
-  font-family: var(--ex2e-font-ui);
-  font-size:   var(--ex2e-font-size-xs);
-  color:       var(--color-level-warning, #c08030);
-  font-style:  italic;
-  margin-top:  var(--ex2e-gap-xs);
-}
-
-/* ── Phase 4 Unit Action Chat Cards ────────────────────────────── */
-
-.mass-combat-result.unit-action {
-  border-left: 3px solid #8b7536;
-}
-
-.mass-combat-result.unit-action .mc-action-title {
-  font-size: 1rem;
-  font-weight: bold;
-  margin-bottom: 0.4rem;
-  color: #5a4010;
-}
-
-.mass-combat-result.unit-action .mc-roll-row {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.85rem;
-  color: #555;
-  margin-bottom: 0.25rem;
-}
-
-.mass-combat-result.unit-action .mc-dice-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-  margin-bottom: 0.4rem;
-}
-
-.mass-combat-result.unit-action .mc-result-box {
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--ex2e-border-radius);
-  background: #f5f0e8;
-  border: 1px solid #c8b89a;
-  margin-top: 0.25rem;
-}
-
-.mass-combat-result.unit-action .mc-result-box.charge-success,
-.mass-combat-result.unit-action .mc-result-box.formation-success,
-.mass-combat-result.unit-action .mc-result-box.disengage-success,
-.mass-combat-result.unit-action .mc-result-box.split-result.success,
-.mass-combat-result.unit-action .mc-result-box.merge-result.success,
-.mass-combat-result.unit-action .mc-result-box.turn-success {
-  background: #eaf4ea;
-  border-color: #5a9a5a;
-}
-
-.mass-combat-result.unit-action .mc-result-box.charge-fail,
-.mass-combat-result.unit-action .mc-result-box.formation-fail,
-.mass-combat-result.unit-action .mc-result-box.disengage-fail,
-.mass-combat-result.unit-action .mc-result-box.split-result.fail,
-.mass-combat-result.unit-action .mc-result-box.merge-result.failure,
-.mass-combat-result.unit-action .mc-result-box.turn-fail {
-  background: #f9eeee;
-  border-color: #c05050;
-}
-
-.mass-combat-result.unit-action .hesitation-warning {
-  color: #c05050;
-  font-weight: bold;
-  font-size: 0.85rem;
-}
-
-.mass-combat-result.unit-action .formation-tag {
-  display: inline-block;
-  background: #e8e0cc;
-  border: 1px solid #b8a87a;
-  border-radius: 3px;
-  padding: 0 0.3rem;
-  font-size: 0.8rem;
-  font-style: italic;
-}
-
 /* ── Phase 4 Dialog Additions ────────────────────────────────── */
 
 .mc-attacked-row,
@@ -1034,65 +851,6 @@ body.ex2e-light-mode .mass-combat-result {
   font-style: italic;
   font-size: 0.85em;
   color: #888;
-}
-
-/* Rally chat result boxes */
-.mc-result-box.rally-success {
-  border: 1px solid #2d7a2d;
-  background: #f0fff0;
-  padding: 6px 10px;
-  border-radius: var(--ex2e-border-radius);
-}
-
-.mc-result-box.rally-fail {
-  border: 1px solid #a03030;
-  background: #fff5f5;
-  padding: 6px 10px;
-  border-radius: var(--ex2e-border-radius);
-}
-
-.mc-result-box.disband-result {
-  border: 2px solid #8b0000;
-  background: #fdf0f0;
-  padding: 6px 10px;
-  border-radius: var(--ex2e-border-radius);
-}
-
-.mc-result-box.disband-result strong {
-  color: #8b0000;
-}
-
-.hesitation-note {
-  font-style: italic;
-  color: #2d7a2d;
-  margin-top: 4px;
-}
-
-/* ── Phase 6: Exhaustion & Signal ─────────────────────────────────────────── */
-
-
-.mc-result-box.exhaustion-success {
-  background: #e8f5e9;
-  border-color: #388e3c;
-  color: #1b5e20;
-}
-
-.mc-result-box.exhaustion-fail {
-  background: #ffebee;
-  border-color: #c62828;
-  color: #b71c1c;
-}
-
-.mc-fatigue-warning {
-  color: #8b0000;
-  font-weight: bold;
-  margin-top: 4px;
-}
-
-.mc-result-box.signal-result {
-  background: #e3f2fd;
-  border-color: #1565c0;
-  color: #0d47a1;
 }
 
 /* ── GM-only status flags ─────────────────────────────────────────────────── */

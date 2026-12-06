@@ -1,26 +1,19 @@
-<div class="ex2e-roll-card ex2e-item-card ex2e-combined-card">
-  <div class="card-header">
-    <h3>{{title}}</h3>
-    {{#if actorName}}<span class="item-card-actor">{{actorName}}</span>{{/if}}
-  </div>
-  {{#if socialSubtle}}
-  <div class="combo-social-subtle-badge">{{localize "EX2E.SocialSubtle"}}</div>
-  {{/if}}
-  <div class="item-card-charm-list">
+{{!-- One card for a batch of charms (combo / several supplementals). --}}
+{{#ex2eCard family="charm" title=title subtitle=actorName cardClass="ex2e-item-card ex2e-combined-card"}}
+  {{#if socialSubtle}}{{ex2eCardBanner state="info" text=(localize "EX2E.SocialSubtle")}}{{/if}}
+  {{#ex2eCardSection}}
     {{#each entries}}
-    <div class="charm-activation-row ex2e-row">
-      {{#if this.charmImg}}<img src="{{this.charmImg}}" alt="{{this.charmName}}" class="charm-row-img">{{/if}}
-      <span class="charm-row-name">{{this.charmName}}</span>
-      {{#if this.costDisplay}}<span class="charm-row-cost">{{this.costDisplay}}</span>{{/if}}
+    <div class="ex2e-card__kv">
+      <span>{{#if this.charmImg}}<img src="{{this.charmImg}}" alt="" class="ex2e-card__inline-img">{{/if}}{{this.charmName}}</span>
+      <span>{{this.costDisplay}}</span>
     </div>
     {{/each}}
-  </div>
+  {{/ex2eCardSection}}
   {{#if canReverse}}
-  <div class="item-card-actions">
-    <button type="button" class="btn-roll btn-reverse-charm"
-            data-tooltip="{{localize 'EX2E.ReverseCharmTooltip'}}">
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn btn-reverse-charm" data-tooltip="{{localize 'EX2E.ReverseCharmTooltip'}}">
       <i class="fa-solid fa-rotate-left"></i> {{localize "EX2E.ReverseCharm"}}
     </button>
   </div>
   {{/if}}
-</div>
+{{/ex2eCard}}

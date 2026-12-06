@@ -3,6 +3,7 @@ import { editImageAction } from "../_edit-image.mjs";
 import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
 import { buildSocketedSlots } from "../../helpers/equip-slots.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
+import { addUniqueTag, resolveWeaponTab, modeFieldVisibility } from "../../helpers/weapon-sheet-helpers.mjs";
 
 const { ItemSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -11,6 +12,8 @@ const { ItemSheetV2, HandlebarsApplicationMixin } = (() => {
 })();
 
 export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+
+  tabGroups = { sheet: "tabModes" };
 
   static DEFAULT_OPTIONS = {
     classes:  ["exalted2e", "item", "weapon"],
@@ -21,7 +24,6 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       editImage:           editImageAction,
       addMode:             WeaponSheet.#onAddMode,
       removeMode:          WeaponSheet.#onRemoveMode,
-      addTag:              WeaponSheet.#onAddTag,
       removeTag:           WeaponSheet.#onRemoveTag,
       socketHearthstone:   WeaponSheet.#onSocketHearthstone,
       unsocketHearthstone: WeaponSheet.#onUnsocketHearthstone
@@ -33,8 +35,11 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   static PARTS = {
-    header: { template: "systems/exalted2e/templates/item/weapon/header.hbs" },
-    body:   { template: "systems/exalted2e/templates/item/weapon/body.hbs" }
+    header:         { template: "systems/exalted2e/templates/item/weapon/header.hbs" },
+    tabs:           { classes: ["tabs-right"], template: "systems/exalted2e/templates/item/weapon/tabs.hbs" },
+    tabModes:       { template: "systems/exalted2e/templates/item/weapon/tab-modes.hbs",       scrollable: [""] },
+    tabArtifact:    { template: "systems/exalted2e/templates/item/weapon/tab-artifact.hbs",    scrollable: [""] },
+    tabDescription: { template: "systems/exalted2e/templates/item/weapon/tab-description.hbs", scrollable: [""] }
   };
 
   async _prepareContext(options) {
@@ -42,9 +47,21 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const item    = this.document;
     const sys     = item.system;
 
+    this.tabGroups.sheet = resolveWeaponTab(this.tabGroups.sheet, !!sys.artifact);
+    const active = this.tabGroups.sheet;
+    const tab = (id, icon, key) => ({
+      id, group: "sheet", icon, label: game.i18n.localize(key), cssClass: active === id ? "active" : ""
+    });
+    const tabs = {
+      tabModes: tab("tabModes", "fa-solid fa-swords", "EX2E.TabModes"),
+      ...(sys.artifact ? { tabArtifact: tab("tabArtifact", "fa-solid fa-gem", "EX2E.TabArtifact") } : {}),
+      tabDescription: tab("tabDescription", "fa-solid fa-scroll", "EX2E.TabDescription")
+    };
+
     return {
       ...context,
       item,
+      tabs,
       system:      sys,
       config:      EX2E,
       damageTypes: [
@@ -53,6 +70,10 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         { value: "aggravated", label: game.i18n.localize("EX2E.DmgAggravated") }
       ],
       allTags:          EX2E.weaponTags,
+      modeUi: (sys.modes ?? []).map(m => {
+        const v = modeFieldVisibility(m);
+        return { ...v, anyDefense: v.defense || v.shieldTag || v.shieldMobility };
+      }),
       magicalMaterials: Object.entries(EX2E.magicalMaterials).map(([k, v]) => ({
         value: k,
         label: game.i18n.localize(v)
@@ -77,14 +98,6 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (modes.length <= 1) return;                     // always keep at least one mode
     modes.splice(idx, 1);
     await this.document.update({ "system.modes": null });
-    await this.document.update({ "system.modes": modes });
-  }
-
-  static async #onAddTag(event, target) {
-    const modeIdx = parseInt(target.dataset.modeIndex);
-    const modes = foundry.utils.deepClone(this.document.system.modes ?? []);
-    if (!modes[modeIdx]) return;
-    modes[modeIdx].tags = [...(modes[modeIdx].tags ?? []), EX2E.weaponTags[0] ?? ""];
     await this.document.update({ "system.modes": modes });
   }
 
@@ -142,7 +155,32 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     await this.document.update({ "system.modes": modes });
   }
 
+  async _preparePartContext(partId, context, options) {
+    context = await super._preparePartContext(partId, context, options);
+    context.partId = partId;
+    if (partId.startsWith("tab")) {
+      context.cssClass = this.tabGroups.sheet === partId ? "active" : "";
+    }
+    return context;
+  }
+
   _onRender(context, options) {
+    this.element.querySelectorAll("select.tag-add").forEach(sel => {
+      sel.addEventListener("change", async ev => {
+        ev.stopPropagation();
+        const tag = sel.value;
+        const modeIdx = parseInt(sel.dataset.modeIndex);
+        sel.value = "";
+        const modes = foundry.utils.deepClone(this.document.system.modes ?? []);
+        if (!modes[modeIdx]) return;
+        const next = addUniqueTag(modes[modeIdx].tags, tag);
+        if (!next) return;
+        modes[modeIdx].tags = next;
+        await this.document.update({ "system.modes": null });
+        await this.document.update({ "system.modes": modes });
+      });
+    });
+
     this.element.querySelectorAll(".dot-rating .dot").forEach(dot => {
       dot.addEventListener("click", this.#onDotClick.bind(this));
     });

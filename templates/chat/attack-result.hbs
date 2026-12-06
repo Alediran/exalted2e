@@ -1,4 +1,8 @@
-<div class="ex2e-roll-card ex2e-attack-card"
+{{!-- Attack result card. Shell: ex2eCard (helpers/handlebars.mjs).
+      The outer div keeps the root data-* that hooks/chat-cards.mjs reads through
+      closest(".ex2e-attack-card").dataset (Roll Damage, Resolve). Rendered by
+      renderAttackCardContent (rolls/exalted-roll.mjs) and the area-attack path. --}}
+<div class="ex2e-attack-card"
      data-actor-id="{{actorId}}" data-target-id="{{targetId}}"
      data-damage-pool="{{rawDamagePool}}" data-damage-type="{{damageType}}"
      data-overwhelming="{{overwhelming}}" data-post-soak-dice="{{postSoakDamageDice}}"
@@ -8,368 +12,274 @@
      data-ignore-soak="{{ignoreSoak}}"
      data-harm-immaterial="{{harmImmaterial}}"
      data-spirit-aggravated-damage="{{spiritAggravatedDamage}}">
-  <div class="card-header">
-    {{#if actorName}}<span class="roll-actor">{{actorName}}</span>{{/if}}
-    <span class="roll-flavor">{{weaponName}} — {{localize "EX2E.AttackRoll"}}</span>
-    {{#if moteCost}}<span class="roll-cost">−{{moteCost}}m ({{moteType}})</span>{{/if}}
-    {{#if stunt}}<span class="roll-stunt">{{stunt}}-die Stunt</span>{{/if}}
-  </div>
+{{#ex2eCard family="combat" icon="fa-solid fa-khanda" title=weaponName subtitle=actorName}}
 
-  <div class="dice-results">
-    {{#each dice as |d|}}
-    <div class="die-result {{d.cls}}" title="{{#if (eq d.cls 'double-success')}}Double Success!{{else if (eq d.cls 'success')}}Success{{else if (eq d.cls 'one')}}One (−1){{else}}Miss{{/if}}">
-      {{d.face}}
+  {{!-- ── Attack roll ── --}}
+  {{#ex2eCardSection label=(localize "EX2E.AttackRoll")}}
+    <div class="dice-results">
+      {{#each dice as |d|}}
+      <div class="die-result {{d.cls}}" title="{{#if (eq d.cls 'double-success')}}Double Success!{{else if (eq d.cls 'success')}}Success{{else if (eq d.cls 'one')}}One (−1){{else}}Miss{{/if}}">{{d.face}}</div>
+      {{/each}}
     </div>
-    {{/each}}
-  </div>
-
-  <div class="pool-summary">
-    {{pool}}d10 {{localize "EX2E.AttackRoll"}}
-    {{#if firstExcDice}} · +{{firstExcDice}} <abbr title="First Excellency">1st Exc.</abbr>{{/if}}
-  </div>
-
-  {{#if secondExcSuccesses}}
-  <div class="exc-bonus-row">+{{secondExcSuccesses}} <abbr title="Second Excellency">2nd Exc.</abbr></div>
-  {{/if}}
-
-  {{#if aimBonus}}
-  <div class="exc-bonus-row"><i class="fa-solid fa-crosshairs"></i> +{{aimBonus}} <abbr title="{{localize 'EX2E.AimBonus'}}">{{localize "EX2E.AimBonusAbbr"}}</abbr></div>
-  {{/if}}
-
-  {{#if rangePenalty}}
-  <div class="exc-bonus-row"><i class="fa-solid fa-arrows-left-right"></i> −{{rangePenalty}} <abbr title="{{rangeBandLabel}}">{{localize "EX2E.RangePenaltyAbbr"}}</abbr></div>
-  {{/if}}
-
-  {{#if terrainAttackerDice}}
-  <div class="exc-bonus-row"><i class="fa-solid fa-mountain"></i> +{{terrainAttackerDice}} <abbr title="{{localize 'EX2E.TerrainModifier'}}">{{localize "EX2E.TerrainChatDice"}}</abbr></div>
-  {{/if}}
-
-  {{#if attackCharms.length}}
-  <div class="defense-charms attack-charms">
-    <span class="defense-charms-label">{{localize "EX2E.AttackCharmsUsed"}}:</span>
-    {{#each attackCharms}}<span class="charm-chip">{{this}}</span>{{/each}}
-  </div>
-  {{/if}}
-
-  {{#if extraActionsAvailable}}
-  <div class="extra-actions-row">
-    <i class="fa-solid fa-plus"></i>
-    {{localize "EX2E.ExtraActionsAvailable"}}: {{extraActionsAvailable}}{{#if extraActionMoteCost}} · −{{extraActionMoteCost}}m ({{extraActionMoteType}}){{/if}}
-  </div>
-  {{/if}}
-
-  {{#if effectiveSpeed}}
-  <div class="effective-speed-row">
-    <i class="fa-solid fa-gauge"></i>
-    {{localize "EX2E.EffectiveSpeed"}}: {{effectiveSpeed}}
-  </div>
-  {{/if}}
-
-  {{#if holyUpgraded}}
-  <div class="holy-upgrade-note">
-    <i class="fa-solid fa-sun"></i>
-    {{localize "EX2E.HolyUpgradeNote"}}
-  </div>
-  {{/if}}
-
-  {{#if axiomaticUpgraded}}
-  <div class="holy-upgrade-note">
-    <i class="fa-solid fa-gears"></i>
-    {{localize "EX2E.AxiomaticUpgradeNote"}}
-  </div>
-  {{/if}}
-
-  {{#if harmImmaterial}}
-  <div class="attack-tag-row">
-    <span class="attack-tag">{{localize "EX2E.HarmImmaterial"}}</span>
-  </div>
-  {{/if}}
-  {{#if spiritAggravatedDamage}}
-  <div class="attack-tag-row">
-    <span class="attack-tag">{{localize "EX2E.SpiritAggravatedDamage"}}</span>
-  </div>
-  {{/if}}
-
-  <div class="attack-resolution">
+    <div class="ex2e-card__note">
+      <span>{{pool}}d10</span>
+      {{#if firstExcDice}}<span>+{{firstExcDice}} <abbr title="First Excellency">1st Exc.</abbr></span>{{/if}}
+      {{#if secondExcSuccesses}}<span>+{{secondExcSuccesses}} <abbr title="Second Excellency">2nd Exc.</abbr></span>{{/if}}
+      {{#if aimBonus}}<span><i class="fa-solid fa-crosshairs"></i> +{{aimBonus}} <abbr title="{{localize 'EX2E.AimBonus'}}">{{localize "EX2E.AimBonusAbbr"}}</abbr></span>{{/if}}
+      {{#if rangePenalty}}<span><i class="fa-solid fa-arrows-left-right"></i> −{{rangePenalty}} <abbr title="{{rangeBandLabel}}">{{localize "EX2E.RangePenaltyAbbr"}}</abbr></span>{{/if}}
+      {{#if terrainAttackerDice}}<span><i class="fa-solid fa-mountain"></i> +{{terrainAttackerDice}} <abbr title="{{localize 'EX2E.TerrainModifier'}}">{{localize "EX2E.TerrainChatDice"}}</abbr></span>{{/if}}
+    </div>
+    {{#if moteCost}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Cost"}}</span><span>−{{moteCost}}m ({{moteType}})</span></div>{{/if}}
+    {{#if stunt}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Stunt"}}</span><span>+{{stunt}}</span></div>{{/if}}
+    {{#if extraActionsAvailable}}<div class="ex2e-card__kv"><span>{{localize "EX2E.ExtraActionsAvailable"}}</span><span>{{extraActionsAvailable}}{{#if extraActionMoteCost}} · −{{extraActionMoteCost}}m ({{extraActionMoteType}}){{/if}}</span></div>{{/if}}
+    {{#if effectiveSpeed}}<div class="ex2e-card__kv"><span>{{localize "EX2E.EffectiveSpeed"}}</span><span>{{effectiveSpeed}}</span></div>{{/if}}
+    {{#if attackCharms.length}}
+    <div class="ex2e-card__chips">
+      <span class="ex2e-card__label">{{localize "EX2E.AttackCharmsUsed"}}</span>
+      {{#each attackCharms}}<span class="ex2e-card__chip">{{this}}</span>{{/each}}
+    </div>
+    {{/if}}
+    {{#if (or harmImmaterial spiritAggravatedDamage)}}
+    <div class="ex2e-card__chips">
+      {{#if harmImmaterial}}<span class="ex2e-card__chip">{{localize "EX2E.HarmImmaterial"}}</span>{{/if}}
+      {{#if spiritAggravatedDamage}}<span class="ex2e-card__chip">{{localize "EX2E.SpiritAggravatedDamage"}}</span>{{/if}}
+    </div>
+    {{/if}}
+    {{#if holyUpgraded}}<div class="ex2e-card__note ex2e-card__note--accent"><i class="fa-solid fa-sun"></i>{{localize "EX2E.HolyUpgradeNote"}}</div>{{/if}}
+    {{#if axiomaticUpgraded}}<div class="ex2e-card__note ex2e-card__note--accent"><i class="fa-solid fa-gears"></i>{{localize "EX2E.AxiomaticUpgradeNote"}}</div>{{/if}}
+  {{/ex2eCardSection}}
 
   {{#if isAreaAttack}}
-  <div class="area-attack-section">
-    <div class="area-attack-badge">
-      <i class="fa-solid fa-burst"></i> {{localize "EX2E.AreaAttack"}} — {{areaShape}}
-    </div>
-    <div class="area-damage-row">
-      {{localize "EX2E.AreaRawDamage"}}: <strong>{{rawDamage}}</strong>
-    </div>
-    <ul class="area-target-list">
-      {{#each areaTargets as |t|}}
-      <li class="area-target-row" data-target-id="{{t.id}}">
-        <span class="area-target-name">{{t.name}}</span>
+  {{!-- ── Area attack: one row per target ── --}}
+  {{#ex2eCardSection label=(concat (localize "EX2E.AreaAttack") " — " areaShape)}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.AreaRawDamage"}}</span><span>{{rawDamage}}</span></div>
+    {{#each areaTargets as |t|}}
+    <div class="area-target-row ex2e-card__kv" data-target-id="{{t.id}}">
+      <span class="area-target-name">{{t.name}}</span>
+      {{!-- areaResistResults is unset until the first resist roll (hooks/chat-cards.mjs),
+            so test it with #if before #with: #with on undefined renders nothing.
+            Use the block param `t` and @root, not ../ paths (#with adds a depth). --}}
+      {{#if (lookup ../areaResistResults t.id)}}
         {{#with (lookup ../areaResistResults t.id) as |res|}}
-          {{#if res}}
-            {{#if res.passed}}
-              <span class="area-resist-result area-resist-success">{{localize "EX2E.AreaResisted"}}</span>
-            {{else}}
-              <button type="button" class="btn-roll btn-apply-area-damage"
-                      data-target-id="{{../t.id}}"
-                      data-raw-damage="{{../../rawDamage}}"
-                      data-resist-successes="{{res.successes}}"
-                      data-damage-type="{{../../damageType}}"
-                      data-resist-effect="{{../../areaResist.effect}}">
-                <i class="fa-solid fa-bolt"></i> {{localize "EX2E.ApplyDamage"}}
-              </button>
-            {{/if}}
+          {{#if res.passed}}
+            <span class="area-resist-result area-resist-success">{{localize "EX2E.AreaResisted"}}</span>
           {{else}}
-            <button type="button" class="btn-roll btn-roll-area-resist"
-                    data-target-id="{{../t.id}}"
-                    data-message-id="{{../../id}}">
-              <i class="fa-solid fa-shield"></i> {{localize "EX2E.AreaRollResist"}}
+            <button type="button" class="ex2e-btn ex2e-btn--danger btn-apply-area-damage"
+                    data-target-id="{{t.id}}"
+                    data-raw-damage="{{@root.rawDamage}}"
+                    data-resist-successes="{{res.successes}}"
+                    data-damage-type="{{@root.damageType}}"
+                    data-resist-effect="{{@root.areaResist.effect}}">
+              <i class="fa-solid fa-bolt"></i> {{localize "EX2E.ApplyDamage"}}
             </button>
           {{/if}}
         {{/with}}
-      </li>
-      {{/each}}
-    </ul>
-    <button type="button" class="btn-roll btn-remove-area-template" data-region-id="{{regionId}}">
-      <i class="fa-solid fa-eraser"></i> {{localize "EX2E.RemoveTemplate"}}
-    </button>
-  </div>
+      {{else}}
+        <button type="button" class="ex2e-btn btn-roll-area-resist"
+                data-target-id="{{t.id}}"
+                data-message-id="{{@root.id}}">
+          <i class="fa-solid fa-shield"></i> {{localize "EX2E.AreaRollResist"}}
+        </button>
+      {{/if}}
+    </div>
+    {{/each}}
+    <div class="ex2e-card__actions">
+      <button type="button" class="ex2e-btn btn-remove-area-template" data-region-id="{{regionId}}">
+        <i class="fa-solid fa-eraser"></i> {{localize "EX2E.RemoveTemplate"}}
+      </button>
+    </div>
+  {{/ex2eCardSection}}
   {{else}}
 
   {{#if defenseChosen}}
-    {{!-- Resolved view: defender has chosen defense, show hit/miss + damage --}}
-    <div class="attack-vs">
-      <span>{{successes}} {{localize "EX2E.Successes"}} vs {{localize defenseLabelKey}} {{targetDV}}{{#if terrainDefenderDV}} <small>(+{{terrainDefenderDV}} {{localize "EX2E.TerrainChatDV"}})</small>{{/if}}{{#if targetName}} ({{targetName}}){{/if}}</span>
-    </div>
-
-    {{#if defenseCharms.length}}
-    <div class="defense-charms">
-      <span class="defense-charms-label">{{localize "EX2E.Step2CharmsUsed"}}:</span>
-      {{#each defenseCharms}}<span class="charm-chip">{{this}}</span>{{/each}}
-    </div>
-    {{/if}}
-
-    {{#if perfectDefense}}
-      <div class="roll-result failure perfect-defense">
-        <span class="result-label failure-label">
-          <i class="fa-solid fa-shield-halved"></i>
-          {{localize "EX2E.PerfectDefense"}} — {{perfectDefenseCharm}}
-        </span>
-      </div>
-    {{else if perfectSoak}}
-      <div class="roll-result success perfect-defense">
-        <span class="result-label success-label">
-          <i class="fa-solid fa-shield-halved"></i>
-          {{localize "EX2E.PerfectSoak"}} — {{perfectDefenseCharm}}
-        </span>
-      </div>
-    {{else if showResolution}}
-      {{#if hit}}
-      <div class="roll-result success">
-        <span class="result-label success-label">{{localize "EX2E.Hit"}} — {{threshold}} {{localize "EX2E.Threshold"}}</span>
-      </div>
-      <div class="damage-pool-info">
-        {{localize "EX2E.DamagePool"}}: {{weaponDamage}}{{damageTypeLabel}} + {{threshold}}
-        {{#if addStrength}} + {{strengthValue}} Str{{/if}}
-        = <strong>{{rawDamagePool}}d10 {{damageTypeLabel}}</strong>
-        {{#if postSoakDamageDice}} + <strong>{{postSoakDamageDice}} {{localize "EX2E.PostSoak"}}</strong>{{/if}}
-      </div>
-
-      {{#if hardnessStops}}
-      <div class="roll-result failure hardness-absorbed">
-        <span class="result-label failure-label">{{localize "EX2E.HardnessStopsAttack"}} ({{localize "EX2E.Hardness"}} {{targetHardness}})</span>
-      </div>
-      {{else if showCounterattack}}
-      {{!-- Step 9: Counterattack offered to the defender --}}
-      <div class="step-pending-label">{{localize "EX2E.Step9Pending"}}</div>
-      <div class="third-exc-reroll">
-        <button class="btn-roll btn-counterattack">
-          <i class="fa-solid fa-hand-fist"></i> {{localize "EX2E.Counterattack"}}
-        </button>
-        <button class="btn-roll btn-skip btn-skip-counterattack"
-                title="{{localize 'EX2E.SkipStep'}}"
-                aria-label="{{localize 'EX2E.SkipStep'}}">
-          <i class="fa-solid fa-forward-step"></i>
-        </button>
-      </div>
-      {{else if showRollDamage}}
-      {{#if counterattackCharm}}
-      <div class="defense-charms">
-        <span class="defense-charms-label">{{localize "EX2E.CounterattackUsed"}}:</span>
-        <span class="charm-chip">{{counterattackCharm}}</span>
+    {{!-- ── Resolved view: defender chose a defense ── --}}
+    {{#ex2eCardSection label=(localize "EX2E.Defense")}}
+      <div class="ex2e-card__note">{{successes}} {{localize "EX2E.Successes"}} vs {{localize defenseLabelKey}} {{targetDV}}{{#if terrainDefenderDV}} <small>(+{{terrainDefenderDV}} {{localize "EX2E.TerrainChatDV"}})</small>{{/if}}{{#if targetName}} ({{targetName}}){{/if}}</div>
+      {{#if defenseCharms.length}}
+      <div class="ex2e-card__chips">
+        <span class="ex2e-card__label">{{localize "EX2E.Step2CharmsUsed"}}</span>
+        {{#each defenseCharms}}<span class="ex2e-card__chip">{{this}}</span>{{/each}}
       </div>
       {{/if}}
-      {{#if damageResult}}
-      {{!-- Step 10 resolved: show damage roll result --}}
-      <div class="damage-roll-section">
-        <div class="damage-result">
-          <div class="dice-results">
-            {{#each damageResult.diceDetails as |d|}}
-            <div class="die-result {{d.cls}}" title="{{d.face}}">{{d.face}}</div>
-            {{/each}}
-          </div>
-          <div class="damage-summary">
-            <span>{{damageResult.effectivePool}}d10 ({{damageResult.damagePool}} − {{damageResult.soak}} {{localize "EX2E.Soak"}}{{#if damageResult.postSoakDice}} + {{damageResult.postSoakDice}} {{localize "EX2E.PostSoak"}}{{/if}})</span>
-          </div>
-          <div class="roll-result {{#if damageResult.rawDamage}}success{{else}}failure{{/if}}">
-            <span class="result-label {{#if damageResult.rawDamage}}success{{else}}failure{{/if}}-label">
-              {{#if damageResult.rawDamage}}{{damageResult.rawDamage}} {{damageResult.damageTypeLabel}} {{localize "EX2E.Damage"}}{{else}}{{localize "EX2E.NoDamage"}}{{/if}}
-            </span>
-          </div>
-          {{#if damageResult.showApplyBtn}}
-          <button class="btn-roll btn-apply-damage"
-                  data-damage="{{damageResult.rawDamage}}"
-                  data-damage-type="{{damageResult.damageType}}"
-                  data-target-id="{{damageResult.targetId}}"
-                  data-effective-pool="{{damageResult.effectivePool}}">
-            <i class="fa-solid fa-heart-crack"></i> {{localize "EX2E.ApplyDamage"}}
+    {{/ex2eCardSection}}
+
+    {{#if perfectDefense}}
+      {{ex2eCardBanner state="info" text=(localize "EX2E.PerfectDefense") detail=perfectDefenseCharm}}
+      {{#if mundaneWeaponBreaks}}{{ex2eCardBanner state="warning" text=(localize "EX2E.MundaneWeaponBreaks")}}{{/if}}
+    {{else if perfectSoak}}
+      {{ex2eCardBanner state="info" text=(localize "EX2E.PerfectSoak") detail=perfectDefenseCharm}}
+    {{else if showResolution}}
+      {{#if hit}}
+      {{ex2eCardBanner state="success" text=(localize "EX2E.Hit") detail=(concat threshold " " (localize "EX2E.Threshold"))}}
+      {{#ex2eCardSection label=(localize "EX2E.DamagePool")}}
+        <div class="ex2e-card__note">{{weaponDamage}}{{damageTypeLabel}} + {{threshold}}{{#if addStrength}} + {{strengthValue}} Str{{/if}} = <strong>{{rawDamagePool}}d10 {{damageTypeLabel}}</strong>{{#if postSoakDamageDice}} + <strong>{{postSoakDamageDice}} {{localize "EX2E.PostSoak"}}</strong>{{/if}}</div>
+      {{/ex2eCardSection}}
+
+      {{#if hardnessStops}}
+      {{ex2eCardBanner state="failure" text=(localize "EX2E.HardnessStopsAttack") detail=(concat (localize "EX2E.Hardness") " " targetHardness)}}
+      {{else if showCounterattack}}
+      {{!-- Step 9: counterattack offered to the defender --}}
+      {{#ex2eCardSection label=(localize "EX2E.Step9Pending")}}
+        <div class="ex2e-card__actions">
+          <button type="button" class="ex2e-btn btn-counterattack">
+            <i class="fa-solid fa-hand-fist"></i> {{localize "EX2E.Counterattack"}}
           </button>
-          {{/if}}
+          <button type="button" class="ex2e-btn ex2e-btn--icon btn-skip btn-skip-counterattack"
+                  title="{{localize 'EX2E.SkipStep'}}" aria-label="{{localize 'EX2E.SkipStep'}}">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
         </div>
+      {{/ex2eCardSection}}
+      {{else if showRollDamage}}
+      {{#if damageResult}}
+      {{!-- Step 10 resolved: damage roll result --}}
+      {{#ex2eCardSection label=(localize "EX2E.Damage")}}
+        {{#if counterattackCharm}}
+        <div class="ex2e-card__chips">
+          <span class="ex2e-card__label">{{localize "EX2E.CounterattackUsed"}}</span>
+          <span class="ex2e-card__chip">{{counterattackCharm}}</span>
+        </div>
+        {{/if}}
+        <div class="dice-results">
+          {{#each damageResult.diceDetails as |d|}}
+          <div class="die-result {{d.cls}}" title="{{d.face}}">{{d.face}}</div>
+          {{/each}}
+        </div>
+        <div class="ex2e-card__note">{{damageResult.effectivePool}}d10 ({{damageResult.damagePool}} − {{damageResult.soak}} {{localize "EX2E.Soak"}}{{#if damageResult.postSoakDice}} + {{damageResult.postSoakDice}} {{localize "EX2E.PostSoak"}}{{/if}})</div>
+      {{/ex2eCardSection}}
+      {{#if damageResult.rawDamage}}
+      {{ex2eCardBanner state="success" text=(concat damageResult.rawDamage " " damageResult.damageTypeLabel " " (localize "EX2E.Damage"))}}
+      {{else}}
+      {{ex2eCardBanner state="failure" text=(localize "EX2E.NoDamage")}}
+      {{/if}}
+      {{#if damageResult.showApplyBtn}}
+      <div class="ex2e-card__actions">
+        <button type="button" class="ex2e-btn ex2e-btn--primary btn-apply-damage"
+                data-damage="{{damageResult.rawDamage}}"
+                data-damage-type="{{damageResult.damageType}}"
+                data-target-id="{{damageResult.targetId}}"
+                data-effective-pool="{{damageResult.effectivePool}}">
+          <i class="fa-solid fa-heart-crack"></i> {{localize "EX2E.ApplyDamage"}}
+        </button>
       </div>
+      {{/if}}
       {{else}}
       {{!-- Step 10: hardness + soak + roll button --}}
-      <div class="damage-roll-section">
-        <div class="damage-soak-row">
-          {{#if targetHardness}}<label title="{{localize 'EX2E.Hardness'}}">{{localize "EX2E.Hardness"}} {{targetHardness}}</label>{{/if}}
-          <label>{{localize "EX2E.Soak"}}</label>
-          <label class="soak-input">{{effectiveTargetSoak}}{{#if terrainDefenderSoak}} <small>(+{{terrainDefenderSoak}} {{localize "EX2E.TerrainChatSoak"}})</small>{{/if}}{{#if soakPiercing}} <small>(−{{soakPiercing}} {{localize "EX2E.SoakPiercing"}})</small>{{/if}}</label>
+      {{#ex2eCardSection label=(localize "EX2E.Damage")}}
+        {{#if counterattackCharm}}
+        <div class="ex2e-card__chips">
+          <span class="ex2e-card__label">{{localize "EX2E.CounterattackUsed"}}</span>
+          <span class="ex2e-card__chip">{{counterattackCharm}}</span>
         </div>
-        <button class="btn-roll btn-roll-damage">
+        {{/if}}
+        {{#if targetHardness}}<div class="ex2e-card__kv"><span>{{localize "EX2E.Hardness"}}</span><span>{{targetHardness}}</span></div>{{/if}}
+        {{!-- .soak-input text is parsed by the Roll Damage handler: keep the number first. --}}
+        <div class="ex2e-card__kv"><span>{{localize "EX2E.Soak"}}</span><span><span class="soak-input">{{effectiveTargetSoak}}</span>{{#if terrainDefenderSoak}} <small>(+{{terrainDefenderSoak}} {{localize "EX2E.TerrainChatSoak"}})</small>{{/if}}{{#if soakPiercing}} <small>(−{{soakPiercing}} {{localize "EX2E.SoakPiercing"}})</small>{{/if}}</span></div>
+      {{/ex2eCardSection}}
+      <div class="ex2e-card__actions">
+        <button type="button" class="ex2e-btn ex2e-btn--primary btn-roll-damage">
           <i class="fa-solid fa-burst"></i> {{localize "EX2E.RollDamage"}}
         </button>
       </div>
       {{/if}}
       {{/if}}
       {{else if botch}}
-      <div class="roll-result botch">
-        <span class="result-label botch-label">Botch</span>
-      </div>
+      {{ex2eCardBanner state="botch" text=(localize "EX2E.CardBotch")}}
       {{else}}
-      <div class="roll-result failure">
-        <span class="result-label failure-label">{{localize "EX2E.Miss"}}</span>
-      </div>
+      {{ex2eCardBanner state="failure" text=(localize "EX2E.Miss")}}
       {{#if showHomingReattack}}
-      <div class="third-exc-reroll">
-        <button class="btn-roll btn-homing-reattack">
+      <div class="ex2e-card__actions">
+        <button type="button" class="ex2e-btn btn-homing-reattack">
           <i class="fa-solid fa-rotate-right"></i> {{localize "EX2E.HomingReattack"}}
         </button>
       </div>
       {{/if}}
       {{/if}}
     {{else if showAttackerReroll}}
-      <div class="step-pending-label">{{localize "EX2E.Step4Pending"}}</div>
-      <div class="third-exc-reroll">
-        <button class="btn-roll btn-attacker-reroll">
-          <i class="fa-solid fa-arrows-rotate"></i> {{localize "EX2E.AttackerReroll"}}
-        </button>
-        <button class="btn-roll btn-skip btn-attacker-pass"
-                title="{{localize 'EX2E.SkipStep'}}"
-                aria-label="{{localize 'EX2E.SkipStep'}}">
-          <i class="fa-solid fa-forward-step"></i>
-        </button>
-      </div>
+      {{#ex2eCardSection label=(localize "EX2E.Step4Pending")}}
+        <div class="ex2e-card__actions">
+          <button type="button" class="ex2e-btn btn-attacker-reroll">
+            <i class="fa-solid fa-arrows-rotate"></i> {{localize "EX2E.AttackerReroll"}}
+          </button>
+          <button type="button" class="ex2e-btn ex2e-btn--icon btn-skip btn-attacker-pass"
+                  title="{{localize 'EX2E.SkipStep'}}" aria-label="{{localize 'EX2E.SkipStep'}}">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+      {{/ex2eCardSection}}
     {{else if showDefenderReroll}}
-      <div class="step-pending-label">{{localize "EX2E.Step5Pending"}}</div>
-      <div class="third-exc-reroll">
-        <button class="btn-roll btn-defender-reroll">
-          <i class="fa-solid fa-arrows-rotate"></i> {{localize "EX2E.DefenderReroll"}}
-        </button>
-        <button class="btn-roll btn-skip btn-defender-pass"
-                title="{{localize 'EX2E.SkipStep'}}"
-                aria-label="{{localize 'EX2E.SkipStep'}}">
-          <i class="fa-solid fa-forward-step"></i>
-        </button>
-      </div>
+      {{#ex2eCardSection label=(localize "EX2E.Step5Pending")}}
+        <div class="ex2e-card__actions">
+          <button type="button" class="ex2e-btn btn-defender-reroll">
+            <i class="fa-solid fa-arrows-rotate"></i> {{localize "EX2E.DefenderReroll"}}
+          </button>
+          <button type="button" class="ex2e-btn ex2e-btn--icon btn-skip btn-defender-pass"
+                  title="{{localize 'EX2E.SkipStep'}}" aria-label="{{localize 'EX2E.SkipStep'}}">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+      {{/ex2eCardSection}}
     {{/if}}
 
   {{else}}
-    {{!-- Pre-defense view: defender picks their defense (or GM enters DV) --}}
-    <div class="attack-vs">
-      <span>{{successes}} {{localize "EX2E.Successes"}}{{#if targetName}} → {{targetName}}{{/if}}</span>
-    </div>
-
-    {{#if targetId}}
-    <div class="defense-buttons">
-      <button class="btn-roll btn-defend {{#if undodgeable}}is-nullified{{/if}}"
-              data-defense-type="dodge"
-              {{#if undodgeable}}data-tooltip="{{localize 'EX2E.Undodgeable'}}"{{/if}}>
-        <i class="fa-solid fa-person-running"></i>
-        {{localize "EX2E.DodgeDV"}}
-        {{#if undodgeable}}
-          <s>{{targetBaseDodgeDV}}</s> 0
-        {{else}}
-          {{targetDodgeDV}}
-        {{/if}}
-      </button>
-      <button class="btn-roll btn-defend {{#if unblockable}}is-nullified{{/if}}"
-              data-defense-type="parry"
-              {{#if unblockable}}data-tooltip="{{localize 'EX2E.Unblockable'}}"{{/if}}>
-        <i class="fa-solid fa-shield"></i>
-        {{localize "EX2E.ParryDV"}}
-        {{#if unblockable}}
-          <s>{{targetBaseParryDV}}</s> 0
-        {{else}}
-          {{targetParryDV}}
-        {{/if}}
-      </button>
-    </div>
-    {{#if terrainDefenderDV}}
-    <div class="exc-bonus-row"><i class="fa-solid fa-mountain"></i> +{{terrainDefenderDV}} {{localize "EX2E.TerrainChatDV"}}</div>
-    {{/if}}
-    {{else}}
-    <div class="defense-manual">
-      <label>{{localize "EX2E.TargetDV"}}</label>
-      <input type="number" class="manual-dv-input" min="0" max="30" value="0">
-      <button class="btn-roll btn-resolve-manual">
-        <i class="fa-solid fa-gavel"></i> {{localize "EX2E.Resolve"}}
-      </button>
-    </div>
-    {{/if}}
+    {{!-- ── Pre-defense view: defender picks a defense (or the GM enters a DV) ── --}}
+    {{#ex2eCardSection label=(localize "EX2E.Defense")}}
+      <div class="ex2e-card__note">{{successes}} {{localize "EX2E.Successes"}}{{#if targetName}} → {{targetName}}{{/if}}</div>
+      {{#if targetId}}
+      <div class="ex2e-card__actions">
+        <button type="button" class="ex2e-btn btn-defend {{#if undodgeable}}is-nullified{{/if}}"
+                data-defense-type="dodge"
+                {{#if undodgeable}}data-tooltip="{{localize 'EX2E.Undodgeable'}}"{{/if}}>
+          <i class="fa-solid fa-person-running"></i>
+          {{localize "EX2E.DodgeDV"}}
+          {{#if undodgeable}}<s>{{targetBaseDodgeDV}}</s> 0{{else}}{{targetDodgeDV}}{{/if}}
+        </button>
+        <button type="button" class="ex2e-btn btn-defend {{#if unblockable}}is-nullified{{/if}}"
+                data-defense-type="parry"
+                {{#if unblockable}}data-tooltip="{{localize 'EX2E.Unblockable'}}"{{/if}}>
+          <i class="fa-solid fa-shield"></i>
+          {{localize "EX2E.ParryDV"}}
+          {{#if unblockable}}<s>{{targetBaseParryDV}}</s> 0{{else}}{{targetParryDV}}{{/if}}
+        </button>
+      </div>
+      {{#if terrainDefenderDV}}<div class="ex2e-card__note"><i class="fa-solid fa-mountain"></i> +{{terrainDefenderDV}} {{localize "EX2E.TerrainChatDV"}}</div>{{/if}}
+      {{else}}
+      <div class="ex2e-card__actions">
+        <label>{{localize "EX2E.TargetDV"}}</label>
+        <input type="number" class="manual-dv-input" min="0" max="30" value="0">
+        <button type="button" class="ex2e-btn ex2e-btn--primary btn-resolve-manual">
+          <i class="fa-solid fa-gavel"></i> {{localize "EX2E.Resolve"}}
+        </button>
+      </div>
+      {{/if}}
+    {{/ex2eCardSection}}
   {{/if}}
 
-{{#if knockback.fired}}
-<div class="knockback-resolution">
-  <div class="knockback-line">
-    <i class="fa-solid fa-wind"></i>
-    {{localize "EX2E.KnockedBack" n=knockback.distance}}
-    {{#unless knockback.tokenMoved}}<span class="kb-unplaced">{{localize "EX2E.TokenUnplaced"}}</span>{{/unless}}
-  </div>
-
-  {{#if knockback.knockdownPending}}
-  <div class="knockdown-pending">
-    <span class="kd-label">{{localize "EX2E.KnockdownPending"}}</span>
-    <button class="btn-roll btn-knockdown-resist">
-      <i class="fa-solid fa-person-falling"></i>
-      {{localize "EX2E.KnockdownResistRoll"}}
-    </button>
-  </div>
-  {{else if (eq knockback.knockdownResolution "passed")}}
-  <div class="knockdown-resolved success">
-    <i class="fa-solid fa-shield-halved"></i>
-    {{localize "EX2E.KnockdownPassed"}}
-  </div>
+  {{!-- ── Knockback chain (module/combat/knockback.mjs) ── --}}
+  {{#if knockback.fired}}
+  {{#ex2eCardSection label=(localize "EX2E.CardKnockback")}}
+    <div class="knockback-resolution">
+      <div class="ex2e-card__note"><i class="fa-solid fa-wind"></i> {{localize "EX2E.KnockedBack" n=knockback.distance}}{{#unless knockback.tokenMoved}} <em>{{localize "EX2E.TokenUnplaced"}}</em>{{/unless}}</div>
+      {{#if knockback.knockdownPending}}
+      <div class="ex2e-card__note">{{localize "EX2E.KnockdownPending"}}</div>
+      <div class="ex2e-card__actions">
+        <button type="button" class="ex2e-btn btn-knockdown-resist">
+          <i class="fa-solid fa-person-falling"></i> {{localize "EX2E.KnockdownResistRoll"}}
+        </button>
+      </div>
+      {{/if}}
+    </div>
+  {{/ex2eCardSection}}
+  {{#if (eq knockback.knockdownResolution "passed")}}
+  {{ex2eCardBanner state="success" text=(localize "EX2E.KnockdownPassed")}}
   {{else if (eq knockback.knockdownResolution "knocked-down")}}
-  <div class="knockdown-resolved failure">
-    <i class="fa-solid fa-person-falling-burst"></i>
-    {{localize "EX2E.KnockedDown"}}
-  </div>
+  {{ex2eCardBanner state="warning" text=(localize "EX2E.KnockedDown")}}
   {{else if (eq knockback.knockdownResolution "auto-knocked-down")}}
-  <div class="knockdown-resolved failure">
-    <i class="fa-solid fa-person-falling-burst"></i>
-    {{localize "EX2E.KnockdownAutoFailed"}}
-  </div>
+  {{ex2eCardBanner state="warning" text=(localize "EX2E.KnockdownAutoFailed")}}
   {{/if}}
-</div>
-{{/if}}
-
-{{#if knockback.stunFired}}
-<div class="stun-resolution">
-  <i class="fa-solid fa-stars"></i>
-  {{localize "EX2E.Stunned"}}
-</div>
-{{/if}}
+  {{/if}}
+  {{#if knockback.stunFired}}{{ex2eCardBanner state="warning" text=(localize "EX2E.Stunned")}}{{/if}}
 
   {{/if}}{{!-- /else isAreaAttack --}}
-
-  </div>
+{{/ex2eCard}}
 </div>

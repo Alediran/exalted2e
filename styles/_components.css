@@ -2,12 +2,30 @@
 
 /* Generic layout primitive: horizontal row, centered, small gap. */
 .ex2e-row { display: flex; align-items: center; gap: var(--ex2e-gap-sm); }
+.ex2e-header-row { display: flex; gap: var(--ex2e-gap-sm); }
 
 /* ── DOT RATING ──────────────────────────────────────────────────────────── */
 .dot-rating {
   display: inline-flex;
   gap: var(--ex2e-gap-xs);
   align-items: center;
+}
+
+/* Label-then-pips rows: the pips sit flush right in their row, so every
+   rating in a group lines up whatever the label length. */
+:is(.attribute-row, .ability-info, .trait-row, .stat-row, .specialty-row) > .dot-rating {
+  margin-left: auto;
+}
+
+/* Long tracks (more than 10 pips, e.g. NPC attributes up to 20): rows of 10, grouped in fives. */
+.dot-rating.dot-rating--wide {
+  display: grid;
+  grid-template-columns: repeat(10, 13px);
+  gap: var(--ex2e-gap-xs);
+  justify-content: end;
+}
+.dot-rating.dot-rating--wide .dot:is(:nth-child(5n)):not(:nth-child(10n)) {
+  margin-inline-end: 5px;
 }
 
 .dot-rating .dot {
@@ -77,6 +95,19 @@
 .box-rating .box.disabled:hover {
   border-color: var(--ex2e-bg-medium);
   box-shadow:   none;
+}
+/* Locked floor boxes (boxRating floor=N, e.g. Alchemical permanent Clarity):
+   always filled, not clickable; the dark inset ring sets them apart from the
+   adjustable boxes. Pointer events stay on so the title tooltip shows. */
+.box-rating .box.locked {
+  background:   var(--ex2e-gold-bright);
+  border-color: var(--ex2e-gold-bright);
+  box-shadow:   inset 0 0 0 2px var(--ex2e-bg-darkest);
+  cursor:       not-allowed;
+}
+.box-rating .box.locked:hover {
+  border-color: var(--ex2e-gold-bright);
+  box-shadow:   inset 0 0 0 2px var(--ex2e-bg-darkest);
 }
 
 /* ── HEALTH TRACK ────────────────────────────────────────────────────────── */
@@ -514,7 +545,7 @@
 .pool-label {
   font-family:     var(--ex2e-font-ui);
   font-size:       var(--ex2e-font-size-xs);
-  color:           var(--ex2e-text-muted);
+  color:           var(--ex2e-text-label);
   text-transform:  uppercase;
   letter-spacing:  0.05em;
   white-space:     nowrap;
@@ -580,7 +611,8 @@
   background:   var(--ex2e-bg-darkest);
   opacity:      0.9;
 }
-.mote-pool-committed .pool-label { color: var(--ex2e-dmg-lethal); }
+/* Lethal red alone is ≈3.9:1 on the dark chip; lift it toward the text colour (≈5.6:1). */
+.mote-pool-committed .pool-label { color: color-mix(in srgb, var(--ex2e-dmg-lethal) 70%, var(--ex2e-text-primary)); }
 
 .mote-value-input {
   width:       40px !important;
@@ -601,7 +633,7 @@
 .field-group label {
   font-family:    var(--ex2e-font-ui);
   font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-text-muted);
+  color:          var(--ex2e-text-label);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space:    nowrap;

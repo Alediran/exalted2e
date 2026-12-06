@@ -1,0 +1,174 @@
+<div class="tab {{cssClass}} sheet-body weapon-body" data-tab="tabModes" data-group="sheet">
+
+  {{#each system.modes as |mode mIdx|}}
+  <div class="weapon-mode" data-mode-index="{{mIdx}}">
+    <div class="mode-header">
+      <input type="text" class="mode-name-input" name="system.modes.{{mIdx}}.name"
+             value="{{mode.name}}" placeholder="{{localize 'EX2E.ModeName'}}"
+             {{#unless @root.isEditable}}readonly{{/unless}}>
+      <select class="mode-type-select" name="system.modes.{{mIdx}}.weaponType" aria-label="{{localize 'EX2E.WeaponType'}}"
+              {{#unless @root.isEditable}}disabled{{/unless}}>
+        <option value="melee"  {{#if (eq (lookup (lookup @root.modeUi mIdx) "type") "melee")}}selected{{/if}}>{{localize "EX2E.WeaponTypeMelee"}}</option>
+        <option value="ranged" {{#if (eq (lookup (lookup @root.modeUi mIdx) "type") "ranged")}}selected{{/if}}>{{localize "EX2E.WeaponTypeRanged"}}</option>
+      </select>
+      {{#if @root.isEditable}}
+      {{#if (gt @root.system.modes.length 1)}}
+      <button type="button" class="btn-remove-mode" data-action="removeMode" data-index="{{mIdx}}" title="{{localize 'EX2E.RemoveMode'}}">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      {{/if}}
+      {{/if}}
+    </div>
+
+    <div class="weapon-group">
+      <h4 class="weapon-group-label">{{localize "EX2E.WeaponGroupAttack"}}</h4>
+      <div class="weapon-group-fields">
+        <div class="field-group"><label>{{localize "EX2E.Speed"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.speed" value="{{mode.speed}}" min="0" max="10" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        <div class="field-group"><label>{{localize "EX2E.Accuracy"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.accuracy" value="{{mode.accuracy}}" min="-5" max="10" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        <div class="field-group"><label>{{localize "EX2E.Rate"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.rate" value="{{mode.rate}}" min="0" max="10" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+      </div>
+    </div>
+
+    <div class="weapon-group">
+      <h4 class="weapon-group-label">{{localize "EX2E.WeaponGroupDamage"}}</h4>
+      <div class="weapon-group-fields">
+        <div class="field-group"><label>{{localize "EX2E.Damage"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.damage" value="{{mode.damage}}" min="0" max="20" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        <div class="field-group"><label>{{localize "EX2E.Type"}}</label>
+          <select name="system.modes.{{mIdx}}.damageType" {{#unless @root.isEditable}}disabled{{/unless}}>
+            {{#each @root.damageTypes}}
+            <option value="{{this.value}}" {{#if (eq this.value mode.damageType)}}selected{{/if}}>{{this.label}}</option>
+            {{/each}}
+          </select>
+        </div>
+        {{#if (lookup (lookup @root.modeUi mIdx) "overwhelming")}}
+        <div class="field-group"><label>{{localize "EX2E.Overwhelming"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.overwhelming" value="{{mode.overwhelming}}" min="0" max="20" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        {{/if}}
+      </div>
+    </div>
+
+    {{#if (lookup (lookup @root.modeUi mIdx) "anyDefense")}}
+    <div class="weapon-group">
+      <h4 class="weapon-group-label">{{localize "EX2E.WeaponGroupDefense"}}</h4>
+      <div class="weapon-group-fields">
+        {{#if (lookup (lookup @root.modeUi mIdx) "defense")}}
+        <div class="field-group"><label>{{localize "EX2E.Defense"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.defense" value="{{mode.defense}}" min="-5" max="10" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        {{/if}}
+        {{#if (lookup (lookup @root.modeUi mIdx) "shieldTag")}}
+        <div class="field-group"><label>{{localize "EX2E.ShieldTag"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.shieldTag" value="{{mode.shieldTag}}" min="0" max="3" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        {{/if}}
+        {{#if (lookup (lookup @root.modeUi mIdx) "shieldMobility")}}
+        <div class="field-group"><label>{{localize "EX2E.ShieldMobility"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.shieldMobility" value="{{mode.shieldMobility}}" min="0" max="3" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        {{/if}}
+      </div>
+    </div>
+
+    {{/if}}
+
+    {{#if (lookup (lookup @root.modeUi mIdx) "range")}}
+    <div class="weapon-group">
+      <h4 class="weapon-group-label">{{localize "EX2E.WeaponGroupRange"}}</h4>
+      <div class="weapon-group-fields">
+        {{#if (lookup (lookup @root.modeUi mIdx) "range")}}
+        <div class="field-group"><label>{{localize "EX2E.Range"}}</label>
+          <input type="number" name="system.modes.{{mIdx}}.range" value="{{mode.range}}" min="0" max="400" {{#unless @root.isEditable}}readonly{{/unless}}></div>
+        {{/if}}
+      </div>
+    </div>
+
+    {{/if}}
+
+    <div class="weapon-group">
+      <h4 class="weapon-group-label">{{localize "EX2E.WeaponGroupNeeds"}}</h4>
+      <div class="weapon-group-fields">
+        <div class="field-group"><label>{{localize "EX2E.MinStrength"}}</label>
+          <input type="hidden" name="system.modes.{{mIdx}}.minStrength" value="{{mode.minStrength}}">
+          {{dotRating name=(concat "system.modes." mIdx ".minStrength") value=mode.minStrength max=5 min=0}}</div>
+        <div class="field-group"><label>{{localize "EX2E.MinDexterity"}}</label>
+          <input type="hidden" name="system.modes.{{mIdx}}.minDexterity" value="{{mode.minDexterity}}">
+          {{dotRating name=(concat "system.modes." mIdx ".minDexterity") value=mode.minDexterity max=5 min=0}}</div>
+        {{#if (lookup (lookup @root.modeUi mIdx) "martialArts")}}
+        <div class="field-group"><label>{{localize "EX2E.MinMartialArts"}}</label>
+          <input type="hidden" name="system.modes.{{mIdx}}.minMartialArts" value="{{mode.minMartialArts}}">
+          {{dotRating name=(concat "system.modes." mIdx ".minMartialArts") value=mode.minMartialArts max=5 min=0}}</div>
+        {{/if}}
+      </div>
+    </div>
+
+    <div class="weapon-group">
+      <div class="tags-header">
+        <label>{{localize "EX2E.Tags"}}</label>
+        {{#if @root.isEditable}}
+        <select class="tag-add" data-mode-index="{{mIdx}}" aria-label="{{localize 'EX2E.WeaponAddTag'}}">
+          <option value="">{{localize "EX2E.WeaponAddTag"}}</option>
+          {{#each @root.allTags as |opt|}}
+          <option value="{{opt}}">{{opt}}</option>
+          {{/each}}
+        </select>
+        {{/if}}
+      </div>
+      {{#if mode.tags.length}}
+      <div class="keyword-chips">
+        {{#each mode.tags as |tag tIdx|}}
+        <span class="keyword-chip">
+          {{tag}}
+          {{#if @root.isEditable}}
+          <button type="button" class="keyword-chip-remove" data-action="removeTag" data-mode-index="{{mIdx}}" data-index="{{tIdx}}"
+                  aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
+          {{/if}}
+        </span>
+        {{/each}}
+      </div>
+      {{/if}}
+    </div>
+
+    {{#if (includes mode.tags "Area")}}
+    <div class="area-config-block weapon-group">
+      <div class="field-group">
+        <label>{{localize "EX2E.AreaShape"}}</label>
+        <select name="system.modes.{{mIdx}}.areaShape" {{#unless @root.isEditable}}disabled{{/unless}}>
+          <option value="circle"    {{#if (eq mode.areaShape "circle")}}selected{{/if}}>{{localize "EX2E.AreaShapeCircle"}}</option>
+          <option value="cone"      {{#if (eq mode.areaShape "cone")}}selected{{/if}}>{{localize "EX2E.AreaShapeCone"}}</option>
+          <option value="rect"      {{#if (eq mode.areaShape "rect")}}selected{{/if}}>{{localize "EX2E.AreaShapeRect"}}</option>
+          <option value="ray"       {{#if (eq mode.areaShape "ray")}}selected{{/if}}>{{localize "EX2E.AreaShapeRay"}}</option>
+          <option value="ring"      {{#if (eq mode.areaShape "ring")}}selected{{/if}}>{{localize "EX2E.AreaShapeRing"}}</option>
+          <option value="emanation" {{#if (eq mode.areaShape "emanation")}}selected{{/if}}>{{localize "EX2E.AreaShapeEmanation"}}</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>{{localize "EX2E.AreaSize"}}</label>
+        <input type="text" name="system.modes.{{mIdx}}.areaSize" value="{{mode.areaSize}}" {{#unless @root.isEditable}}readonly{{/unless}}>
+      </div>
+      <div class="field-group">
+        <label>{{localize "EX2E.AreaResistPool"}}</label>
+        <input type="text" name="system.modes.{{mIdx}}.areaResistPool" value="{{mode.areaResistPool}}" {{#unless @root.isEditable}}readonly{{/unless}}>
+      </div>
+      <div class="field-group">
+        <label>{{localize "EX2E.AreaResistDifficulty"}}</label>
+        <input type="text" name="system.modes.{{mIdx}}.areaResistDifficulty" value="{{mode.areaResistDifficulty}}" {{#unless @root.isEditable}}readonly{{/unless}}>
+      </div>
+      <div class="field-group">
+        <label>{{localize "EX2E.AreaResistEffect"}}</label>
+        <select name="system.modes.{{mIdx}}.areaResistEffect" {{#unless @root.isEditable}}disabled{{/unless}}>
+          <option value="avoid"  {{#if (eq mode.areaResistEffect "avoid")}}selected{{/if}}>{{localize "EX2E.AreaResistEffectAvoid"}}</option>
+          <option value="reduce" {{#if (eq mode.areaResistEffect "reduce")}}selected{{/if}}>{{localize "EX2E.AreaResistEffectReduce"}}</option>
+        </select>
+      </div>
+    </div>
+    {{/if}}
+  </div>
+  {{/each}}
+
+  {{#if isEditable}}
+  <button type="button" class="btn-add-item weapon-add-mode" data-action="addMode">
+    <i class="fa-solid fa-plus"></i> {{localize "EX2E.AddMode"}}
+  </button>
+  {{/if}}
+</div>

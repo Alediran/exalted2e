@@ -57,9 +57,11 @@ describe("NpcData schema caps", () => {
     const schema = NpcData.defineSchema();
     expect(schema.pools.fields.combat.options.max).toBe(50);
   });
-  it("allows health.totalBoxes up to 500", () => {
+  it("allows health damage values up to 500", () => {
     const schema = NpcData.defineSchema();
-    expect(schema.health.fields.totalBoxes.options.max).toBe(500);
+    expect(schema.health.fields.bashing.options.max).toBe(500);
+    expect(schema.health.fields.lethal.options.max).toBe(500);
+    expect(schema.health.fields.aggravated.options.max).toBe(500);
   });
   it("has woundPenalty in combat schema with initial 0 and max 4", () => {
     const schema = NpcData.defineSchema();
@@ -82,6 +84,29 @@ describe("NpcData.prepareDerivedData wound penalty", () => {
     const sys = makeNpcSystem();
     const result = _prepDerivedData(sys);
     expect(result.health.woundPenalty).toBe(0);
+  });
+});
+
+describe("NpcData schema — identity fields", () => {
+  it("npcType defaults to 'god'", () => {
+    const schema = NpcData.defineSchema();
+    expect(schema.npcType.options.initial).toBe("god");
+  });
+
+  it("npcType is a non-blank StringField", () => {
+    const schema = NpcData.defineSchema();
+    expect(schema.npcType.options.blank).toBe(false);
+  });
+
+  it("summoning field exists with initial ''", () => {
+    const schema = NpcData.defineSchema();
+    expect(schema.summoning).toBeDefined();
+    expect(schema.summoning.options.initial).toBe("");
+  });
+
+  it("summoning is independent of sanctum", () => {
+    const schema = NpcData.defineSchema();
+    expect(schema.summoning).not.toBe(schema.sanctum);
   });
 });
 

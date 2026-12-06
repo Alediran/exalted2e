@@ -1,44 +1,30 @@
-<div class="ex2e-roll-card gm-roll-pool-card">
+{{!-- GM roll pool card (public). Shell: ex2eCard (helpers/handlebars.mjs).
+      Posted by GmRollPoolDialog (dialogs/gm-roll-pool-dialog.mjs) and re-rendered
+      on the GM client by applyGmPoolRoll (hooks/chat-cards.mjs) with the same
+      context plus one more rolls[] entry. A player's Roll click (.btn-gm-pool-roll)
+      reaches the GM through the recordGmPoolRoll socket action. One row per actor.
+      The handler reads the message flag, not the DOM. Title falls back to the
+      dialog name when no description. --}}
+{{#ex2eCard family="roll" icon="fa-solid fa-dice" title=(or description (localize "EX2E.GmRollPool")) cardClass="gm-roll-pool-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv gm-roll-traits"><span>{{localize "EX2E.GmRollTraitList"}}</span><span>{{traitList}}</span></div>
+    <div class="ex2e-card__kv gm-roll-difficulty"><span>{{localize "EX2E.GmRollDifficulty"}}</span><span>{{difficulty}}</span></div>
+  {{/ex2eCardSection}}
 
-  <div class="card-header">
-    <h3 class="gm-roll-description">{{description}}</h3>
+  {{#if rolls.length}}
+  {{#ex2eCardSection label=(localize "EX2E.GmRollResults")}}
+    {{#each rolls as |r|}}
+    <div class="ex2e-card__kv gm-roll-result {{#if r.pass}}success{{else}}failure{{/if}}">
+      <span class="roller-name">{{r.actorName}}</span>
+      <span><span class="roll-successes">{{r.successes}} {{localize "EX2E.Successes"}}</span> · <span class="pass-fail-label">{{#if r.pass}}<i class="fa-solid fa-check"></i> {{localize "EX2E.Pass"}}{{else}}<i class="fa-solid fa-times"></i> {{localize "EX2E.Fail"}}{{/if}}</span></span>
+    </div>
+    {{/each}}
+  {{/ex2eCardSection}}
+  {{/if}}
+
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn ex2e-btn--primary btn-gm-pool-roll">
+      <i class="fa-solid fa-dice"></i> {{localize "EX2E.Roll"}}
+    </button>
   </div>
-
-  <div class="card-content">
-    <div class="gm-roll-info">
-      <span class="gm-roll-traits">
-        <strong>{{localize "EX2E.GmRollTraitList"}}:</strong> {{traitList}}
-      </span>
-      <span class="gm-roll-difficulty">
-        <strong>{{localize "EX2E.GmRollDifficulty"}}:</strong> {{difficulty}}
-      </span>
-    </div>
-
-    <div class="gm-roll-action">
-      <button class="btn-roll btn-gm-pool-roll">
-        <i class="fa-solid fa-dice"></i>
-        {{localize "EX2E.Roll"}}
-      </button>
-    </div>
-
-    {{#if rolls.length}}
-    <div class="gm-roll-results">
-      <h4 class="results-header">{{localize "EX2E.GmRollResults"}}</h4>
-      {{#each rolls as |r|}}
-      <div class="gm-roll-result {{#if r.pass}}success{{else}}failure{{/if}}">
-        <span class="roller-name">{{r.actorName}}</span>
-        <span class="roll-successes">{{r.successes}} {{localize "EX2E.Successes"}}</span>
-        <span class="pass-fail-label">
-          {{#if r.pass}}
-          <i class="fa-solid fa-check"></i> {{localize "EX2E.Pass"}}
-          {{else}}
-          <i class="fa-solid fa-times"></i> {{localize "EX2E.Fail"}}
-          {{/if}}
-        </span>
-      </div>
-      {{/each}}
-    </div>
-    {{/if}}
-  </div>
-
-</div>
+{{/ex2eCard}}

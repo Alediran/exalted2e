@@ -32,7 +32,7 @@ export function registerMultiTick(context) {
     afterEach(sweep);
 
     // 1. dispatchTickAdvance while ticksElapsed < totalTicks
-    it("[23] calls onTick (and not onComplete) while incomplete", async function () {
+    it("[COMBAT-MULTITICK-01] calls onTick (and not onComplete) while incomplete", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });
@@ -53,7 +53,7 @@ export function registerMultiTick(context) {
     });
 
     // 2. dispatchTickAdvance reaching ticksRequired
-    it("[24] calls onComplete (and onTick) when reaching the cycle boundary", async function () {
+    it("[COMBAT-MULTITICK-02] calls onComplete (and onTick) when reaching the cycle boundary", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });
@@ -74,7 +74,7 @@ export function registerMultiTick(context) {
     });
 
     // 3. Cycle action increments cycleCount on boundary
-    it("[25] increments cycleCount when crossing the boundary", async function () {
+    it("[COMBAT-MULTITICK-03] increments cycleCount when crossing the boundary", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });
@@ -96,7 +96,7 @@ export function registerMultiTick(context) {
     });
 
     // 4. planCommitOther fires onCommitOther when committing a different action
-    it("[26] dispatches onCommitOther when commit fires with a non-multi-tick pending action", async function () {
+    it("[COMBAT-MULTITICK-04] dispatches onCommitOther when commit fires with a non-multi-tick pending action", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });
@@ -123,7 +123,7 @@ export function registerMultiTick(context) {
     });
 
     // 5. dispatchTickAdvance on combatant with NO multiTickAction → no-op, no errors
-    it("[27] is a no-op on a combatant with no multiTickAction", async function () {
+    it("[COMBAT-MULTITICK-05] is a no-op on a combatant with no multiTickAction", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });
@@ -140,7 +140,7 @@ export function registerMultiTick(context) {
     });
 
     // 6. dispatchTickAdvance for an actionKey with no registered handler
-    it("[28] is a no-op when the multiTickAction's actionKey has no handler registered", async function () {
+    it("[COMBAT-MULTITICK-06] is a no-op when the multiTickAction's actionKey has no handler registered", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });
@@ -162,7 +162,7 @@ export function registerMultiTick(context) {
     });
 
     // 7. Two combatants with multi-tick actions, both dispatched on advanceWheel
-    it("[29] dispatches once per combatant with a multi-tick action on advanceWheel", async function () {
+    it("[COMBAT-MULTITICK-07] dispatches once per combatant with a multi-tick action on advanceWheel", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const b = await createTempCharacter({ name: "Bob" });
       const sc = getTestScene();
@@ -201,47 +201,8 @@ export function registerMultiTick(context) {
         "onTick fired once per combatant (2 total)");
     });
 
-    // 8a. computeAimBonus unit tests
-    it("[274] computeAimBonus returns correct banked dice based on elapsed ticks", async function () {
-      const { computeAimBonus } = await import("../../../module/rolls/attack-math.mjs");
-
-      assert.equal(
-        computeAimBonus({ multiTickAction: null, targetActorId: "t1", currentTick: 5 }),
-        0, "no multiTickAction → 0");
-
-      assert.equal(
-        computeAimBonus({
-          multiTickAction: { actionKey: "sorcery", startTick: 0, state: { targetActorId: "t1" } },
-          targetActorId: "t1", currentTick: 3
-        }), 0, "wrong actionKey → 0");
-
-      assert.equal(
-        computeAimBonus({
-          multiTickAction: { actionKey: "aim", startTick: 0, state: { targetActorId: "other" } },
-          targetActorId: "t1", currentTick: 3
-        }), 0, "target mismatch → 0");
-
-      assert.equal(
-        computeAimBonus({
-          multiTickAction: { actionKey: "aim", startTick: 2, state: { targetActorId: "t1" } },
-          targetActorId: "t1", currentTick: 3
-        }), 1, "1 tick elapsed → 1 aim die");
-
-      assert.equal(
-        computeAimBonus({
-          multiTickAction: { actionKey: "aim", startTick: 0, state: { targetActorId: "t1" } },
-          targetActorId: "t1", currentTick: 3
-        }), 3, "3 ticks elapsed → 3 aim dice (cap)");
-
-      assert.equal(
-        computeAimBonus({
-          multiTickAction: { actionKey: "aim", startTick: 0, state: { targetActorId: "t1" } },
-          targetActorId: "t1", currentTick: 10
-        }), 3, "10 ticks elapsed → 3 aim dice (cap enforced)");
-    });
-
     // 8. clearAllMultiTickActions clears flags + fires onAbort
-    it("[30] clearAllMultiTickActions clears the flag and fires onAbort", async function () {
+    it("[COMBAT-MULTITICK-09] clearAllMultiTickActions clears the flag and fires onAbort", async function () {
       const a = await createTempCharacter({ name: "Alice" });
       const sc = getTestScene();
       await placeToken(a, sc, { x: 0, y: 0 });

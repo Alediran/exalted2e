@@ -40,7 +40,8 @@ export function canBypassMinAbility(actor, charm) {
   if (!charm.system?.keywords?.includes("Martial-ready")) return false;
   const ability = charm.system?.ability;
   if (!ability) return false;
-  const abilData = actor.system?.abilities?.[ability];
+  const abilityKey = String(ability).toLowerCase() === "martialarts" ? "martialArts" : ability;
+  const abilData = actor.system?.abilities?.[abilityKey];
   return !!(abilData?.caste || abilData?.favored);
 }
 

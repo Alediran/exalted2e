@@ -9,6 +9,8 @@
 .exalted2e.sheet.item.charm             { overflow: visible; }
 .exalted2e.sheet.item.spell .window-content { overflow: visible; }
 .exalted2e.sheet.item.spell             { overflow: visible; }
+.exalted2e.sheet.item.weapon .window-content { overflow: visible; }
+.exalted2e.sheet.item.weapon             { overflow: visible; }
 
 /* ── Spell Effects Tab ──────────────────────────────────────────────────── */
 .exalted2e .tab.active.spell-effects-body {
@@ -160,41 +162,6 @@
   height: 24px;
   border: none;
   border-radius: var(--ex2e-border-radius-sm);
-}
-
-/* AoE badge on chat cards */
-.exalted2e .spell-aoe-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--ex2e-font-size-sm);
-  color: #e8c75a;
-  background: rgba(201,162,39,0.08);
-  border: 1px solid var(--ex2e-gold-dark);
-  border-radius: 3px;
-  padding: 1px 5px;
-}
-
-/* Per-target results table in AoE chat cards */
-.exalted2e .spell-attack-targets {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 4px;
-  font-size: var(--ex2e-font-size-sm);
-}
-.exalted2e .spell-attack-targets th {
-  text-align: left;
-  color: var(--ex2e-text-secondary);
-  font-weight: normal;
-  border-bottom: 1px solid var(--ex2e-gold-dark);
-  padding: 2px 4px;
-}
-.exalted2e .spell-attack-targets td {
-  padding: 2px 4px;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
-}
-.exalted2e .spell-attack-targets tr:last-child td {
-  border-bottom: none;
 }
 
 .exalted2e.item.charm .charm-attack-tags .tags-list {
@@ -361,90 +328,6 @@ body.ex2e-light-mode .exalted2e.item.charm[data-exalt-type="mortal"]      { --ex
   border-color: rgba(60, 140, 80, 0.5);
 }
 .exalted2e.item.armor .item-name-input { color: #80c880 !important; }
-
-/* Item card in chat */
-.ex2e-item-card {
-  background:    linear-gradient(135deg, var(--ex2e-bg-darkest) 0%, var(--ex2e-bg-medium) 100%);
-  border-radius: var(--ex2e-border-radius-lg);
-  padding:       var(--ex2e-gap-md);
-  font-family:   var(--ex2e-font-body);
-  color:         var(--ex2e-text-primary);
-}
-
-.item-card-header {
-  display:      flex;
-  gap:          var(--ex2e-gap-md);
-  align-items:  center;
-  margin-bottom: var(--ex2e-gap-sm);
-  padding-bottom: var(--ex2e-gap-sm);
-  border-bottom: 1px solid var(--ex2e-gold-shadow);
-}
-
-.item-card-img {
-  width:  40px;
-  height: 40px;
-  border-radius: var(--ex2e-border-radius);
-  border:  1px solid var(--ex2e-gold-dark);
-  object-fit: cover;
-}
-
-.item-card-title h3 {
-  font-family: var(--ex2e-font-title);
-  color:       var(--ex2e-gold-bright);
-  margin:      0 0 2px;
-  font-size:   var(--ex2e-font-size-md);
-}
-
-.item-card-actor {
-  font-size:  var(--ex2e-font-size-xs);
-  color:      var(--ex2e-text-muted);
-  font-style: italic;
-  margin-right: 6px;
-}
-
-.item-card-stats {
-  display:       flex;
-  gap:           var(--ex2e-gap-lg);
-  flex-wrap:     wrap;
-  font-size:     var(--ex2e-font-size-sm);
-  color:         var(--ex2e-text-secondary);
-  margin-bottom: var(--ex2e-gap-sm);
-}
-
-.item-card-description {
-  font-size:   var(--ex2e-font-size-base);
-  color:       var(--ex2e-text-primary);
-  line-height: 1.5;
-}
-
-/* Combined activation card (combo / multi-supplemental) */
-.ex2e-combined-card .item-card-charm-list {
-  display:        flex;
-  flex-direction: column;
-  gap:            var(--ex2e-gap-xs, 4px);
-  padding:        var(--ex2e-gap-sm) 0;
-}
-
-
-.ex2e-combined-card .charm-row-img {
-  width:         22px;
-  height:        22px;
-  border-radius: 3px;
-  object-fit:    cover;
-  flex-shrink:   0;
-}
-
-.ex2e-combined-card .charm-row-name {
-  flex:      1;
-  font-size: var(--ex2e-font-size-sm);
-  color:     var(--ex2e-text-primary);
-}
-
-.ex2e-combined-card .charm-row-cost {
-  font-size:   var(--ex2e-font-size-xs);
-  color:       var(--ex2e-gold-bright);
-  white-space: nowrap;
-}
 
 .weapon-mode {  
   border-bottom: 1px solid var(--ex2e-gold-dark);
@@ -635,13 +518,19 @@ details.charm-group > summary.charm-group-header {
 }
 
 .ma-style-name {
-  flex:           1;
+  flex:           0 1 auto;
+  min-width:      0;
   text-transform: none;
   font-family:    var(--ex2e-font-title);
   font-size:      13px;
   letter-spacing: 0.04em;
   color:          var(--ex2e-gold-bright);
 }
+
+/* The lookup button follows the name; it takes the free space after it */
+.ma-style-group > summary.charm-group-header .charm-tree-lookup-btn { margin-inline-end: auto; }
+/* Only the button takes free space, so the badge and weapons sit next to the controls */
+.ma-style-group > summary.charm-group-header .item-controls { margin-left: 0; }
 
 .ma-tier-badge {
   text-transform: capitalize;
@@ -1172,29 +1061,14 @@ details.charm-group > summary.charm-group-header {
   white-space: nowrap;
 }
 
-.charm-tiers-applied {
-  padding: 4px 6px;
-  font-size: 0.85em;
-  border-top: 1px solid rgba(0,0,0,0.1);
-  margin-top: 4px;
-}
-
-.tier-applied-tag {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 3px;
-  margin-left: 4px;
-  font-size: 0.9em;
-}
-
+/* Charm tier tags on the item chat card: shell chips (.ex2e-card__chip) tinted by tier type. */
 .tier-applied-tag.tier-type-passive {
-  background: rgba(0, 100, 200, 0.15);
-  color: #0064c8;
+  border-color: var(--ex2e-dmg-bashing);
+  color:        color-mix(in srgb, var(--ex2e-dmg-bashing) 60%, var(--ex2e-text-primary));
 }
-
 .tier-applied-tag.tier-type-active {
-  background: rgba(200, 100, 0, 0.15);
-  color: #c86400;
+  border-color: var(--ex2e-solar-color);
+  color:        color-mix(in srgb, var(--ex2e-solar-color) 60%, var(--ex2e-text-primary));
 }
 
 /* ── Resplendent Destiny ────────────────────────────────────────────────── */
@@ -1328,3 +1202,547 @@ details.charm-group > summary.charm-group-header {
 .afflictions-panel .affliction-intervals { font-size: var(--ex2e-font-size-xs); color: var(--ex2e-text-muted); white-space: nowrap; }
 .exalted2e.item.generic .btn-afflict { display: inline-flex; align-items: center; gap: 4px; padding: 4px var(--ex2e-gap-sm); border: 1px solid var(--ex2e-gold-dark); border-radius: var(--ex2e-border-radius); background: var(--ex2e-bg-darkest); color: var(--ex2e-gold-bright); cursor: pointer; }
 .exalted2e.item.generic .btn-afflict:hover { background: var(--ex2e-bg-hover); border-color: var(--ex2e-gold-main); }
+
+/* ── Effects tab redesign: panel, toolbar, pills, rows, fields ───────────── */
+.exalted2e.item.charm .effects-panel [hidden] { display: none !important; }
+
+.exalted2e.item.charm .effects-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ex2e-gap-sm);
+  padding: 6px 4px;
+  margin-bottom: 6px;
+  background: var(--ex2e-bg-panel);
+  border-bottom: 1px solid var(--ex2e-gold-mid);
+}
+.exalted2e.item.charm .effects-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--ex2e-gap-sm);
+}
+.exalted2e.item.charm .effects-search { flex: 1; min-width: 0; }
+.exalted2e.item.charm .effects-active-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+.exalted2e.item.charm .effects-collapse-all {
+  flex: none;
+  width: auto;
+  padding: 2px 8px;
+  font-size: 0.8em;
+}
+.exalted2e.item.charm .effects-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.exalted2e.item.charm .effects-pill {
+  width: auto;
+  height: auto;
+  padding: 1px 10px;
+  border: 1px solid var(--ex2e-gold-mid);
+  border-radius: 10px;
+  background: transparent;
+  font-size: 0.75em;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.exalted2e.item.charm .effects-pill.active {
+  background: var(--ex2e-gold-mid);
+  color: var(--ex2e-bg-darkest);
+  font-weight: bold;
+}
+.exalted2e.item.charm .effects-pill-count { font-weight: bold; margin-left: 2px; }
+
+/* Rows */
+.exalted2e.item.charm .effect-section:not(.effect-active) { opacity: 0.75; }
+.exalted2e.item.charm .effect-section.effect-active { border-color: var(--ex2e-gold-bright); }
+.exalted2e.item.charm .effect-section .effect-enable-row,
+.exalted2e.item.charm .effect-section .checkbox-label { flex: 1; }
+.exalted2e.item.charm .effect-section-header-row { align-items: stretch; }
+.exalted2e.item.charm .effect-section.effect-collapsed > .effect-body { display: none; }
+.exalted2e.item.charm .effect-summary {
+  margin-left: auto;
+  font-weight: normal;
+  font-size: 0.9em;
+  color: var(--ex2e-text-secondary);
+  display: none;
+}
+.exalted2e.item.charm .effect-section.effect-collapsed .effect-summary { display: inline; }
+.exalted2e.item.charm .effects-chevron {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.exalted2e.item.charm .effect-section.effect-collapsed .effects-chevron { transform: rotate(-90deg); }
+.exalted2e.item.charm .effect-help { opacity: 0.7; cursor: help; margin-left: 4px; }
+
+/* Fields: one grid, one label size */
+.exalted2e.item.charm .effects-panel .effect-body .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.exalted2e.item.charm .effects-panel .effect-body .field-group > label {
+  font-size: 0.75em;
+  color: var(--ex2e-text-label);
+}
+.exalted2e.item.charm .effects-panel .effect-body input[type="text"],
+.exalted2e.item.charm .effects-panel .effect-body input[type="number"],
+.exalted2e.item.charm .effects-panel .effect-body select { width: 100%; min-width: 0; }
+.exalted2e.item.charm .effects-panel .formula-field-row { display: flex; gap: 4px; align-items: center; }
+.exalted2e.item.charm .effects-panel .formula-field-row input { flex: 1; }
+.exalted2e.item.charm .effect-list-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+/* Effects toolbar: tiers scroll with the page; the base toolbar covers the tab padding. */
+.exalted2e.item.charm .effects-panel:not([data-scope="base"]) .effects-toolbar {
+  position: static;
+  background: transparent;
+  border-bottom: 0;
+  padding: 4px 0;
+}
+.exalted2e.item.charm .effects-panel[data-scope="base"] .effects-toolbar {
+  top: -6px;
+  padding-top: 10px;
+}
+
+/* Effects tab: one-control effects are hairline rows (label left, control right); boxes span the width. */
+.exalted2e.item.charm .effects-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 16px;
+  align-content: start;
+}
+.exalted2e.item.charm .effects-panel > * { grid-column: 1 / -1; }
+.exalted2e.item.charm .effects-panel > .effect-section { margin: 0 0 4px; }
+.exalted2e.item.charm .effects-panel > .effect-section.effect-simple {
+  grid-column: auto;
+  margin: 0;
+  opacity: 1;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 40%, transparent);
+  border-radius: 0;
+}
+.exalted2e.item.charm .effect-simple .field-group {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+}
+.exalted2e.item.charm .effect-simple .field-group > label { margin: 0; }
+.exalted2e.item.charm .effect-simple input[type="checkbox"] { margin: 0; flex: none; }
+.exalted2e.item.charm .effect-simple input[type="number"] {
+  flex: none;
+  width: 3.6em;
+  height: 1.7em;
+  padding: 0 2px;
+  text-align: center;
+}
+.exalted2e.item.charm .effect-simple .effect-enable-row,
+.exalted2e.item.charm .effect-simple .checkbox-label {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 4px 6px;
+  background: none;
+}
+.exalted2e.item.charm .effect-simple .mode-exclusive-label { display: none; }
+.exalted2e.item.charm .effect-simple.effect-active { border-bottom-color: var(--ex2e-gold-bright); }
+.exalted2e.item.charm .effect-simple.effect-active label,
+.exalted2e.item.charm .effect-simple.effect-active span { color: var(--ex2e-gold-bright); }
+
+/* List effects: label left, small add button right. */
+.exalted2e.item.charm .effects-panel .tags-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ex2e-gap-sm);
+  padding: 2px 6px;
+}
+.exalted2e.item.charm .effects-panel .tags-header button {
+  flex: none;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0 10px;
+  line-height: 1.5;
+}
+
+/* ── Effects tab rows: one label style, control always on the right ─────── */
+.exalted2e.item.charm .effects-panel > .effect-section.effect-field,
+.exalted2e.item.charm .effects-panel > .effect-section.effect-list {
+  grid-column: 1 / -1;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 40%, transparent);
+  border-radius: 0;
+  margin: 0;
+  background: none;
+  opacity: 1;
+}
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) label,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) .effect-enable-row > span {
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  font-weight: 600;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel .effect-simple.effect-active label,
+.exalted2e.item.charm .effects-panel .effect-simple.effect-active .effect-enable-row > span {
+  color: var(--ex2e-gold-bright);
+}
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .field-group,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .effect-enable-row,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .checkbox-label,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .tags-header,
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-field, .effect-list) > .effect-section-header-row > .effect-enable-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  background: none;
+  cursor: pointer;
+}
+/* Controls that mark the row (checkbox, number, add button) sit at the right edge. */
+.exalted2e.item.charm .effects-panel :is(.effect-simple, .effect-list) :is(input[type="checkbox"], input[type="number"], button[data-action^="add"], select.keyword-add, select.status-add) {
+  order: 5;
+  flex: none;
+  margin: 0 0 0 auto;
+}
+.exalted2e.item.charm .effects-panel .effect-simple .effect-help { order: 1; margin-left: 0; }
+.exalted2e.item.charm .effects-panel .effect-list button[data-action^="add"] {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0 10px;
+  line-height: 1.5;
+}
+/* Field rows: label left, control fills the rest. */
+.exalted2e.item.charm .effects-panel .effect-field > .field-group > label { flex: 0 1 38%; }
+.exalted2e.item.charm .effects-panel .effect-field :is(input[type="text"], select, textarea, .formula-field-row) {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.exalted2e.item.charm .effects-panel .effect-list .tags-list { padding: 0 6px 4px; }
+.exalted2e.item.charm .effects-panel .effect-list .hint { margin: 0 6px 4px; }
+
+/* Boxes (effects with fields): softer frame, header separated by a hairline */
+.exalted2e.item.charm .effects-panel > .effect-section:not(.effect-simple):not(.effect-field):not(.effect-list) {
+  border-color: color-mix(in srgb, var(--ex2e-gold-mid) 55%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ex2e-bg-panel) 45%, transparent);
+  margin-bottom: 6px;
+}
+.exalted2e.item.charm .effects-panel > .effect-section:not(.effect-simple):not(.effect-field):not(.effect-list) > .effect-enable-row,
+.exalted2e.item.charm .effects-panel > .effect-section:not(.effect-simple):not(.effect-field):not(.effect-list) > .effect-section-header-row {
+  background: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 35%, transparent);
+}
+/* Header with a select (Perfect Defense): label stays on one line, select takes the rest. */
+.exalted2e.item.charm .effects-panel .effect-enable-row:has(> select) > span { white-space: nowrap; flex: none; }
+.exalted2e.item.charm .effects-panel .effect-enable-row > select { flex: 1; min-width: 0; }
+
+/* Injected keywords: chips with a small remove button, one select to add. */
+.exalted2e.item.charm .effects-panel select.keyword-add { width: auto; max-width: 11em; height: 1.8em; }
+.exalted2e.item.charm .effects-panel .keyword-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px 6px 4px;
+}
+.exalted2e.item.charm .effects-panel .keyword-chip,
+.exalted2e.item.weapon .keyword-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px 1px 10px;
+  border: 1px solid var(--ex2e-gold-mid);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ex2e-gold-mid) 20%, transparent);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  color: var(--ex2e-gold-bright);
+}
+.exalted2e.item.charm .effects-panel .keyword-chip-remove,
+.exalted2e.item.weapon .keyword-chip-remove {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.exalted2e.item.charm .effects-panel .keyword-chip-remove:hover,
+.exalted2e.item.weapon .keyword-chip-remove:hover { background: color-mix(in srgb, var(--ex2e-gold-bright) 30%, transparent); }
+
+/* Checkbox rows inside a box body: same look as simple rows (label left, checkbox right). */
+.exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 2px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row > span {
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  font-weight: 600;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel :is(.effect-body, .effect-extra) > label.effect-enable-row > input[type="checkbox"] {
+  order: 5;
+  flex: none;
+  margin: 0 0 0 auto;
+}
+.exalted2e.item.charm .effects-panel .effect-body h5 {
+  margin: 6px 0 2px !important;
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel .foi-list { margin: 0; padding-left: 18px; }
+
+.exalted2e.item.charm .effects-panel select.status-add { width: 11em; max-width: 11em; height: 1.8em; }
+/* Perfect Defense header: same label look as other rows. */
+.exalted2e.item.charm .effects-panel .effect-enable-row:has(> select) > span {
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  font-weight: 600;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ex2e-text-secondary);
+}
+
+/* Perfect Defense: flat field row; the extra options sit indented below it. */
+.exalted2e.item.charm .effects-panel .effect-extra { padding: 0 0 4px 14px; }
+.exalted2e.item.charm .effects-panel .effect-extra h5 {
+  margin: 6px 0 2px;
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.charm .effects-panel .effect-extra .foi-list { margin: 0; padding-left: 18px; }
+
+/* Perfect Defense: the select needs no more than a short width, pinned to the right. */
+.exalted2e.item.charm .effects-panel .effect-section.effect-field > .effect-enable-row > select {
+  flex: 0 1 14em;
+  width: auto;
+  max-width: 14em;
+  margin-left: auto;
+}
+
+/* Perfect Defense: one grid cell like the simple rows, not a full-width row. */
+.exalted2e.item.charm .effects-panel > .effect-section.effect-field[data-layout="field"] {
+  grid-column: auto;
+}
+.exalted2e.item.charm .effects-panel .effect-section.effect-field[data-layout="field"] > .effect-enable-row > select {
+  flex: 1 1 0;
+  max-width: none;
+  min-width: 0;
+  margin-left: 0;
+}
+
+/* ── Weapon sheet: grouped stats, chips, toggles ───────────────────────── */
+.exalted2e.item.weapon .weapon-toggles { display: flex; gap: 14px; margin-top: 4px; font-size: var(--ex2e-font-size-sm); }
+.exalted2e.item.weapon .weapon-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.exalted2e.item.weapon .weapon-mode {
+  border: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 55%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ex2e-bg-panel) 45%, transparent);
+  margin-bottom: 8px;
+  padding: 6px 8px;
+}
+.exalted2e.item.weapon .weapon-group { padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 25%, transparent); }
+.exalted2e.item.weapon .weapon-mode .mode-header + .weapon-group { border-top: 0; }
+.exalted2e.item.weapon .weapon-group-label {
+  margin: 0 0 2px;
+  font-family: var(--ex2e-font-body);
+  font-size: calc(var(--ex2e-font-size-base) - 2px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ex2e-text-secondary);
+}
+.exalted2e.item.weapon .weapon-group-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 4px 10px;
+}
+.exalted2e.item.weapon .weapon-add-mode { width: 100%; margin-top: 4px; }
+.exalted2e.item.weapon .tags-header { display: flex; align-items: center; justify-content: space-between; }
+.exalted2e.item.weapon select.tag-add { width: auto; max-width: 11em; height: 1.8em; }
+.exalted2e.item.weapon .keyword-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 0 2px; }
+
+/* Weapon tabs: side padding so focus rings and button borders are not clipped. */
+.exalted2e.item.weapon .tab.sheet-body { padding: 8px 10px; box-sizing: border-box; }
+
+/* Weapon artifact tab: hearthstone sockets as slot cards. */
+.exalted2e.item.weapon .socket-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.exalted2e.item.weapon .socket-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--ex2e-gold-mid);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ex2e-gold-mid) 14%, transparent);
+}
+.exalted2e.item.weapon .socket-slot.socket-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--ex2e-text-muted);
+}
+.exalted2e.item.weapon .socket-icon { flex: none; color: var(--ex2e-gold-bright); }
+.exalted2e.item.weapon .socket-empty .socket-icon { color: var(--ex2e-text-muted); }
+.exalted2e.item.weapon .socket-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exalted2e.item.weapon .socket-rating { flex: none; color: var(--ex2e-gold-bright); font-weight: 600; }
+.exalted2e.item.weapon .socket-action {
+  flex: none;
+  width: auto;
+  height: 26px;
+  min-width: 26px;
+  margin: 0;
+  padding: 0 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.exalted2e.item.weapon .socket-img { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: 3px; }
+
+/* Hearthstone aspect colours on the weapon's filled sockets. */
+.exalted2e .socket-slot[data-aspect="air"],
+.exalted2e .socket-chip[data-aspect="air"] { --socket-color: #9ec9e8; }
+.exalted2e .socket-slot[data-aspect="earth"],
+.exalted2e .socket-chip[data-aspect="earth"] { --socket-color: #c08a3e; }
+.exalted2e .socket-slot[data-aspect="fire"],
+.exalted2e .socket-chip[data-aspect="fire"] { --socket-color: #e0583a; }
+.exalted2e .socket-slot[data-aspect="water"],
+.exalted2e .socket-chip[data-aspect="water"] { --socket-color: #3aa8a0; }
+.exalted2e .socket-slot[data-aspect="wood"],
+.exalted2e .socket-chip[data-aspect="wood"] { --socket-color: #5fa04e; }
+.exalted2e .socket-slot[data-aspect="solar"],
+.exalted2e .socket-chip[data-aspect="solar"] { --socket-color: #f0c230; }
+.exalted2e .socket-slot[data-aspect="lunar"],
+.exalted2e .socket-chip[data-aspect="lunar"] { --socket-color: #8aaac8; }
+.exalted2e .socket-slot[data-aspect="sidereal"],
+.exalted2e .socket-chip[data-aspect="sidereal"] { --socket-color: #9a9ad0; }
+.exalted2e .socket-slot[data-aspect="abyssal"],
+.exalted2e .socket-chip[data-aspect="abyssal"] { --socket-color: #d04848; }
+.exalted2e .socket-slot[data-aspect="infernal"],
+.exalted2e .socket-chip[data-aspect="infernal"] { --socket-color: #6cb046; }
+.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] {
+  border-color: var(--socket-color);
+  background: color-mix(in srgb, var(--socket-color) 16%, transparent);
+}
+.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] .socket-rating { color: var(--socket-color); }
+.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] .socket-img {
+  box-shadow: 0 0 0 1px var(--socket-color), 0 0 6px color-mix(in srgb, var(--socket-color) 60%, transparent);
+}
+.exalted2e.item.weapon .socket-aspect {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--socket-color, var(--ex2e-gold-mid));
+  border-radius: 10px;
+  font-size: calc(var(--ex2e-font-size-base) - 3px);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--socket-color, var(--ex2e-gold-bright));
+}
+.exalted2e.item.weapon .socket-filled .socket-name { flex: 0 1 auto; }
+.exalted2e.item.weapon .socket-filled .socket-aspect { margin-right: auto; }
+
+/* Weapon sheet: "Add mode" as a dashed placeholder card. */
+.exalted2e.item.weapon button.weapon-add-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--ex2e-gold-mid);
+  border-radius: 4px;
+  background: none;
+  color: var(--ex2e-text-secondary);
+  font-size: calc(var(--ex2e-font-size-base) - 1px);
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+.exalted2e.item.weapon button.weapon-add-mode:hover {
+  color: var(--ex2e-gold-bright);
+  border-color: var(--ex2e-gold-bright);
+  border-style: solid;
+  background: color-mix(in srgb, var(--ex2e-gold-mid) 14%, transparent);
+}
+
+/* Weapon mode header: name, type, remove. */
+.exalted2e.item.weapon .mode-header { align-items: center; gap: 6px; }
+.exalted2e.item.weapon .mode-header .mode-name-input { flex: 1; width: auto; min-width: 0; }
+.exalted2e.item.weapon .mode-header .mode-type-select { flex: none; width: 7.5em; }
+
+/* Hearthstone chips under an inventory row (weapons, armor, equipment). */
+.exalted2e .item-row > .item-sockets {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.exalted2e .socket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 14em;
+  padding: 0 8px 0 3px;
+  border: 1px solid var(--socket-color, var(--ex2e-gold-mid));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--socket-color, var(--ex2e-gold-mid)) 16%, transparent);
+  font-size: calc(var(--ex2e-font-size-base) - 3px);
+  line-height: 18px;
+  color: var(--ex2e-text-primary);
+}
+.exalted2e .socket-chip-img { width: 16px; height: 16px; border: 0; border-radius: 50%; object-fit: contain; flex: none; }
+.exalted2e .socket-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.exalted2e .socket-chip-rating { flex: none; color: var(--socket-color, var(--ex2e-gold-bright)); font-weight: 600; }
+.exalted2e .socket-chip-empty {
+  padding: 0 7px;
+  border-style: dashed;
+  background: none;
+  color: var(--ex2e-text-muted);
+}
+
+.exalted2e .item-row:has(> .item-sockets) > .item-name { flex: 0 1 auto; }

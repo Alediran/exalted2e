@@ -1,3 +1,5 @@
+import { buildOathSanctifiedHtml } from "./inline-cards.mjs";
+
 export async function sanctifyOathBinding(actor, targets, description) {
   if (actor.system.motes.peripheral.value < 10) {
     ui.notifications.warn(game.i18n.localize("EX2E.OathInsufficientMotes"));
@@ -27,7 +29,8 @@ export async function sanctifyOathBinding(actor, targets, description) {
   const targetNames = targets.map(t => t.name).join(", ");
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<em>${actor.name}</em> has sanctified an oath with <em>${targetNames}</em>. Breaking it invites Heaven's wrath.`,
+    content: buildOathSanctifiedHtml(
+      { actorName: actor.name, targetNames, description: description ?? "" }, game.i18n),
     flags: {
       exalted2e: {
         oathBinding: {

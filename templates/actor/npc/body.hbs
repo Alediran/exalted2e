@@ -1,74 +1,187 @@
 <div class="sheet-body npc-body">
 
-  <!-- Combat Stats -->
-  <h2 class="section-header">{{localize "EX2E.Combat"}}</h2>
-  <div class="combat-stat-grid">
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.JoinBattle"}}</span>
-      <button class="roll-btn" data-action="rollPool"
-              data-pool="{{system.combat.joinBattle}}" data-flavor="Join Battle">
-        {{system.combat.joinBattle}}⚄
-      </button>
+  <!-- Attributes -->
+  <h2 class="section-header">{{localize "EX2E.Attributes"}}</h2>
+  <div class="npc-attr-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;margin-bottom:8px">
+    {{#each attributeGroups as |group|}}
+    <div class="attr-group">
+      <h4 style="margin:0 0 4px;font-size:0.75em;text-transform:uppercase;opacity:0.6">{{localize group.labelKey}}</h4>
+      {{#each group.attrs as |attr|}}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:2px">
+        <span style="font-size:0.82em">{{localize attr.labelKey}}</span>
+        {{dotRating name=attr.name value=attr.value max=20 min=1}}
+      </div>
+      {{/each}}
     </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.DodgeDV"}}</span>
-      <span class="stat-value">{{system.combat.dodgeDV}}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.ParryDV"}}</span>
-      <span class="stat-value">{{system.combat.parryDV}}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.DodgeMDV"}}</span>
-      <span class="stat-value">{{system.combat.dodgeMDV}}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.ParryMDV"}}</span>
-      <span class="stat-value">{{system.combat.parryMDV}}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.Hardness"}}</span>
-      <span class="stat-value">{{system.combat.hardness}}</span>
-    </div>
+    {{/each}}
   </div>
 
-  <!-- Action Buttons -->
-  <div class="action-button-row">
-    <button type="button" data-action="rollSocialAttack">
-      <i class="fa-solid fa-comments"></i> {{localize "EX2E.SocialAttack"}}
-    </button>
+  <!-- Abilities -->
+  <h2 class="section-header">{{localize "EX2E.Abilities"}}</h2>
+  <div class="npc-abil-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0 16px;margin-bottom:8px">
+    {{#each abilityColumns as |col|}}
+    <div>
+      {{#each col as |abil|}}
+      <div style="margin-bottom:4px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+          <span style="font-size:0.82em">{{localize abil.labelKey}}</span>
+          {{dotRating name=abil.name value=abil.value max=10 min=0}}
+        </div>
+        {{#each abil.specialties as |spec|}}
+        <div style="font-size:0.75em;color:var(--color-text-light-6);padding-left:8px">
+          {{spec.name}} +{{spec.value}}
+        </div>
+        {{/each}}
+      </div>
+      {{/each}}
+    </div>
+    {{/each}}
   </div>
 
-  <!-- Soak -->
-  <div class="soak-row">
-    <strong>{{localize "EX2E.Soak"}}:</strong>
-    B{{system.combat.soak.bashing}} / L{{system.combat.soak.lethal}} / A{{system.combat.soak.aggravated}}
-  </div>
+  <!-- Virtues | Soak + Health | Dice Pools, like the character sheet row below Abilities -->
+  <div class="npc-virtues-health-row"
+       style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--ex2e-gap-lg);align-items:start;margin-bottom:8px">
+    <!-- Virtues (column, left) -->
+    <section class="npc-virtues-column">
+      {{#if system.virtues}}
+      <h2 class="section-header">{{localize "EX2E.Virtues"}}</h2>
+      <div class="virtues-section npc-virtues-list">
+        {{#each (array "compassion" "temperance" "conviction" "valor") as |v|}}
+        <div class="virtue-row">
+          <button class="virtue-label" data-action="rollPool"
+                  data-pool="{{lookup ../system.virtues v}}"
+                  data-flavor="{{localize (concat 'EX2E.Virtue' (capitalize v))}}">{{localize (concat "EX2E.Virtue" (capitalize v))}}</button>
+          <div class="virtue-tracks">
+            {{dotRating name=(concat "system.virtues." v)
+                        value=(lookup ../system.virtues v)
+                        max=5 min=1}}
+            {{boxRating name=(concat "system.virtuesCurrent." v)
+                        value=(lookup ../system.virtuesCurrent v)
+                        max=(lookup ../system.virtues v)
+                        total=5
+                        min=0}}
+          </div>
+        </div>
+        {{/each}}
+      </div>
+      {{/if}}
 
-  <!-- Pools -->
-  <h2 class="section-header">{{localize "EX2E.DicePools"}}</h2>
-  <div class="combat-stat-grid">
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.Combat"}}</span>
-      <button class="roll-btn" data-action="rollPool"
-              data-pool="{{system.pools.combat}}" data-flavor="Combat Roll">
-        {{system.pools.combat}}⚄
-      </button>
+      <!-- Social Combat -->
+      <h2 class="section-header">{{localize "EX2E.SocialCombat"}}</h2>
+      <div class="combat-stat-grid" style="grid-template-columns:repeat(2,1fr)">
+        <div class="stat-item">
+          <span class="stat-label">{{localize "EX2E.DodgeMDV"}}</span>
+          <span class="stat-value">{{system.combat.dodgeMDV}}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">{{localize "EX2E.ParryMDV"}}</span>
+          <span class="stat-value">{{system.combat.parryMDV}}</span>
+        </div>
+      </div>
+      <div class="action-button-row" style="margin-top:var(--ex2e-gap-sm)">
+        <button type="button" data-action="rollSocialAttack" style="width:100%">
+          <i class="fa-solid fa-comments"></i> {{localize "EX2E.SocialAttack"}}
+        </button>
+      </div>
+    </section>
+
+    <section class="npc-health-column">
+    <!-- Soak -->
+    <h2 class="section-header">{{localize "EX2E.Soak"}}</h2>
+    <div class="combat-stat-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.DamageBashing"}}</span>
+        <span class="stat-value">{{system.combat.soak.bashing}}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.DamageLethal"}}</span>
+        <span class="stat-value">{{system.combat.soak.lethal}}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.DamageAggravated"}}</span>
+        <span class="stat-value">{{system.combat.soak.aggravated}}</span>
+      </div>
     </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.SocialPool"}}</span>
-      <button class="roll-btn" data-action="rollPool"
-              data-pool="{{system.pools.social}}" data-flavor="Social Roll">
-        {{system.pools.social}}⚄
-      </button>
+
+    <!-- Health Track -->
+    <div class="section-header-row npc-health-header">
+      <h2 class="section-header">{{localize "EX2E.Health"}}</h2>
+      {{#if isEditable}}
+      <div class="damage-controls">
+        <button class="damage-btn bashing"    data-action="applyDamage" data-damage-type="bashing"    data-amount="1">+1B</button>
+        <button class="damage-btn lethal"     data-action="applyDamage" data-damage-type="lethal"     data-amount="1">+1L</button>
+        <button class="damage-btn aggravated" data-action="applyDamage" data-damage-type="aggravated" data-amount="1">+1A</button>
+        <button class="damage-btn heal"       data-action="healDamage"  data-amount="1">{{localize "EX2E.Heal"}} 1</button>
+      </div>
+      {{/if}}
     </div>
-    <div class="stat-item">
-      <span class="stat-label">{{localize "EX2E.PhysicalPool"}}</span>
-      <button class="roll-btn" data-action="rollPool"
-              data-pool="{{system.pools.physical}}" data-flavor="Physical Roll">
-        {{system.pools.physical}}⚄
-      </button>
+    {{#if system.isExtra}}
+    <div class="health-track-rows">
+      {{#each extraHealthLevels as |lvl|}}
+      <div class="health-row">
+        <div class="health-row-label">{{lvl.label}}</div>
+        <div class="health-row-boxes"><div class="health-row-line">
+          <div class="health-box {{lvl.dmgClass}}" title="{{lvl.label}}"><span class="box-mark">{{lvl.mark}}</span></div>
+        </div></div>
+      </div>
+      {{/each}}
     </div>
+    {{else}}
+    {{healthTrack health=system.health}}
+    {{/if}}
+    </section>
+
+    <section class="npc-pools-column">
+    <!-- Pools -->
+    <h2 class="section-header">{{localize "EX2E.DicePools"}}</h2>
+    <div class="combat-stat-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.CombatPool"}}</span>
+        <button class="roll-btn" data-action="rollPool"
+                data-pool="{{system.pools.combat}}" data-flavor="Combat Roll">
+          {{system.pools.combat}}⚄
+        </button>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.SocialPool"}}</span>
+        <button class="roll-btn" data-action="rollPool"
+                data-pool="{{system.pools.social}}" data-flavor="Social Roll">
+          {{system.pools.social}}⚄
+        </button>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.PhysicalPool"}}</span>
+        <button class="roll-btn" data-action="rollPool"
+                data-pool="{{system.pools.physical}}" data-flavor="Physical Roll">
+          {{system.pools.physical}}⚄
+        </button>
+      </div>
+    </div>
+
+    <!-- Physical Combat -->
+    <h2 class="section-header">{{localize "EX2E.PhysicalCombat"}}</h2>
+    <div class="combat-stat-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.JoinBattle"}}</span>
+        <button class="roll-btn" data-action="rollPool"
+                data-pool="{{system.combat.joinBattle}}" data-flavor="Join Battle">
+          {{system.combat.joinBattle}}⚄
+        </button>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.Hardness"}}</span>
+        <span class="stat-value">{{system.combat.hardness}}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.DodgeDV"}}</span>
+        <span class="stat-value">{{system.combat.dodgeDV}}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">{{localize "EX2E.ParryDV"}}</span>
+        <span class="stat-value">{{system.combat.parryDV}}</span>
+      </div>
+    </div>
+    </section>
   </div>
 
   {{#if isEditable}}
@@ -87,7 +200,7 @@
       <div class="field-group"><label>{{localize "EX2E.ParryMDV"}}</label>
         <input type="number" name="system.combat.parryMDV" value="{{system.combat.parryMDV}}" min="0" max="15"></div>
       <div class="field-group"><label>{{localize "EX2E.Hardness"}}</label>
-        <input type="number" name="system.combat.hardness"   value="{{system.combat.hardness}}"   min="0" max="20"></div>
+        <input type="number" name="system.combat.hardness"   value="{{system.combat.hardness}}"   min="0" max="40"></div>
       <div class="field-group"><label>{{localize "EX2E.SoakBashing"}}</label>
         <input type="number" name="system.combat.soak.bashing"    value="{{system.combat.soak.bashing}}"    min="0"></div>
       <div class="field-group"><label>{{localize "EX2E.SoakLethal"}}</label>
@@ -100,32 +213,19 @@
         <input type="number" name="system.pools.social"   value="{{system.pools.social}}"  min="0"></div>
       <div class="field-group"><label>{{localize "EX2E.PhysicalPool"}}</label>
         <input type="number" name="system.pools.physical" value="{{system.pools.physical}}" min="0"></div>
+      {{#unless system.isExtra}}
+      <div class="field-group health-levels-group">
+        <label>{{localize "EX2E.HealthLevels"}}</label>
+        <div class="health-levels-inputs">
+          <span class="hl-label">−0</span><input type="number" name="system.health.levels.zero" value="{{system.health.levels.zero}}" min="0" max="100" class="hl-input">
+          <span class="hl-label">−1</span><input type="number" name="system.health.levels.one"  value="{{system.health.levels.one}}"  min="0" max="100" class="hl-input">
+          <span class="hl-label">−2</span><input type="number" name="system.health.levels.two"  value="{{system.health.levels.two}}"  min="0" max="100" class="hl-input">
+          <span class="hl-label">−4</span><input type="number" name="system.health.levels.four" value="{{system.health.levels.four}}" min="0" max="100" class="hl-input">
+        </div>
+      </div>
+      {{/unless}}
     </div>
   </details>
-  {{/if}}
-
-  <!-- Health Track -->
-  <h2 class="section-header">{{localize "EX2E.Health"}}</h2>
-  {{healthTrack health=system.health}}
-  <div class="health-info">
-    <span>Total Boxes:
-      {{#if isEditable}}
-      <input type="number" name="system.health.totalBoxes" value="{{system.health.totalBoxes}}" min="1" max="500" style="width:50px">
-      {{else}}{{system.health.totalBoxes}}{{/if}}
-    </span>
-    <span>{{localize "EX2E.WoundPenalty"}}:
-      {{#if isEditable}}
-      <input type="number" name="system.combat.woundPenalty" value="{{system.combat.woundPenalty}}" min="0" max="4" style="width:40px">
-      {{else}}-{{system.combat.woundPenalty}}{{/if}}
-    </span>
-  </div>
-  {{#if isEditable}}
-  <div class="damage-controls">
-    <button class="damage-btn bashing"    data-action="applyDamage" data-damage-type="bashing"    data-amount="1">+1B</button>
-    <button class="damage-btn lethal"     data-action="applyDamage" data-damage-type="lethal"     data-amount="1">+1L</button>
-    <button class="damage-btn aggravated" data-action="applyDamage" data-damage-type="aggravated" data-amount="1">+1A</button>
-    <button class="damage-btn heal"       data-action="healDamage"  data-amount="1">{{localize "EX2E.Heal"}} 1</button>
-  </div>
   {{/if}}
 
   <!-- Attacks -->
@@ -136,16 +236,28 @@
   {{#each system.attacks as |atk idx|}}
   <div class="item-row attack-row" data-attack-index="{{idx}}">
     {{#if @root.isEditable}}
-    <input type="text"   name="system.attacks.{{idx}}.name"   value="{{atk.name}}"   style="width:110px" title="Name">
-    <input type="number" name="system.attacks.{{idx}}.pool"   value="{{atk.pool}}"   min="0" max="50" style="width:42px" title="Pool">
-    <input type="text"   name="system.attacks.{{idx}}.damage" value="{{atk.damage}}" style="width:42px" title="Damage (e.g. 8L)">
+    <input type="text"   name="system.attacks.{{idx}}.label"   value="{{atk.label}}"   style="width:80px"  title="Form/Label (e.g. Dolphin Form)">
+    <input type="text"   name="system.attacks.{{idx}}.name"    value="{{atk.name}}"    style="width:100px" title="Name">
+    <input type="number" name="system.attacks.{{idx}}.pool"    value="{{atk.pool}}"    min="0" max="50" style="width:38px" title="Accuracy (pool)">
+    <input type="text"   name="system.attacks.{{idx}}.damage"  value="{{atk.damage}}"  style="width:42px" title="Damage (e.g. 8L)">
     <span class="stat-label" style="font-size:0.75em">Spd</span>
-    <input type="number" name="system.attacks.{{idx}}.speed"  value="{{atk.speed}}"  min="1" max="10" style="width:36px" title="Speed">
+    <input type="number" name="system.attacks.{{idx}}.speed"   value="{{atk.speed}}"   min="1" max="10" style="width:32px" title="Speed">
     <span class="stat-label" style="font-size:0.75em">Rate</span>
-    <input type="number" name="system.attacks.{{idx}}.rate"   value="{{atk.rate}}"   min="1" max="10" style="width:36px" title="Rate">
+    <input type="number" name="system.attacks.{{idx}}.rate"    value="{{atk.rate}}"    min="1" max="10" style="width:32px" title="Rate">
+    <span class="stat-label" style="font-size:0.75em">PDV</span>
+    <input type="number" name="system.attacks.{{idx}}.parryDV" value="{{atk.parryDV}}" min="-1" max="25" style="width:32px" title="Parry DV (−1 = no parry)">
+    <span class="stat-label" style="font-size:0.75em">Rng</span>
+    <input type="number" name="system.attacks.{{idx}}.range"   value="{{atk.range}}"   min="0" max="200" style="width:36px" title="Range (0 = melee)">
     {{else}}
-    <span class="item-name">{{atk.name}}</span>
-    <span class="stat-value" style="font-size:0.85em">{{atk.pool}}⚄ {{atk.damage}} Spd{{atk.speed}} Rate{{atk.rate}}</span>
+    <span class="item-name">
+      {{#if atk.label}}<span style="opacity:0.6;font-size:0.8em">{{atk.label}} · </span>{{/if}}{{atk.name}}
+    </span>
+    <span class="stat-value" style="font-size:0.82em">
+      {{atk.pool}}⚄ {{atk.damage}}
+      Spd{{atk.speed}} Rate{{atk.rate}}
+      {{#if (gte atk.parryDV 0)}} PDV{{atk.parryDV}}{{else}} PDV–{{/if}}
+      {{#if atk.range}} Rng{{atk.range}}{{/if}}
+    </span>
     {{/if}}
     <div class="item-controls">
       <button data-action="rollNpcAttack" title="{{localize 'EX2E.RollAttack'}}">⚔</button>
@@ -157,10 +269,16 @@
   {{/each}}
 
   <!-- Charms -->
-  <h2 class="section-header">{{localize "EX2E.CharmsPowers"}}</h2>
-  {{#if isEditable}}
-  <button class="btn-add-item" data-action="createItem" data-type="charm">+ {{localize "EX2E.AddCharm"}}</button>
-  {{/if}}
+  <div class="section-toolbar ex2e-row">
+    <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.CharmsPowers"}}</h2>
+    <button type="button" class="btn-add-item" data-action="openCharmTree"
+            title="{{localize 'EX2E.CharmTree.OpenTree'}}">
+      <i class="fa-solid fa-sitemap"></i> {{localize "EX2E.CharmTree.Title"}}
+    </button>
+    {{#if isEditable}}
+    <button class="btn-add-item" data-action="createItem" data-type="charm">+ {{localize "EX2E.AddCharm"}}</button>
+    {{/if}}
+  </div>
   {{#each charms as |c|}}
   <div class="item-row" data-item-id="{{c.id}}">
     <img class="item-img" src="{{c.img}}" alt="{{c.name}}">
@@ -261,6 +379,38 @@
       </prose-mirror>
       {{else}}
       <div class="editor-content">{{{enrichedBiography}}}</div>
+      {{/if}}
+    </div>
+  </details>
+  {{/if}}
+
+  <!-- Sanctum -->
+  {{#if enrichedSanctum}}
+  <details class="biography-block" style="margin-top:8px">
+    <summary style="cursor:pointer"><h2 class="section-header" style="display:inline;margin:0">{{localize "EX2E.Sanctum"}}</h2></summary>
+    <div class="editor-container" style="margin-top:4px">
+      {{#if isEditable}}
+      <prose-mirror name="system.sanctum" data-document-uuid="{{actor.uuid}}" value="{{system.sanctum}}" collaborate="true" toggled="true">
+        {{{enrichedSanctum}}}
+      </prose-mirror>
+      {{else}}
+      <div class="editor-content">{{{enrichedSanctum}}}</div>
+      {{/if}}
+    </div>
+  </details>
+  {{/if}}
+
+  <!-- Summoning -->
+  {{#if enrichedSummoning}}
+  <details class="biography-block" style="margin-top:8px">
+    <summary style="cursor:pointer"><h2 class="section-header" style="display:inline;margin:0">{{localize "EX2E.Summoning"}}</h2></summary>
+    <div class="editor-container" style="margin-top:4px">
+      {{#if isEditable}}
+      <prose-mirror name="system.summoning" data-document-uuid="{{actor.uuid}}" value="{{system.summoning}}" collaborate="true" toggled="true">
+        {{{enrichedSummoning}}}
+      </prose-mirror>
+      {{else}}
+      <div class="editor-content">{{{enrichedSummoning}}}</div>
       {{/if}}
     </div>
   </details>

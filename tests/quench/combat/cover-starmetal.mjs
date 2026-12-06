@@ -69,7 +69,7 @@ export function registerCoverStarmetal(context) {
     afterEach(sweep);
 
     // 1. dvBonus.dodge on an AE increases currentDodgeDV
-    it("[243] cover AE: dvBonus.dodge adds to currentDodgeDV", async function () {
+    it("[COMBAT-COVER-01] cover AE: dvBonus.dodge adds to currentDodgeDV", async function () {
       const actor = await createTempCharacter({ name: "Q-Cover-Dodge" });
       const base  = actor.currentDodgeDV;
       await stampCoverAe(actor, { dodge: 1 });
@@ -78,7 +78,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 2. dvBonus.parry on an AE increases currentParryDV
-    it("[244] cover AE: dvBonus.parry adds to currentParryDV", async function () {
+    it("[COMBAT-COVER-02] cover AE: dvBonus.parry adds to currentParryDV", async function () {
       const actor = await createTempCharacter({ name: "Q-Cover-Parry" });
       const base  = actor.currentParryDV;
       await stampCoverAe(actor, { parry: 1 });
@@ -87,7 +87,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 3. Multiple cover AEs stack
-    it("[245] cover AEs stack: two +1 dodge AEs add 2 to currentDodgeDV", async function () {
+    it("[COMBAT-COVER-03] cover AEs stack: two +1 dodge AEs add 2 to currentDodgeDV", async function () {
       const actor = await createTempCharacter({ name: "Q-Cover-Stack" });
       const base  = actor.currentDodgeDV;
       await stampCoverAe(actor, { dodge: 1 });
@@ -97,7 +97,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 4. Disabled cover AE is not counted
-    it("[246] disabled cover AE does not affect currentDodgeDV", async function () {
+    it("[COMBAT-COVER-04] disabled cover AE does not affect currentDodgeDV", async function () {
       const actor = await createTempCharacter({ name: "Q-Cover-Disabled" });
       const base  = actor.currentDodgeDV;
       await stampCoverAe(actor, { dodge: 2, disabled: true });
@@ -106,7 +106,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 5. Equipped + attuned starmetal artifact armor imposes externalPenalty=1 on attacker
-    it("[247] starmetal armor: externalPenalty = 1 when defender wears equipped attuned starmetal", async function () {
+    it("[COMBAT-COVER-05] starmetal armor: externalPenalty = 1 when defender wears equipped attuned starmetal", async function () {
       const wasErrata = game.settings.get("exalted2e", "useErrataMaterials");
       await game.settings.set("exalted2e", "useErrataMaterials", false);
       try {
@@ -127,7 +127,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 7. Crippled AE imposes internalPenalty on physical actions
-    it("[249] crippled AE: internalPenaltyFor('physical') = 1", async function () {
+    it("[COMBAT-COVER-06] crippled AE: internalPenaltyFor('physical') = 1", async function () {
       const actor = await createTempCharacter({ name: "Q-Crippled" });
       assert.equal(actor.internalPenaltyFor?.("physical") ?? 0, 0,
         "no internal penalty before AE");
@@ -143,7 +143,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 8. Height advantage AE increases both Dodge and Parry DV by 1
-    it("[250] height advantage AE: +1 to both currentDodgeDV and currentParryDV", async function () {
+    it("[COMBAT-COVER-07] height advantage AE: +1 to both currentDodgeDV and currentParryDV", async function () {
       const actor     = await createTempCharacter({ name: "Q-Height" });
       const baseDodge = actor.currentDodgeDV;
       const baseParry = actor.currentParryDV;
@@ -161,7 +161,27 @@ export function registerCoverStarmetal(context) {
     });
 
     // 9. Poisoned/diseased CONFIG.statusEffects entries carry Exalted detection flags
-    it("[251] poisoned and diseased status entries carry exalted2e flags", async function () {
+    // Fails if: the lightCover/heavyCover/heightAdvantage status ids are renamed or lose their dvBonus flags, or the poison/disease entries lose their detection flags.
+    it("[COMBAT-COVER-08] poisoned and diseased status entries carry exalted2e flags", async function () {
+      // Cover statuses: registered by id; toggling them must feed currentDodgeDV/currentParryDV
+      // through _aggregateDVBonuses (flags.exalted2e.dvBonus) with the exact registered amounts.
+      const expectedCover = {
+        lightCover:      { dodge: 1, parry: 0 },
+        heavyCover:      { dodge: 2, parry: 1 },
+        heightAdvantage: { dodge: 1, parry: 1 }
+      };
+      for (const [id, bonus] of Object.entries(expectedCover)) {
+        const entry = CONFIG.statusEffects[id];
+        assert.ok(entry, `${id} registered in CONFIG.statusEffects`);
+        assert.deepEqual(entry.flags?.exalted2e?.dvBonus, bonus, `${id} entry carries its dvBonus flag`);
+        const actor = await createTempCharacter({ name: `Q-Status-${id}` });
+        const baseDodge = actor.currentDodgeDV;
+        const baseParry = actor.currentParryDV;
+        await actor.toggleStatusEffect(id, { active: true });
+        assert.ok(actor.statuses.has(id), `${id} status active on actor`);
+        assert.equal(actor.currentDodgeDV, baseDodge + bonus.dodge, `${id}: dodge DV +${bonus.dodge}`);
+        assert.equal(actor.currentParryDV, baseParry + bonus.parry, `${id}: parry DV +${bonus.parry}`);
+      }
       const poisoned = CONFIG.statusEffects["poison"];
       const diseased = CONFIG.statusEffects["disease"];
       assert.ok(poisoned, "poison entry present in CONFIG.statusEffects");
@@ -173,7 +193,7 @@ export function registerCoverStarmetal(context) {
     });
 
     // 6. Non-attuned starmetal armor imposes no attack penalty
-    it("[248] non-attuned starmetal armor: no attack penalty on attacker", async function () {
+    it("[COMBAT-COVER-09] non-attuned starmetal armor: no attack penalty on attacker", async function () {
       const { attacker, defender, weapon } = await setupAttackFixture();
       await createStarmetalArmor(defender, { equipped: true, attuned: false });
       await stubAttackDialog([defaultDialogResult()]);

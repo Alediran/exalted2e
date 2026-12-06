@@ -6,6 +6,10 @@ import { register } from "./cleanup.mjs";
  * The returned Actor is auto-registered for cleanup; tests don't need to
  * call register() themselves.
  *
+ * `abilities` is an optional map of ability key to value (e.g.
+ * `{ martialArts: 3, melee: 2 }`), merged into system.abilities alongside the
+ * athletics/resistance defaults; an entry for those two keys overrides them.
+ *
  * `playerOwner: true` shadows the Actor's hasPlayerOwner getter on the
  * instance so tests of the player-defender knockdown branch work without
  * needing to provision a non-GM player user in the test world.
@@ -16,6 +20,7 @@ export async function createTempCharacter({
   cha = 2, man = 2, app = 2,
   per = 2, intel = 2, wit = 2,
   ath = 2, res = 2,
+  abilities = {},
   playerOwner = false
 } = {}) {
   const actor = await Actor.create({
@@ -29,7 +34,8 @@ export async function createTempCharacter({
       },
       abilities: {
         athletics:  { value: ath },
-        resistance: { value: res }
+        resistance: { value: res },
+        ...Object.fromEntries(Object.entries(abilities).map(([k, value]) => [k, { value }]))
       }
     }
   });

@@ -121,6 +121,12 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         })
       }),
 
+      // ── Gossamer (Fair Folk only; ignored for other exalt types) ──────────
+      gossamer: new fields.SchemaField({
+        value: new fields.NumberField({ initial: 0, min: 0, max: 200, integer: true }),
+        max:   new fields.NumberField({ initial: 0, min: 0, max: 200, integer: true })
+      }),
+
       // ── Limit (for Solars / applicable Exalts) ─────────────────────────────
       limit: new fields.NumberField({ initial: 0, min: 0, max: 10, integer: true }),
 
@@ -238,9 +244,9 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
             }),
           }),
         }),
-        abyssal:     new fields.SchemaField({
-          whispers: new fields.NumberField({ initial: 0, min: 0, max: 5, integer: true }),
-        }),
+        // Abyssal Whispers is a Background item (backgroundType "whispers");
+        // @whispers in roll data reads its rating.
+        abyssal:     new fields.SchemaField({}),
         infernal:    new fields.SchemaField({
           patron:        new fields.StringField({ initial: "", blank: true }),
           favoredYozi:   new fields.StringField({ initial: "", blank: true }),
@@ -258,9 +264,11 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       }),
 
       // ── Biography / Notes ──────────────────────────────────────────────────
-      biography:  new fields.HTMLField({ initial: "" }),
-      notes:      new fields.HTMLField({ initial: "" }),
-      motivation: new fields.StringField({ initial: "", blank: true }),
+      biography:    new fields.HTMLField({ initial: "" }),
+      notes:        new fields.HTMLField({ initial: "" }),
+      animaBanner:  new fields.StringField({ initial: "", blank: true }),
+      motivation:   new fields.StringField({ initial: "", blank: true }),
+      languages:    new fields.ArrayField(new fields.StringField({ initial: "", blank: true }), { initial: [] }),
 
       // ── Limit / Primary Virtue ────────────────────────────────────────────
       primaryVirtue: new fields.StringField({
@@ -383,13 +391,20 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         healthGrantOne:        new fields.NumberField({ initial: 0, min: 0, integer: true }),
         healthGrantTwo:        new fields.NumberField({ initial: 0, min: 0, integer: true }),
         soakReductionBashing:  new fields.NumberField({ initial: 0, min: 0, integer: true }),
-        soakReductionLethal:   new fields.NumberField({ initial: 0, min: 0, integer: true })
+        soakReductionLethal:   new fields.NumberField({ initial: 0, min: 0, integer: true }),
+        // Equipment-passive bonus receivers (hearthstone bracers etc.)
+        accuracyBonus:                new fields.NumberField({ initial: 0, min: 0, integer: true }),
+        damageBonus:                  new fields.NumberField({ initial: 0, min: 0, integer: true }),
+        speedReduction:               new fields.NumberField({ initial: 0, min: 0, integer: true }),
+        attackerSoakReductionBashing: new fields.NumberField({ initial: 0, min: 0, integer: true }),
+        attackerSoakReductionLethal:  new fields.NumberField({ initial: 0, min: 0, integer: true }),
+        perceptionBonus:              new fields.NumberField({ initial: 0, min: 0, integer: true })
       })
     };
   }
 
   /** Helper: schema for a single attribute (mirrors #abilityField shape, minus specialties / defaultAttribute). */
-  static #attributeField(min = 1, max = 5) {
+  static #attributeField(min = 1, max = 20) {
     return new fields.SchemaField({
       value:   new fields.NumberField({ initial: 1, min, max, integer: true }),
       caste:   new fields.BooleanField({ initial: false }),
@@ -398,7 +413,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
   }
 
   /** Helper: schema for a single ability */
-  static #abilityField(defaultAttribute = "", min = 0, max = 5) {
+  static #abilityField(defaultAttribute = "", min = 0, max = 10) {
     return new fields.SchemaField({
       value:            new fields.NumberField({ initial: 0, min: min, max: max, integer: true }),
       defaultAttribute: new fields.StringField({ initial: defaultAttribute, blank: true }),
@@ -414,7 +429,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
   /** Craft ability — same as #abilityField("intelligence") plus name + variants. */
   static #craftAbilityField() {
     return new fields.SchemaField({
-      value:            new fields.NumberField({ initial: 0, min: 0, max: 5, integer: true }),
+      value:            new fields.NumberField({ initial: 0, min: 0, max: 10, integer: true }),
       defaultAttribute: new fields.StringField({ initial: "intelligence", blank: true }),
       caste:            new fields.BooleanField({ initial: false }),
       favored:          new fields.BooleanField({ initial: false }),
@@ -441,6 +456,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
   // ── Derived Data ──────────────────────────────────────────────────────────
 
   prepareDerivedData() {
+    this.attributeCap = Math.max(5, this.essence.value);
+    this.abilityCap   = Math.max(5, this.essence.value);
     this._applyActiveFormSubstitution(this);
     this._prepareWillpowerMinimum();
     this._prepareHealthData();

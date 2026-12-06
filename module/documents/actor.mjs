@@ -1,11 +1,14 @@
 import { EX2E } from "../config.mjs";
+import { GRACE_CASTE_ABILITIES } from "../data/actor/fairfolk-data.mjs";
 import { clampDamage, healInOrder } from "../rolls/health-math.mjs";
 import { aggregatePenalties, sumPenalties } from "./penalties-math.mjs";
 import { collectPermanentTraitChanges } from "./purchase-mode-math.mjs";
 import { getClarityBand } from "../combat/clarity-math.mjs";
+import { findBackgroundRating } from "../helpers/background-rating.mjs";
 import { isCharmPassivelyActive, aggregateMoveBonusFromCharms, aggregateDVBonusFormulaFromCharms, aggregateAbilityMaxOverridesFromCharms, aggregateDVPenaltyReductionFromCharms, aggregateOnslaughtPenaltyReductionFromCharms, getDVPenaltyIgnoreFromCharms, aggregateMentalDVBonusFromCharms, hasOnslaughtToDVPenaltyFromCharms, hasDetectDematerializedFromCharms } from "../rolls/charm-passive-math.mjs";
 import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtueRecoveryCharms } from "../rolls/charm-event-math.mjs";
 import { evaluateCharmFormula } from "./item.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 const ANIMA_ORDER = { none: 0, glowing: 1, burning: 2, bonfire: 3, totemic: 4 };
 function _animaLevel(key) { return ANIMA_ORDER[key] ?? 0; }
@@ -89,8 +92,12 @@ export class ExaltedActor extends Actor {
     // coercion silently. Use distinct aliases instead; formulas can also
     // always reference the nested path directly (`@essence.value`).
     data.ess          = s.essence?.value    ?? 0;
-    data.wp           = s.willpower?.value  ?? 0;
+    data.wp           = s.willpower?.boxRating ?? s.willpower?.value ?? 0;
     data.woundPenalty = s.health?.woundPenalty ?? 0;
+    // Grace tokens for Fair Folk actors (@cup, @ring, @staff, @sword, @heart)
+    for (const [key, grace] of Object.entries(s.graces ?? {})) {
+      data[key] = grace?.value ?? 0;
+    }
     // Splat scalars are exposed only under the matching exaltType, so a
     // Solar never resolves @paradox to 0 silently. Array-shaped splat
     // data (forms, destinies, slots) is handled through the actor's
@@ -104,7 +111,8 @@ export class ExaltedActor extends Actor {
         data.paradox = splat.sidereal?.paradox ?? 0;
         break;
       case "abyssal":
-        data.whispers = splat.abyssal?.whispers ?? 0;
+        // Whispers is a Background item (backgroundType "whispers").
+        data.whispers = findBackgroundRating(this.items, "whispers");
         break;
       case "infernal":
         break;
@@ -139,7 +147,43 @@ export class ExaltedActor extends Actor {
 
   async _preUpdate(changed, options, user) {
     await super._preUpdate(changed, options, user);
+
+    // ── Fair Folk: caste & shadowedCaste ability auto-assignment ─────────
+    if (this.type === "fairfolk") {
+      const casteChanging = changed.system != null &&
+        ("caste" in changed.system || "shadowedCaste" in changed.system);
+      if (casteChanging) {
+        const newCaste    = changed.system.caste        ?? this.system.caste;
+        const newShadowed = changed.system.shadowedCaste ?? this.system.shadowedCaste;
+        const casteAbilSet = new Set([
+          ...(GRACE_CASTE_ABILITIES[newCaste]    ?? []),
+          ...(GRACE_CASTE_ABILITIES[newShadowed] ?? [])
+        ]);
+        const abilUpdates = {};
+        for (const key of Object.values(GRACE_CASTE_ABILITIES).flat()) {
+          abilUpdates[`system.abilities.${key}.caste`] = casteAbilSet.has(key);
+        }
+        foundry.utils.mergeObject(changed, foundry.utils.expandObject(abilUpdates));
+      }
+      return;
+    }
+
     if (this.type !== "character") return;
+
+    // ── Attribute / ability cap: max(5, permanent essence) ───────────────
+    if (changed.system) {
+      const cap = Math.max(5, changed.system.essence?.value ?? this.system?.essence?.value ?? 1);
+      if (changed.system.attributes) {
+        for (const attr of Object.values(changed.system.attributes)) {
+          if (typeof attr?.value === "number") attr.value = Math.min(attr.value, cap);
+        }
+      }
+      if (changed.system.abilities) {
+        for (const ab of Object.values(changed.system.abilities)) {
+          if (typeof ab?.value === "number") ab.value = Math.min(ab.value, cap);
+        }
+      }
+    }
 
     // ── Caste auto-assignment (existing behaviour, unchanged) ─────────
     const newCaste = changed.system?.caste;
@@ -339,7 +383,7 @@ export class ExaltedActor extends Actor {
       return;
     }
 
-    const pack = game.packs.get("exalted2e.animapowers");
+    const pack = game.packs.get("exalted2e-compendium.animapowers");
     if (!pack) {
       console.warn("Exalted 2e | animapowers compendium not found");
       return;
@@ -388,8 +432,7 @@ export class ExaltedActor extends Actor {
 
     if (_animaLevel(animaKey) >= _animaLevel(threshold) && !item.system.active) {
       await item.update({ "system.active": true });
-      const msg = game.i18n.format("EX2E.AnimaPowerAutoActivated", { power: item.name });
-      ChatMessage.create({ content: msg, speaker: ChatMessage.getSpeaker({ actor: this }) });
+      await postNotice("animaPowerAutoActivated", { power: item.name }, { actor: this });
     } else if (animaKey === "none" && item.system.active) {
       await item.update({ "system.active": false });
     }
@@ -408,11 +451,15 @@ export class ExaltedActor extends Actor {
 
     // ── Aggregate armor soak from equipped armor ──────────────────────────
     if (this.type === "character") {
+      this._applyEquipmentBonuses(systemData);
       this._applyArmorSoak(systemData);
       this._applyCharmSoak(systemData);
       this._applyCharmMoveBonus(systemData);
       this._applyWeaponStats(systemData);
       this._applyArtifactCommitment(systemData);
+    }
+    if (this.type === "fairfolk") {
+      this._applyWeaponStats(systemData);
     }
 
     // ── Aggregate DV penalties carried by ActiveEffects ───────────────────
@@ -874,6 +921,27 @@ export class ExaltedActor extends Actor {
    * Add soak from the first equipped armor to the character's natural soak.
    * Also store the armor soak separately in systemData.armorSoak for later use.
    */
+  _applyEquipmentBonuses(systemData) {
+    const b = systemData.bonuses;
+    if (!b) return;
+    for (const item of this.items) {
+      if (item.type !== "equipment") continue;
+      const s = item.system;
+      if (!s.equipped || !s.attuned) continue;
+      b.dodgeBonus  += s.bonusDodgeDice  ?? 0;
+      b.soakBashing += s.bonusSoakBashing ?? 0;
+      b.soakLethal  += s.bonusSoakLethal  ?? 0;
+      b.parryBonus  += s.bonusParry       ?? 0;
+      b.accuracyBonus                += s.bonusAccuracy                 ?? 0;
+      b.damageBonus                  += s.bonusDamageDice               ?? 0;
+      b.speedReduction               += s.bonusSpeedReduction           ?? 0;
+      b.attackerSoakReductionBashing += s.bonusAttackerSoakReducBashing ?? 0;
+      b.attackerSoakReductionLethal  += s.bonusAttackerSoakReducLethal  ?? 0;
+      b.perceptionBonus              += s.bonusPerceptionDice           ?? 0;
+      b.motePeripheral               += s.bonusPeripheralMotes          ?? 0;
+    }
+  }
+
   _applyArmorSoak(systemData) {
     const equippedArmor = this.items.find(i => i.type === "armor" && i.system.equipped);
     if (equippedArmor) {

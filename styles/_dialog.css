@@ -708,17 +708,6 @@
   color:       var(--ex2e-gold-bright);
 }
 
-/* ── Roll result card – Excellency extras ─────────────────────────────────── */
-
-.ex2e-roll-card .exc-bonus-row {
-  text-align:  center;
-  font-size:   0.8em;
-  color:       var(--ex2e-gold-bright);
-  margin-top:  -4px;
-  margin-bottom: 2px;
-  opacity:     0.85;
-}
-
 /* ── Virtue Flaw picker ──────────────────────────────────────────────────── */
 
 .ex2e-virtueflaw-picker {
@@ -1537,7 +1526,6 @@
 .ex2e-resplendent-paradox-dialog .rparadox-trigger-list { display: flex; flex-direction: column; gap: 4px; }
 .ex2e-resplendent-paradox-dialog .rparadox-trigger-label { flex: 1; }
 .ex2e-resplendent-paradox-dialog .rparadox-trigger-dice { white-space: nowrap; opacity: 0.8; }
-.ex2e-roll-card.resplendent-paradox-card .rparadox-triggers ul { margin: 2px 0 0; padding-left: 1.2em; }
 
 /* ── Crafting dialogs: cap height + scroll, collapsible sections ─────────── */
 /* `:not(.application)` targets the template's content root, not the AppV2 frame. */

@@ -34,7 +34,7 @@ const BATCH_TIMEOUT = Number(process.env.QUENCH_BATCH_TIMEOUT_MS ?? 600_000); //
 // Batches that can't pass headlessly (E2E assertions on canvas placeable state,
 // e.g. token.x after a move — the rendered position lags without a real canvas).
 // The logic is covered by the matching "focused" batches. Comma-separated.
-const SKIP_BATCHES = (process.env.QUENCH_SKIP_BATCHES ?? "exalted2e.knockback.smoke")
+const SKIP_BATCHES = (process.env.QUENCH_SKIP_BATCHES ?? "exalted2e.combat.knockback-smoke")
   .split(",").map(s => s.trim()).filter(Boolean);
 
 /** Best-effort diagnostics dump — never throws. */
@@ -168,7 +168,7 @@ async function main() {
     await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
     // Run every registered batch by explicit key — the "**" glob matched none of
-    // the dotted batch ids (e.g. "exalted2e.knockback.focused"). { json: true }
+    // the dotted batch ids (e.g. "exalted2e.combat.knockback"). { json: true }
     // writes Data/quench-report.json on the server. page.evaluate has no implicit
     // timeout, so race a hung run against a hard cap.
     // A cap stops a hung run, but on timeout we still capture partial results
@@ -200,6 +200,11 @@ async function main() {
           // this.skip() test as FAILED rather than pending when retries are on,
           // and the cross-test races are already handled by the error suppression
           // below, so retries aren't needed.
+          // NOTE: runBatches() replaces mocha.suite with a fresh root Suite
+          // (timeout 2000), so these two lines alone don't reach the tests —
+          // the suite-tree walk after runBatches() below does that in CI, and
+          // withSuiteTimeout() in tests/quench/index.mjs does it for every
+          // run (including manual runs from the Quench window).
           try {
             if (q.mocha?.options) q.mocha.options.timeout = 15000;
             q.mocha?.timeout?.(15000);

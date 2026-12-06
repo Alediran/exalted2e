@@ -1,18 +1,19 @@
-<div class="ex2e-roll-card resplendency-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{localize "EX2E.ResplendencyActivateChat"}}</span>
-  </div>
-  <div class="spell-cast-summary">
-    <div class="spell-name-row">
-      <span class="spell-name">{{name}}</span>
-      <span class="spell-meta">{{college}}{{#if keyword}} · {{keyword}}{{/if}}</span>
-    </div>
-    <div class="spell-cost-ledger">
-      <span><strong>{{localize "EX2E.ResplendencyEnduranceSpent"}}:</strong> {{enduranceSpent}}</span>
-      <span><strong>{{localize "EX2E.ResplendencyEnduranceLeft"}}:</strong> {{enduranceLeft}}</span>
-      {{#if paradoxGained}}<span><strong>{{localize "EX2E.ResplendencyParadoxGained"}}:</strong> {{paradoxGained}}</span>{{/if}}
-    </div>
-    {{#if description}}<div class="spell-description">{{{description}}}</div>{{/if}}
-  </div>
-</div>
+{{!-- Resplendency activation (Sidereal Resplendent Destiny). Shell: ex2eCard (helpers/handlebars.mjs).
+      Data: activateResplendency (combat/resplendency.mjs). `description` is trusted HTML
+      from enrichedItemDescription() (language override + enrichHTML); it stays in the
+      section block body. No buttons. --}}
+{{#ex2eCard family="charm" icon="fa-solid fa-star" title=name subtitle=(concat actorName " · " (localize "EX2E.ResplendencyActivateChat")) cardClass="resplendency-card"}}
+  {{#ex2eCardSection}}
+    {{#if (or college keyword)}}
+    <div class="ex2e-card__note">{{#if college}}<span>{{college}}</span>{{/if}}{{#if keyword}}<span>{{keyword}}</span>{{/if}}</div>
+    {{/if}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.ResplendencyEnduranceSpent"}}</span><span>{{enduranceSpent}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.ResplendencyEnduranceLeft"}}</span><span>{{enduranceLeft}}</span></div>
+    {{#if paradoxGained}}<div class="ex2e-card__kv"><span>{{localize "EX2E.ResplendencyParadoxGained"}}</span><span>{{paradoxGained}}</span></div>{{/if}}
+  {{/ex2eCardSection}}
+  {{#if description}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__description">{{{description}}}</div>
+  {{/ex2eCardSection}}
+  {{/if}}
+{{/ex2eCard}}

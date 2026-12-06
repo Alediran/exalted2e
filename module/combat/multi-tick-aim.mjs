@@ -7,6 +7,8 @@
  * commits a new action — relocated from combat-math.mjs::planCommitOnAim.
  */
 
+import { postNotice } from "../helpers/notice-cards.mjs";
+
 export const aimHandler = {
   badgeLabelKey: "EX2E.MultiTickActionAim",
 
@@ -31,13 +33,10 @@ export const aimHandler = {
     if (action?.cycleCount !== 1) return;
     const target = game.actors?.get?.(action?.state?.targetActorId);
     const targetName = target?.name ?? "—";
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: combatant.actor }),
-      content: game.i18n.format("EX2E.AimFullyBanked", {
-        actor:  combatant.actor?.name ?? combatant.name ?? "",
-        target: targetName
-      })
-    });
+    await postNotice("aimBanked", {
+      actor:  combatant.actor?.name ?? combatant.name ?? "",
+      target: targetName
+    }, { actor: combatant.actor });
   },
 
   onCommitOther(_combatant, action, pending, flurry) {

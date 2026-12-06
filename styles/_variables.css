@@ -22,6 +22,9 @@
   --ex2e-text-primary:   #e8dcc8;
   --ex2e-text-secondary: #b8a88a;
   --ex2e-text-muted:     #7a6a50;
+  /* Small uppercase labels above / beside inputs (field-group, mote chips).
+     ≈6.4:1 on --ex2e-bg-dark — muted (≈3.9:1) is too faint at 10px. */
+  --ex2e-text-label:     #a08f70;
 
   /* ── Damage ─────────────────────────────────────────────────────────────── */
   --ex2e-dmg-bashing:    #5b9bd5;
@@ -78,6 +81,7 @@ body.ex2e-light-mode {
   --ex2e-text-primary:   #1a1008;
   --ex2e-text-secondary: #4a3018;
   --ex2e-text-muted:     #7a5c2c;
+  --ex2e-text-label:     #5e4420;
 
   /* Gold — keep main gold, darken for readability on light bg */
   --ex2e-gold-bright: #b88a00;

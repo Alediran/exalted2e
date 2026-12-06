@@ -1,14 +1,13 @@
-<div class="ex2e-roll-card ex2e-shapeshift-card">
-  <div class="card-header">
-    <i class="fa-solid fa-paw"></i>
-    <span class="card-title">{{localize "EX2E.ShapeshiftCardTitle"}}</span>
-    <span class="card-actor">{{actorName}}</span>
-  </div>
-  <div class="shapeshift-line">
+{{!-- Lunar shapeshift result. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by the shapeshift action in ui/action-quickbar.mjs after the
+      mote spend. `cost` includes the Gift surcharge. --}}
+{{#ex2eCard family="charm" icon="fa-solid fa-paw" title=(localize "EX2E.ShapeshiftCardTitle") subtitle=actorName cardClass="ex2e-shapeshift-card"}}
+  {{#ex2eCardSection}}
     {{#if isDBT}}
-    {{localize "EX2E.ShapeshiftCardDBT"}} ({{cost}}m)
+    <div>{{actorName}} {{localize "EX2E.ShapeshiftCardDBT"}}</div>
     {{else}}
-    {{toLabel}}: <strong>{{targetName}}</strong> ({{cost}}m)
+    <div class="ex2e-card__kv"><span>{{toLabel}}</span><span>{{targetName}}</span></div>
     {{/if}}
-  </div>
-</div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.Cost"}}</span><span>{{cost}}m</span></div>
+  {{/ex2eCardSection}}
+{{/ex2eCard}}

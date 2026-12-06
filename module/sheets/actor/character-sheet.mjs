@@ -7,7 +7,7 @@ import { ex2eCan }       from "../../helpers/permissions.mjs";
 import { canEquipToSlot } from "../../helpers/equip-slots.mjs";
 import { buildXpCostRows } from "../../helpers/xp-cost-table.mjs";
 import { spellInitiationStatus } from "../../helpers/spell-helpers.mjs";
-import { _greaterSignPrereqMet, dedupStackableCharms, animaPowerCost, buildPurchaseLogRows, buildEffectsData, buildAbilityGroups } from "../../helpers/character-sheet-helpers.mjs";
+import { _greaterSignPrereqMet, dedupStackableCharms, animaPowerCost, buildPurchaseLogRows, buildEffectsData, buildAbilityGroups, GREATER_SIGN_ICONS, greaterSignCardContext } from "../../helpers/character-sheet-helpers.mjs";
 import { evalMaxPurchases } from "../../helpers/charm-tree-builder.mjs";
 import { buildComboPreviewRows } from "../../helpers/combo-display.mjs";
 import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
@@ -22,21 +22,26 @@ import { sanctifyOathBinding } from "../../helpers/oath.mjs";
 import { CraftingRollDialog }     from "../../dialogs/crafting-roll-dialog.mjs";
 import { ArtifactCraftingDialog } from "../../dialogs/artifact-crafting-dialog.mjs";
 import { ResplendentParadoxDialog } from "../../dialogs/resplendent-paradox-dialog.mjs";
+import { postNotice } from "../../helpers/notice-cards.mjs";
 import { exceedsCraftCap, artifactSuccessTarget, effectiveArtifactAbilityReqs, meetsArtifactAbilityReqs, workshopDiceMod, assistantBonusSuccesses, actorHasWordsAsWorkshop } from "../../helpers/crafting-helpers.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-const _GREATER_SIGN_ICONS = {
-  journeys: "fa-route",
-  serenity: "fa-venus",
-  battles:  "fa-mars",
-  secrets:  "fa-eye",
-  endings:  "fa-hourglass-end",
-};
+// Moved to helpers/character-sheet-helpers.mjs; the alias keeps the sheet's
+// Greater Sign list (_prepareContext) unchanged.
+const _GREATER_SIGN_ICONS = GREATER_SIGN_ICONS;
 
 // _greaterSignPrereqMet moved to module/helpers/character-sheet-helpers.mjs
 // (imported + re-exported above for Vitest + external-importer compatibility).
+
+/** Render the Greater Sign card. Used on activation and again on Reverse. */
+export async function _renderGreaterSignCard(item, { reversed = false } = {}) {
+  return foundry.applications.handlebars.renderTemplate(
+    "systems/exalted2e/templates/chat/greater-sign-activation-card.hbs",
+    greaterSignCardContext(item, { reversed })
+  );
+}
 
 export async function _activateGreaterSign(actor, item) {
   const conflict = actor.items.some(i =>
@@ -69,10 +74,7 @@ export async function _activateGreaterSign(actor, item) {
   }]);
   await item.update({ "system.active": true });
 
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/greater-sign-activation-card.hbs",
-    { name: item.name, icon: _GREATER_SIGN_ICONS[item.system.caste] ?? "fa-star", reversed: false }
-  );
+  const content = await _renderGreaterSignCard(item, { reversed: false });
   await ChatMessage.create({
     content,
     speaker: ChatMessage.getSpeaker({ actor }),
@@ -274,10 +276,6 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       template: "systems/exalted2e/templates/actor/character/_astrology.hbs",
       scrollable: [""]
     },
-    tabSplat: {
-      template: "systems/exalted2e/templates/actor/character/tab-splat.hbs",
-      scrollable: [""]
-    },
     tabInventory: {
       template: "systems/exalted2e/templates/actor/character/tab-inventory.hbs",
       scrollable: [""]
@@ -324,7 +322,6 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         tabMartialArts: { id: "tabMartialArts", group: "sheet", icon: "fa-solid fa-hand-fist", label: game.i18n.localize("EX2E.TabMartialArts"), cssClass: this.tabGroups.sheet === "tabMartialArts" ? "active" : "" },
       } : {}),
       ...(beh.showAstrology  ? { tabAstrology: { id: "tabAstrology", group: "sheet", icon: "fa-solid fa-star",    label: game.i18n.localize("EX2E.SiderealAstrology"), cssClass: this.tabGroups.sheet === "tabAstrology" ? "active" : "" } } : {}),
-      ...(beh.showSplatTab   ? { tabSplat:     { id: "tabSplat",     group: "sheet", icon: "fa-solid fa-diamond", label: game.i18n.localize("EX2E.TabSplat"),          cssClass: this.tabGroups.sheet === "tabSplat"     ? "active" : "" } } : {}),
       tabInventory: { id: "tabInventory", group: "sheet", icon: "fa-solid fa-suitcase",       label: game.i18n.localize("EX2E.TabInventory"),       cssClass: this.tabGroups.sheet === "tabInventory"  ? "active" : "" },
       tabBiography: { id: "tabBiography", group: "sheet", icon: "fa-solid fa-book",           label: game.i18n.localize("EX2E.TabBiography"),       cssClass: this.tabGroups.sheet === "tabBiography"  ? "active" : "" },
       tabExperience:{ id: "tabExperience",group: "sheet", icon: "fa-solid fa-graduation-cap", label: game.i18n.localize("EX2E.TabExperience"),      cssClass: this.tabGroups.sheet === "tabExperience" ? "active" : "" },
@@ -726,6 +723,10 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           filled:      !!stone,
           stoneId:     id,
           stoneName:   stone?.name ?? "",
+          stoneImg:    stone?.img ?? "",
+          stoneAspect: stone?.system?.hearthstoneType ?? "",
+          stoneAspectLabel: stone?.system?.hearthstoneType
+            ? game.i18n.localize(EX2E.hearthstoneTypes[stone.system.hearthstoneType] ?? "") : "",
           stoneRating: stone?.system?.rating ?? 0
         };
       });
@@ -793,11 +794,21 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     // Heart's Blood forms (Lunar only)
     const forms = this.actor.itemTypes?.form ?? this.actor.items.filter(i => i.type === "form");
-    const heartsBloodForms = forms
-      .filter(f => f.system.formType !== "warform")
-      .map(f => ({ id: f.id, name: f.name, formType: f.system.formType }));
     const activeFormId = sys.splat?.lunar?.activeFormId ?? "";
     const spiritShapeFormId = sys.splat?.lunar?.spiritShapeFormId ?? "";
+    const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+    const heartsBloodForms = forms
+      .filter(f => f.system.formType !== "warform")
+      .map(f => ({
+        id:            f.id,
+        name:          f.name,
+        img:           f.img,
+        formType:      f.system.formType,
+        typeLabel:     game.i18n.localize(`EX2E.Form${capitalize(f.system.formType)}`),
+        attributes:    f.system.attributes ?? {},
+        isActive:      f.id === activeFormId,
+        isSpiritShape: f.id === spiritShapeFormId,
+      }));
     const warformItem = forms.find(f => f.system.formType === "warform");
     const dbtActive = !!warformItem && activeFormId === warformItem.id;
 
@@ -1228,6 +1239,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pip      = event.currentTarget;
     const track    = pip.closest(selector);
     const name     = track?.dataset.name;
+    // Locked floor boxes (boxRating floor=N) carry no data-value — ignore them.
+    if (pip.dataset.value === undefined) return;
     const newValue = parseInt(pip.dataset.value);
     const min      = parseInt(track?.dataset.min ?? 0);
     const current  = parseInt(track?.dataset.current ?? 0);
@@ -1491,10 +1504,10 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pool     = evaluateCharmFormula(hr.pool, rollData, 0)
                    + evaluateCharmFormula(hr.bonus, rollData, 0);
     if (pool <= 0) return;
-    const roll = new ExaltedRoll({ pool, flavor: `${item.name} — ${game.i18n.localize("EX2E.RollHeal")}` });
-    await roll.evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }) });
-    const healAmount = roll.successes;
+    const roll   = new ExaltedRoll({ pool, flavor: `${item.name} — ${game.i18n.localize("EX2E.RollHeal")}` });
+    const result = await roll.evaluate();
+    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }) });
+    const healAmount = result.successes;
     if (healAmount > 0) {
       await this.document.healDamage(healAmount);
     }
@@ -1754,7 +1767,16 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onSetActiveForm(event, target) {
-    const formId = target.value ?? target.dataset.formId ?? "";
+    // <select> carries the chosen id in .value; a row button carries it in
+    // data-form-id and toggles: clicking the active form returns to human shape.
+    // (A <button>'s .value is "" — never fall back on it.)
+    let formId;
+    if (target.tagName === "SELECT") {
+      formId = target.value ?? "";
+    } else {
+      formId = target.dataset.formId ?? "";
+      if (formId && formId === this.actor.system.splat?.lunar?.activeFormId) formId = "";
+    }
     await this.actor.update({ "system.splat.lunar.activeFormId": formId });
   }
 
@@ -1942,8 +1964,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     if (sys.active) {
       await item.update({ "system.active": false });
-      const msg = game.i18n.format("EX2E.AnimaPowerDeactivated", { name: actor.name, power: item.name });
-      ChatMessage.create({ content: msg, speaker: ChatMessage.getSpeaker({ actor }) });
+      await postNotice("animaPowerDeactivated", { name: actor.name, power: item.name }, { actor });
       return;
     }
 
@@ -1966,8 +1987,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     await item.update({ "system.active": true });
-    const msg = game.i18n.format("EX2E.AnimaPowerActivated", { name: actor.name, power: item.name });
-    ChatMessage.create({ content: msg, speaker: ChatMessage.getSpeaker({ actor }) });
+    await postNotice("animaPowerActivated", { name: actor.name, power: item.name }, { actor });
   }
 
   static async #onViewAnimaPower(event, target) {
@@ -2307,7 +2327,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <input type="text" name="name" required placeholder="${game.i18n.localize("EX2E.ArtifactProjectNamePlaceholder")}">
       </div>
       <div class="form-group">
-        <label>${game.i18n.localize("EX2E.ArtifactRating")}</label>
+        <label>${game.i18n.localize("EX2E.ArtifactRatingShort")}</label>
         <div class="artifact-pip-rating">${ratingPips}</div>
       </div>
       <div class="form-group">
@@ -2432,12 +2452,13 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static #toggleMultiPurchaseGroup(_event, target) {
     const uid = target.dataset.charmUid;
     if (!uid) return;
-    if (this.#expandedGroups.has(uid)) {
-      this.#expandedGroups.delete(uid);
+    /** @type {CharacterSheet} */ const self = (this);
+    if (self.#expandedGroups.has(uid)) {
+      self.#expandedGroups.delete(uid);
     } else {
-      this.#expandedGroups.add(uid);
+      self.#expandedGroups.add(uid);
     }
-    this.render({ parts: ["tabCharms"] });
+    self.render({ parts: ["tabCharms"] });
   }
 
   static #onOpenCharmTree(event, target) {
@@ -2612,10 +2633,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.update({ "system.trainingLedger": null });
     await actor.update({ "system.trainingLedger": ledger });
 
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format("EX2E.TrainingStarted", { actor: actor.name, charm: charm.name })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("trainingStarted", { actor: actor.name, charm: charm.name }, { actor });
   }
 
   static async #onCompleteTraining(_event, target) {
@@ -2632,10 +2650,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.update({ "system.trainingLedger": null });
     await actor.update({ "system.trainingLedger": ledger });
 
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format("EX2E.TrainingCompleted", { actor: actor.name, charm: entry.charmName })}</p>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("trainingCompleted", { actor: actor.name, charm: entry.charmName }, { actor });
   }
 
   static async #onAddCripplingInjury() {

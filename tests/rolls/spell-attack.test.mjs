@@ -187,3 +187,51 @@ describe("rollSpellAttack – single target", () => {
     expect(result).toBeUndefined();
   });
 });
+
+// ── soak (bug fix) ────────────────────────────────────────────────────────────
+
+describe("rollSpellAttack – soak, Hardness and minimum damage", () => {
+  function pcTarget(sys) {
+    return { name: "Armored Guard", type: "character", currentDodgeDV: 2, currentParryDV: 2, system: sys };
+  }
+
+  it("subtracts the target's soak from raw damage", async () => {
+    const target = pcTarget({ totalSoak: { lethal: 3 }, armorSoak: { lethal: 2 }, hardness: 0 });
+    game.user = { targets: { first: () => ({ actor: target }) } };
+    await rollSpellAttack(makeActor(), makeSpell({ overwhelming: 1 }));
+    expect(foundry.applications.handlebars.renderTemplate).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ hit: true, rawDamage: 5, soak: 3, postSoakPool: 2, hardnessStops: false })
+    );
+  });
+
+  it("ignoresArmor removes the armor part of soak", async () => {
+    const target = pcTarget({ totalSoak: { lethal: 3 }, armorSoak: { lethal: 2 }, hardness: 0 });
+    game.user = { targets: { first: () => ({ actor: target }) } };
+    await rollSpellAttack(makeActor(), makeSpell({ ignoresArmor: true }));
+    expect(foundry.applications.handlebars.renderTemplate).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ soak: 1, postSoakPool: 4 })
+    );
+  });
+
+  it("Overwhelming is a minimum, not extra dice", async () => {
+    const target = pcTarget({ totalSoak: { lethal: 10 }, armorSoak: { lethal: 0 }, hardness: 0 });
+    game.user = { targets: { first: () => ({ actor: target }) } };
+    await rollSpellAttack(makeActor(), makeSpell({ overwhelming: 2 }));
+    expect(foundry.applications.handlebars.renderTemplate).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ rawDamage: 5, postSoakPool: 2 })
+    );
+  });
+
+  it("Hardness above raw damage stops the attack and rolls no damage", async () => {
+    const target = pcTarget({ totalSoak: { lethal: 0 }, armorSoak: { lethal: 0 }, hardness: 6 });
+    game.user = { targets: { first: () => ({ actor: target }) } };
+    await rollSpellAttack(makeActor(), makeSpell());
+    expect(foundry.applications.handlebars.renderTemplate).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ hit: true, hardnessStops: true, hardness: 6, postSoakPool: 0, damageSuccesses: 0 })
+    );
+  });
+});

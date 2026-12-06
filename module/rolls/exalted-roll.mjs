@@ -20,7 +20,10 @@ import { bankStuntReward } from "../combat/stunt-payment.mjs";
 import { computeAttackCharmBonus, computeSocialCharmBonus } from "./charm-combat-math.mjs";
 import { aggregateExtraActionsMaxFromAEs, aggregateSpeedModifierFromAEs, getMasteryDiscount, getAttackSuccessMultiplier, getExtraSuccessMultiplierFromCharms, getAttackSuccessBonusFromCharms, getMinimumDamageFromCharms, aggregateRawDamageBonusFromCharms, getEssenceDrainFromCharms, getTargetWillpowerDrainFromCharms, aggregateAbilityDiceBonusFromCharms, getRawDamageMultiplierFromCharms, getPostSoakDamageMultiplierFromCharms, getDamageSuccessMultiplierFromCharms, getIgnoreSoakFromCharms, aggregateSocialSuccessBonusFromCharms, aggregateSocialSuccessMultiplierFromCharms, getClockworkAutoSuccessFromCharms, getHarmImmaterialFromCharms, aggregateCombatDiceBonusFromCharms, hasUpgradeWeaponRangeFromCharms, getMajesticResistanceTypeFromCharms, getAddAppearanceDiceFromCharms, aggregateIncomingAttackDicePenaltyFromCharms, hasMakesAttackUnexpectedFromItems, hasFirstAttackUnexpectedFromCharms, aggregateJoinBattleSuccessBonusFromCharms } from "./charm-passive-math.mjs";
 import { evaluateCharmFormula, sendCombinedActivationCard } from "../documents/item.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
+import { cardActorKeyId } from "../helpers/card-state.mjs";
 import { getTerrainBonuses } from "../helpers/terrain.mjs";
+import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
 /**
  * ExaltedRoll – Handles the Exalted 2e d10 dice pool mechanic.
@@ -53,6 +56,7 @@ export class ExaltedRoll {
    * @param {number}   [options.secondExcSuccesses] Successes added by Second Excellency
    * @param {boolean}  [options.useThirdExcellency] Whether Third Excellency reroll is active
    * @param {object}   [options.specialty]          Specialty used ({name,value}, already in pool)
+   * @param {string}   [options.cardFamily]         Chat card family key (EX2E.chatCardFamilies), default "roll"
    */
   constructor(options = {}) {
     this.pool               = Math.max(1, options.pool ?? 1);
@@ -71,6 +75,7 @@ export class ExaltedRoll {
     // Target number: minimum die face that counts as 1 success (default 7).
     // Reduced below 7 by targetNumberReduction supplemental charms.
     this.targetNumber       = Math.max(5, options.targetNumber ?? 7);
+    this.cardFamily         = options.cardFamily         ?? "roll";
 
     // Stunt adds extra dice (pool already includes 1st Excellency dice)
     this.totalPool = this.pool + this.stunt;
@@ -114,6 +119,7 @@ export class ExaltedRoll {
       specialty:           this.specialty,
       externalPenalty:     this.externalPenalty,
       targetNumber:        this.targetNumber,
+      cardFamily:          this.cardFamily,
     });
   }
 
@@ -217,9 +223,11 @@ export class ExaltedRoll {
       }
     }
     const attrVal     = sys.attributes[defaultAttr]?.value ?? 0;
-    const essenceVal  = sys.essence ?? 0;
+    // Character essence is a { value, max } object; accept a plain number too (older data).
+    const essenceVal  = Number(sys.essence?.value ?? sys.essence) || 0;
     // Base pool — raw attribute + ability, before any penalties.
-    const rawPool = attrVal + abilVal;
+    const rawPool = attrVal + abilVal
+      + (defaultAttr === "perception" ? (sys.bonuses?.perceptionBonus ?? 0) : 0);
 
     // Penalties from active effects split by category:
     //   • Internal (aborted-Aim -2, etc.) reduces the DICE POOL — fed to
@@ -312,6 +320,7 @@ export class ExaltedRoll {
         break;
       case "sidereal":
         keyVal = essenceVal; // Sidereals excel based on Essence, not an Attribute or Ability
+        break;
       case "terrestrial":
         keyVal = abilVal + selectedSpecialtyVal; // Specialties can be excelled for these Exalt types, so include them in the cap calculation
         break;
@@ -395,15 +404,11 @@ export class ExaltedRoll {
         const resistedNames = miResistedIds
           .map(id => actor.effects.get(id)?.name ?? "?")
           .join(", ");
-        await ChatMessage.create({
-          content: game.i18n.format("EX2E.ResistanceSpentWP", {
-            name:  actor.name,
-            wp:    miWpToResist,
-            charm: resistedNames,
-          }),
-          whisper: ChatMessage.getWhisperRecipients("GM"),
-          speaker: ChatMessage.getSpeaker({ actor }),
-        });
+        await postNotice("resistanceSpentWP", {
+          name:  actor.name,
+          wp:    miWpToResist,
+          charm: resistedNames,
+        }, { actor, whisper: ChatMessage.getWhisperRecipients("GM") });
       }
       // Delete resisted Compel AEs; Servitude carries gmOnlyRemoval and must be lifted by the GM.
       const compelIds = miResistedIds.filter(id => {
@@ -666,6 +671,7 @@ export class ExaltedRoll {
     let targetParryDV  = null;
     let targetName     = null;
     let targetId       = null;
+    let targetKeyId    = null;
     let targetSoak     = 0;
     let targetHardness = 0;
     // Soak has a value per damage type (bashing/lethal/aggravated). Hardness
@@ -712,6 +718,7 @@ export class ExaltedRoll {
     }
     if (targetActor) {
       targetId   = targetActor.id;
+      targetKeyId = cardActorKeyId(targetActor);
       targetName = targetActor.name;
       const tSys = targetActor.system;
       // DVs go through the actor's current getters so any active effect
@@ -726,6 +733,13 @@ export class ExaltedRoll {
         targetSoak      = tSys.combat?.soak?.[mode.damageType] ?? 0;
         targetArmorSoak = 0;
         targetHardness  = ignoresHardness ? 0 : (tSys.combat?.hardness ?? 0);
+      }
+      // Attacker-side soak reduction (e.g. Soulsteel hearthstone bracers).
+      // Applied after the snapshot so the attacker's bonuses reduce the stored value.
+      if (mode.damageType === "bashing") {
+        targetSoak = Math.max(0, targetSoak - (sys.bonuses?.attackerSoakReductionBashing ?? 0));
+      } else if (mode.damageType !== "aggravated") {
+        targetSoak = Math.max(0, targetSoak - (sys.bonuses?.attackerSoakReductionLethal ?? 0));
       }
       if (!isAreaAttack) {
         // Onslaught: RAW, a defender accrues +1 DV penalty every time they
@@ -757,7 +771,7 @@ export class ExaltedRoll {
       accuracy:       mode.effectiveAccuracy,
       isInstantCharm: isInstantCharmAttack,
       woundPenalty, flurryPenalty, internalPenalty: internalPenalty + emotionMajorPenalty, aimBonus, rangePenalty
-    }) + (options.extraDice ?? 0);
+    }) + (options.extraDice ?? 0) + (sys.bonuses?.accuracyBonus ?? 0);
 
     // Non-Excellency attack charms: every Supplemental keyed to the rolled
     // ability, plus Reflexive charms flagged as triggering in Step 1
@@ -1255,7 +1269,7 @@ export class ExaltedRoll {
       secondExcSuccesses,
       attackerHasThirdExc,
       attackerExcKey:      excKey,
-      weaponDamage:        (resolvedAmmoItem ? (resolvedAmmoItem.system.damageBonus ?? mode.effectiveDamage) : mode.effectiveDamage) + charmAttackBonus.extraDamageDice,
+      weaponDamage:        (resolvedAmmoItem ? (resolvedAmmoItem.system.damageBonus ?? mode.effectiveDamage) : mode.effectiveDamage) + charmAttackBonus.extraDamageDice + (sys.bonuses?.damageBonus ?? 0),
       postSoakDamageDice:  (charmAttackBonus.extraPostSoakDamageDice || 0) +
         activatedCharmItems
           .filter(c => c.system?.postSoakDamageBonus?.enabled)
@@ -1299,6 +1313,7 @@ export class ExaltedRoll {
       strengthValue:       strVal,
       overwhelming:        mode.overwhelming ?? 1,
       targetId,
+      targetKeyId,
       targetName,
       targetDodgeDV,
       targetParryDV,
@@ -1419,9 +1434,9 @@ export class ExaltedRoll {
     // ── Roll pool (minus wound penalty) ───────────────────────────────────
     const woundPenalty = actor.system.health?.woundPenalty ?? 0;
     const pool         = Math.max(1, attack.pool - woundPenalty);
-    const roll         = new ExaltedRoll(`${pool}d10`, actor.getRollData());
-    await roll.evaluate();
-    const successes = roll.total;
+    const roll      = new ExaltedRoll({ pool, flavor: attack.name, actorName: actor.name });
+    const result    = await roll.evaluate();
+    const successes = result.successes ?? 0;
 
     // ── Onslaught: snapshot DVs BEFORE incrementing so this attack sees
     //    pre-bump values, then apply onslaught to target. ─────────────────
@@ -1462,28 +1477,17 @@ export class ExaltedRoll {
       : 0;
 
     // ── Build chat content ────────────────────────────────────────────────
-    const hitLabel = hit
-      ? `<strong style="color:green">${game.i18n.localize("EX2E.Hit")}</strong>`
-      : `<strong style="color:crimson">${game.i18n.localize("EX2E.Miss")}</strong>`;
-    let content = `<div class="attack-result">
-      <h3>${actor.name} — ${attack.name}</h3>
-      <p>Pool ${pool}${woundPenalty ? ` (−${woundPenalty} wound penalty)` : ""} → <strong>${successes}</strong> successes</p>
-      <p>vs ${target.name} DV ${targetDV} — ${hitLabel}</p>`;
-
-    if (hit) {
-      if (hardnessStops) {
-        content += `<p>Raw ${rawPool}${dmgType} — stopped by hardness ${targetHardness}</p>`;
-      } else {
-        content += `<p>Raw ${rawPool}${dmgType} − soak ${targetSoak} = <strong>${finalDamage}${dmgType}</strong></p>`;
-      }
-    }
-    content += `</div>`;
+    const content = buildNpcAttackHtml({
+      actorName: actor.name, attackName: attack.name, pool, woundPenalty, successes,
+      targetName: target.name, targetDV, hit, hardnessStops,
+      rawPool, dmgType, targetHardness, targetSoak, finalDamage,
+    }, game.i18n);
 
     const message = await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
-      rolls:   [roll],
+      rolls:   [result.foundryRoll],
+      sound:   CONFIG.sounds.dice,
       content,
-      type:    CONST.CHAT_MESSAGE_STYLES?.ROLL ?? 5,
       flags:   { exalted2e: { npcAttack: { actorId: actor.id, attackIndex, hit, targetId: target.id } } }
     });
 
@@ -1896,6 +1900,7 @@ export class ExaltedRollResult {
     // post-roll. Botch detection is unaffected (reads rawSuccesses).
     this.externalPenalty     = options.externalPenalty      ?? 0;
     this.targetNumber        = options.targetNumber         ?? 7;
+    this.cardFamily          = options.cardFamily           ?? "roll";
 
     // ── Count successes from dice ────────────────────────────────────────
     const _tally = countSuccesses(this.dice, this.targetNumber);
@@ -1940,7 +1945,11 @@ export class ExaltedRollResult {
       firstExcDice:        this.firstExcDice,
       secondExcSuccesses:  this.secondExcSuccesses,
       usedThirdExcellency: this.usedThirdExcellency,
-      specialty:           this.specialty
+      specialty:           this.specialty,
+      cardFamily:          this.cardFamily,
+      cardTitle:           this.flavor || game.i18n.localize("EX2E.RollResultTitle"),
+      hasNotes:            !!(this.ones || this.specialty || this.firstExcDice
+                              || this.usedThirdExcellency || this.secondExcSuccesses)
     };
 
     const content = await foundry.applications.handlebars.renderTemplate(

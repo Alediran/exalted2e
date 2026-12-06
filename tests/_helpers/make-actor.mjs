@@ -63,7 +63,7 @@ export function makeCharacterSystem(overrides = {}) {
           endings:  { the_corpse: 0, the_crow: 0, the_haywain: 0, the_rising_smoke: 0, the_sword: 0 },
         }
       },
-      abyssal: { whispers: 0 },
+      abyssal: {},
       infernal: { patron: "", urge: "", actOfVillainy: 0 },
       alchemical: { clarity: { permanent: 0, total: 0 } }
     },
@@ -88,7 +88,7 @@ export function makeNpcSystem(overrides = {}) {
       hardness: 0,
       woundPenalty: 0
     },
-    health:  { bashing: 0, lethal: 0, aggravated: 0, totalBoxes: 7 },
+    health:  { bashing: 0, lethal: 0, aggravated: 0, levels: { zero: 1, one: 2, two: 2, four: 1 } },
     attacks: [],
     ...overrides
   };

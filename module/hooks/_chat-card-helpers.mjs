@@ -135,3 +135,21 @@ export function scaleTargetEffectByDamage(te, rawDamage) {
     internalPenalty: { ...te.internalPenalty, amount: scaledAmount },
   };
 }
+
+/**
+ * Template context for act-of-villainy-card.hbs, rebuilt from the
+ * flags.exalted2e.actOfVillainy record (the card's creation data).
+ *
+ * @param {object} aov                 actOfVillainy flag record
+ * @param {{ rolled?: boolean }} opts
+ * @returns {{ actorName: string, selectedVirtues: object[], stunt: number, pool: number, rolled: boolean }}
+ */
+export function buildActOfVillainyCardContext(aov, { rolled = false } = {}) {
+  return {
+    actorName:       aov?.actorName ?? "",
+    selectedVirtues: aov?.selectedVirtues ?? [],
+    stunt:           aov?.stunt ?? 0,
+    pool:            aov?.pool ?? 0,
+    rolled:          !!rolled,
+  };
+}

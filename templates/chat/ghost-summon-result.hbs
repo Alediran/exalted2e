@@ -1,13 +1,14 @@
-<div class="ex2e-roll-card ex2e-spell-cast-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{spellName}}</span>
-  </div>
-  <div class="spell-cast-summary">
-    <div class="spell-name-row">
-      <span class="spell-name">{{ghostName}}</span>
-    </div>
-    <p style="margin:4px 0;font-style:italic">{{outcomeText}}</p>
-    <p style="margin:2px 0;color:#888;font-size:.9em">{{totalRounds}} rounds</p>
-  </div>
-</div>
+{{!-- Ghost summoning result. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by GhostContestApp #onConclude (ui/ghost-summon-flow.mjs).
+      outcome is "caster" (ghost bound) or "ghost" (caster lost). No handler reads it. --}}
+{{#ex2eCard family="sorcery" icon="fa-solid fa-ghost" title=(or spellName (localize "EX2E.GhostSummonSetupTitle")) subtitle=actorName cardClass="ex2e-ghost-summon-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.GhostSummonGhostName"}}</span><span>{{ghostName}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.CardRounds"}}</span><span>{{totalRounds}}</span></div>
+  {{/ex2eCardSection}}
+  {{#if (eq outcome "caster")}}
+  {{ex2eCardBanner state="success" text=(localize "EX2E.CardBound") detail=outcomeText}}
+  {{else}}
+  {{ex2eCardBanner state="failure" text=(localize "EX2E.CardNotBound") detail=outcomeText}}
+  {{/if}}
+{{/ex2eCard}}

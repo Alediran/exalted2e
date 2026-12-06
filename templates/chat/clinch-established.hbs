@@ -1,27 +1,18 @@
-<div class="ex2e-roll-card ex2e-clinch-established-card {{#if established}}clinch-success{{else}}clinch-failed{{/if}}">
-  <div class="card-header">
-    {{#if established}}
-      <i class="fa-solid fa-hands-praying"></i>
-      <span class="roll-flavor">{{localize "EX2E.ClinchEstablished"}}</span>
-    {{else}}
-      <i class="fa-solid fa-xmark"></i>
-      <span class="roll-flavor">{{localize "EX2E.ClinchFailed"}}</span>
-    {{/if}}
-  </div>
-
-  <div class="card-content">
-    <div class="clinch-row">
-      <span class="clinch-label">{{controllerName}}</span>
-      <span class="clinch-successes">{{attackerSuccesses}}</span>
-    </div>
-    <div class="clinch-row">
-      <span class="clinch-label">{{heldName}}</span>
-      <span class="clinch-successes">{{defenderSuccesses}}</span>
-    </div>
-    {{#if established}}
-    <div class="clinch-margin">
-      {{localize "EX2E.ClinchControlMargin"}}: <strong>{{controlMargin}}</strong>
-    </div>
-    {{/if}}
-  </div>
-</div>
+{{!-- Clinch control roll card. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by rollClinchControl (rolls/clinch.mjs). Nothing reads it back.
+      The root keeps clinch-success / clinch-failed through cardClass. --}}
+{{#ex2eCard family="combat"
+    icon=(ifThen established "fa-solid fa-hands-praying" "fa-solid fa-xmark")
+    title=(concat (localize "EX2E.ClinchSection") ": " (localize "EX2E.ClinchControlRoll"))
+    subtitle=(concat controllerName " → " heldName)
+    cardClass=(concat "ex2e-clinch-established-card " (ifThen established "clinch-success" "clinch-failed"))}}
+  {{#ex2eCardSection label=(localize "EX2E.Successes")}}
+    <div class="ex2e-card__kv clinch-row"><span class="clinch-label">{{controllerName}}</span><span class="clinch-successes">{{attackerSuccesses}}</span></div>
+    <div class="ex2e-card__kv clinch-row"><span class="clinch-label">{{heldName}}</span><span class="clinch-successes">{{defenderSuccesses}}</span></div>
+  {{/ex2eCardSection}}
+  {{#if established}}
+  {{ex2eCardBanner state="success" text=(localize "EX2E.ClinchEstablished") detail=(concat (localize "EX2E.ClinchControlMargin") ": " controlMargin)}}
+  {{else}}
+  {{ex2eCardBanner state="failure" text=(localize "EX2E.ClinchFailed")}}
+  {{/if}}
+{{/ex2eCard}}

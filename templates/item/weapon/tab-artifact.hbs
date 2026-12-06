@@ -1,0 +1,62 @@
+<div class="tab {{cssClass}} sheet-body weapon-body" data-tab="tabArtifact" data-group="sheet">
+  {{#if system.artifact}}
+  <div class="field-group">
+    <label>{{localize "EX2E.MagicalMaterial"}}</label>
+    <select name="system.magicalMaterial" {{#unless isEditable}}disabled{{/unless}}>
+      <option value="">—</option>
+      {{#each magicalMaterials}}
+      <option value="{{this.value}}" {{#if (eq this.value @root.system.magicalMaterial)}}selected{{/if}}>{{this.label}}</option>
+      {{/each}}
+    </select>
+  </div>
+  <div class="field-group">
+    <label>{{localize "EX2E.ArtifactRating"}}</label>
+    <input type="hidden" name="system.artifactRating" value="{{system.artifactRating}}">
+    {{dotRating name="system.artifactRating" value=system.artifactRating max=5 min=0}}
+  </div>
+  <div class="field-group">
+    <label>{{localize "EX2E.AttunementCost"}}</label>
+    <input type="number" name="system.attunementCost" value="{{system.attunementCost}}"
+           min="0" max="20" {{#unless isEditable}}readonly{{/unless}}>
+  </div>
+  <div class="field-group checkbox-field">
+    <label>
+      <input type="checkbox" name="system.attuned" {{#if system.attuned}}checked{{/if}}
+        {{#unless isEditable}}disabled{{/unless}}> {{localize "EX2E.CurrentlyAttuned"}}
+    </label>
+  </div>
+  <div class="field-group">
+    <label>{{localize "EX2E.HearthstoneSlots"}}</label>
+    <input type="number" name="system.hearthstoneSlots" value="{{system.hearthstoneSlots}}"
+           min="0" max="3" {{#unless isEditable}}readonly{{/unless}}>
+  </div>
+  {{#if system.hearthstoneSlots}}
+  <div class="socket-list">
+    {{#each socketedSlots as |slot|}}
+    {{#if slot.filled}}
+    <div class="socket-slot socket-filled" data-aspect="{{slot.stoneAspect}}">
+      <img class="socket-icon socket-img" src="{{slot.stoneImg}}" alt="{{slot.stoneName}}">
+      <span class="socket-name">{{slot.stoneName}}</span>
+      {{#if slot.stoneAspect}}<span class="socket-aspect">{{localize (lookup @root.config.hearthstoneTypes slot.stoneAspect)}}</span>{{/if}}
+      <span class="socket-rating">★{{slot.stoneRating}}</span>
+      {{#if @root.isEditable}}
+      <button type="button" class="socket-action" data-action="unsocketHearthstone" data-slot-index="{{slot.index}}"
+              data-tooltip="{{localize 'EX2E.UnsocketHearthstone'}}"><i class="fa-solid fa-xmark"></i></button>
+      {{/if}}
+    </div>
+    {{else}}
+    <div class="socket-slot socket-empty">
+      <i class="fa-regular fa-gem socket-icon"></i>
+      <span class="socket-name">{{localize "EX2E.EmptySocket"}}</span>
+      {{#if @root.isEditable}}
+      <button type="button" class="socket-action socket-action-add" data-action="socketHearthstone" data-slot-index="{{slot.index}}">
+        <i class="fa-solid fa-plus"></i> {{localize "EX2E.SocketHearthstone"}}
+      </button>
+      {{/if}}
+    </div>
+    {{/if}}
+    {{/each}}
+  </div>
+  {{/if}}
+  {{/if}}
+</div>

@@ -1,39 +1,37 @@
-<div class="ex2e-roll-card ex2e-flurry-card" data-actor-id="{{actorId}}">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{localize "EX2E.FlurryDeclared"}}</span>
-  </div>
+{{!-- Flurry declared card. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by the quickbar Flurry button (ui/action-quickbar.mjs).
+      hooks/chat-cards.mjs binds .btn-flurry-attack and reads the button's own
+      data-actor-id / data-weapon-id / data-mode-index, not the card root. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-list-ol" title=(localize "EX2E.Flurry") subtitle=(concat actorName " " (localize "EX2E.FlurryDeclared")) cardClass="ex2e-flurry-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.FlurryDicePenalty"}}</span><span>−{{dicePenalty}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.FlurrySpeed"}}</span><span>{{speed}}</span></div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.FlurryDvPenalty"}}</span><span>−{{dvPenalty}}</span></div>
+  {{/ex2eCardSection}}
 
-  <div class="flurry-card-summary">
-    <div><strong>{{localize "EX2E.FlurryActions"}}:</strong> {{count}}</div>
-    <div><strong>{{localize "EX2E.FlurryDicePenalty"}}:</strong> −{{dicePenalty}}</div>
-    <div><strong>{{localize "EX2E.FlurrySpeed"}}:</strong> {{speed}}</div>
-    <div><strong>{{localize "EX2E.FlurryDvPenalty"}}:</strong> −{{dvPenalty}}</div>
-  </div>
-
-  <ol class="flurry-card-actions">
+  {{!-- One row per declared action. Use the block params a / i and @root
+        (see the area-target rows in attack-result.hbs). --}}
+  {{#ex2eCardSection label=(concat (localize "EX2E.FlurryActions") " (" count ")")}}
     {{#each actions as |a i|}}
-    <li class="flurry-card-action">
-      <div class="action-line">
-        <span class="action-index">{{add i 1}}.</span>
-        <span class="action-label">{{a.name}}</span>
-        <span class="action-stats">Spd {{a.speed}} · −{{a.dvMod}} DV</span>
-      </div>
-      {{#if a.isAttack}}
-      <button type="button"
-              class="btn-flurry-attack"
+    <div class="ex2e-card__kv flurry-card-action">
+      <span><span class="action-index">{{add i 1}}.</span> <span class="action-label">{{a.name}}</span></span>
+      <span class="action-stats">{{localize "EX2E.Speed"}} {{a.speed}} · −{{a.dvMod}} {{localize "EX2E.DV"}}</span>
+    </div>
+    {{#if a.isAttack}}
+    <div class="ex2e-card__actions">
+      <button type="button" class="ex2e-btn btn-flurry-attack"
               data-actor-id="{{@root.actorId}}"
               data-weapon-id="{{a.weaponId}}"
               data-mode-index="{{a.modeIndex}}">
         <i class="fa-solid fa-crosshairs"></i> {{localize "EX2E.AttackRoll"}}
       </button>
-      {{else if a.isDraw}}
-      <div class="action-detail">
-        <i class="fa-solid fa-hand-fist"></i>
-        {{#if a.drawnWeaponName}}{{a.drawnWeaponName}}{{else}}{{localize "EX2E.FlurryDrawUnspecified"}}{{/if}}
-      </div>
-      {{/if}}
-    </li>
+    </div>
+    {{else if a.isDraw}}
+    <div class="ex2e-card__note action-detail">
+      <i class="fa-solid fa-hand-fist"></i>
+      {{#if a.drawnWeaponName}}{{a.drawnWeaponName}}{{else}}{{localize "EX2E.FlurryDrawUnspecified"}}{{/if}}
+    </div>
+    {{/if}}
     {{/each}}
-  </ol>
-</div>
+  {{/ex2eCardSection}}
+{{/ex2eCard}}

@@ -44,6 +44,18 @@
         </select>
       </div>
       {{/if}}
+      <!-- Favored Yozi (Infernal) — the Patron itself is derived from Caste -->
+      {{#if (eq system.exaltType "infernal")}}
+      <div class="field-group favored-yozi-group">
+        <label>{{localize "EX2E.SplatFavoredYozi"}}</label>
+        <select name="system.splat.infernal.favoredYozi" {{#unless isEditable}}disabled{{/unless}}>
+          <option value="" {{#unless system.splat.infernal.favoredYozi}}selected{{/unless}}>—</option>
+          {{#each yoziPatrons}}
+          <option value="{{this.key}}" {{#if (eq this.key ../system.splat.infernal.favoredYozi)}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
       <!-- Motivation -->
       <div class="field-group" style="flex:1">
         <label>{{localize "EX2E.Motivation"}}</label>
@@ -75,7 +87,7 @@
       <div class="field-group mote-pools">
         <div class="mote-pool-block"
              title="{{localize 'EX2E.MotesPersonal'}} {{system.motes.personal.value}} / {{system.motes.personal.effectiveMax}} ({{localize 'EX2E.Total'}} {{system.motes.personal.max}})">
-          <span class="pool-label">{{localize "EX2E.MotesPersonal"}}</span>
+          <span class="pool-label">{{localize "EX2E.MotesPersonalAbbr"}}</span>
           <input class="mote-value-input" type="number" data-pool="personal" data-field="value"
                 value="{{system.motes.personal.value}}" min="0" max="{{system.motes.personal.effectiveMax}}"
                 {{#unless isEditable}}readonly{{/unless}}>
@@ -84,7 +96,7 @@
         </div>
         <div class="mote-pool-block"
              title="{{localize 'EX2E.MotesPeripheral'}} {{system.motes.peripheral.value}} / {{system.motes.peripheral.effectiveMax}} ({{localize 'EX2E.Total'}} {{system.motes.peripheral.max}})">
-          <span class="pool-label">{{localize "EX2E.MotesPeripheral"}}</span>
+          <span class="pool-label">{{localize "EX2E.MotesPeripheralAbbr"}}</span>
           <input class="mote-value-input" type="number" data-pool="peripheral" data-field="value"
                 value="{{system.motes.peripheral.value}}" min="0" max="{{system.motes.peripheral.effectiveMax}}"
                 {{#unless isEditable}}readonly{{/unless}}>
@@ -95,8 +107,8 @@
           {{/if}}
         </div>
         {{#if system.attunementMotes}}
-        <div class="mote-pool-block mote-pool-attunement">
-          <span class="pool-label">{{localize "EX2E.AttunementMotes"}}</span>
+        <div class="mote-pool-block mote-pool-attunement" title="{{localize 'EX2E.AttunementMotes'}}: {{system.attunementMotes}}">
+          <span class="pool-label">{{localize "EX2E.AttunementMotesAbbr"}}</span>
           <span class="pool-attunement" title="{{localize 'EX2E.AttunementMotesTooltip'}}">{{system.attunementMotes}}</span>
           {{#if isEditable}}
           <button type="button" class="btn-attunement-motes" data-action="coverArtifactAttunement"
@@ -108,11 +120,29 @@
         {{/if}}
         <div class="mote-pool-block mote-pool-committed"
              title="{{localize 'EX2E.Committed'}}: {{system.motes.personal.totalCommitted}} {{localize 'EX2E.MotesPersonal'}} / {{system.motes.peripheral.totalCommitted}} {{localize 'EX2E.MotesPeripheral'}}">
-          <span class="pool-label">{{localize "EX2E.Committed"}}</span>
+          <span class="pool-label">{{localize "EX2E.CommittedAbbr"}}</span>
           <span class="pool-sep">{{system.motes.personal.totalCommitted}}/{{system.motes.peripheral.totalCommitted}}</span>
         </div>
       </div>
       {{/unless}}
+      <!-- Lunar Tell — after the mote pools; eye button toggles visibility -->
+      {{#if (eq system.exaltType "lunar")}}
+      <div class="field-group tell-group">
+        <label>{{localize "EX2E.SplatLunarTell"}}</label>
+        <div class="tell-row">
+          <input type="text" name="system.splat.lunar.tell"
+                 value="{{system.splat.lunar.tell}}"
+                 placeholder="{{localize 'EX2E.SplatLunarTellPlaceholder'}}"
+                 {{#unless isEditable}}readonly{{/unless}}>
+          {{#if isEditable}}
+          <button type="button" class="btn-tell-toggle" data-action="toggleTellHidden"
+                  title="{{#if system.splat.lunar.tellHidden}}{{localize 'EX2E.SplatLunarTellHidden'}}{{else}}{{localize 'EX2E.SplatLunarTellVisible'}}{{/if}}">
+            <i class="fa-solid {{#if system.splat.lunar.tellHidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
+          </button>
+          {{/if}}
+        </div>
+      </div>
+      {{/if}}
     </div>
   </div>
 </div>

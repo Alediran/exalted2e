@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { computeThaumPool, rollProcedure } from "../../module/rolls/thaumaturgy.mjs";
 import { ExaltedRoll } from "../../module/rolls/exalted-roll.mjs";
 
@@ -7,6 +7,9 @@ vi.mock("../../module/rolls/exalted-roll.mjs", () => ({
     rollPool: vi.fn().mockResolvedValue({ successes: 5, botch: false })
   }
 }));
+
+const enrichHTML = vi.fn(async html => `<p data-enriched>${html}</p>`);
+foundry.applications.ux = { TextEditor: { implementation: { enrichHTML } } };
 
 // ── computeThaumPool ──────────────────────────────────────────────────────────
 
@@ -159,5 +162,32 @@ describe("rollProcedure – combat instant action", () => {
     await rollProcedure(makeActor([matchingArt]), makeProcedure({ castingTime: "one hour" }));
     expect(mockCombatant.setFlag).not.toHaveBeenCalled();
     game.combat = null;
+  });
+});
+
+describe("rollProcedure – effect text", () => {
+  afterEach(() => { delete game.i18n.lang; });
+
+  const lastContext = () => foundry.applications.handlebars.renderTemplate.mock.calls.at(-1)[1];
+
+  it("enriches the description relative to the procedure item", async () => {
+    const proc = makeProcedure();
+    await rollProcedure(makeActor([matchingArt]), proc);
+    expect(enrichHTML).toHaveBeenCalledWith("Test procedure description", { relativeTo: proc });
+    expect(lastContext().effectText).toBe("<p data-enriched>Test procedure description</p>");
+  });
+
+  it("uses the description override for the current language", async () => {
+    game.i18n.lang = "es";
+    const proc = makeProcedure({ descriptions: { es: "<p>Descripción</p>" } });
+    await rollProcedure(makeActor([matchingArt]), proc);
+    expect(enrichHTML).toHaveBeenCalledWith("<p>Descripción</p>", { relativeTo: proc });
+  });
+
+  it("does not enrich on a failed procedure", async () => {
+    ExaltedRoll.rollPool.mockResolvedValue({ successes: 0, botch: false });
+    await rollProcedure(makeActor([matchingArt]), makeProcedure());
+    expect(enrichHTML).not.toHaveBeenCalled();
+    expect(lastContext().effectText).toBe("");
   });
 });

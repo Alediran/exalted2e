@@ -21,7 +21,7 @@
           <span class="attribute-label">{{localizeAttribute attrKey}}</span>
           {{dotRating name=(concat "system.attributes." attrKey ".value")
                       value=attr.value
-                      max=5 min=1}}
+                      max=@root.system.attributeCap min=1}}
         </div>
         {{/with}}
         {{/each}}
@@ -43,7 +43,7 @@
           <span class="attribute-label">{{localizeAttribute attrKey}}</span>
           {{dotRating name=(concat "system.attributes." attrKey ".value")
                       value=attr.value
-                      max=5 min=1}}
+                      max=@root.system.attributeCap min=1}}
         </div>
         {{/with}}
         {{/each}}
@@ -65,7 +65,7 @@
           <span class="attribute-label">{{localizeAttribute attrKey}}</span>
           {{dotRating name=(concat "system.attributes." attrKey ".value")
                       value=attr.value
-                      max=5 min=1}}
+                      max=@root.system.attributeCap min=1}}
         </div>
         {{/with}}
         {{/each}}
@@ -158,17 +158,26 @@
             {{else}}
             <h2 class="section-header">{{limitLabel}}</h2>
             {{/if}}
+            {{!-- Alchemical: permanent Clarity (derived from Essence + installed
+                  Exemplars) renders as locked leading boxes; clicks set only the
+                  temporary part stored in system.limit. --}}
+            {{#if (eq system.exaltType "alchemical")}}
+            {{boxRating name="system.limit"
+                        value=system.limit
+                        max=10
+                        min=0
+                        total=10
+                        floor=system.splat.alchemical.clarity.permanent
+                        floorTitle=(localize "EX2E.ClarityPermanent")}}
+            {{else}}
             {{boxRating name="system.limit"
                         value=system.limit
                         max=10
                         min=0
                         total=10}}
+            {{/if}}
 
             {{#if (eq system.exaltType "alchemical")}}
-            <div class="trait-row clarity-permanent-row">
-              <label>{{localize "EX2E.ClarityPermanent"}}</label>
-              <span class="clarity-permanent-value">{{system.splat.alchemical.clarity.permanent}}</span>
-            </div>
             {{#if (gt system.clarityModifiers.socialPenalty 0)}}
             <div class="clarity-modifiers-block">
               <span>−{{system.clarityModifiers.socialPenalty}} {{localize "EX2E.ClaritySocialPenalty"}}</span>
@@ -315,9 +324,43 @@
         </div>
       </section>
 
-      {{!-- Column 2: Health --}}
+      {{!-- Column 2: Soak + Health --}}
       <section class="health-column">
+        <!-- ═══════════════ SOAK ═══════════════ -->
         <div class="section-toolbar ex2e-row">
+          <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.Soak"}}</h2>
+        </div>
+        <div class="combat-stat-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="stat-item">
+            <span class="stat-label">{{localize "EX2E.DamageBashing"}}</span>
+            <span class="stat-value">{{system.totalSoak.bashing}}</span>
+            <span class="soak-natural">({{system.naturalSoak.bashing}} natural)</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">{{localize "EX2E.DamageLethal"}}</span>
+            <span class="stat-value">{{system.totalSoak.lethal}}</span>
+            <span class="soak-natural">({{system.naturalSoak.lethal}} natural)</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">{{localize "EX2E.DamageAggravated"}}</span>
+            <span class="stat-value">{{system.totalSoak.aggravated}}</span>
+          </div>
+          {{#if system.hardness}}
+          <div class="stat-item">
+            <span class="stat-label">{{localize "EX2E.Hardness"}}</span>
+            <span class="stat-value">{{system.hardness}}</span>
+          </div>
+          {{/if}}
+          {{#if system.armorName}}
+          <div class="stat-item">
+            <span class="stat-label">{{localize "EX2E.Armor"}}</span>
+            <span class="stat-value"><em>{{system.armorName}}</em>{{#if system.mobilityPenalty}} <span class="penalty">Mobility {{system.mobilityPenalty}}</span>{{/if}}</span>
+          </div>
+          {{/if}}
+        </div>
+
+        <!-- ═══════════════ HEALTH ═══════════════ -->
+        <div class="section-toolbar ex2e-row" style="margin-top:var(--ex2e-gap-md)">
           <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.HealthLevels"}}</h2>
         </div>
         {{healthTrack health=system.health exaltType=system.exaltType}}
@@ -400,6 +443,15 @@
           {{/if}}
         </div>
         {{/if}}
+
+        <div class="anima-banner-row">
+          <label class="anima-banner-label">{{localize "EX2E.AnimaBannerDescription"}}</label>
+          <input type="text"
+                 name="system.animaBanner"
+                 value="{{system.animaBanner}}"
+                 placeholder="{{localize "EX2E.AnimaBannerPlaceholder"}}"
+                 {{#unless isEditable}}disabled{{/unless}}>
+        </div>
 
         {{#if animaPower}}
         <div class="anima-power-row">

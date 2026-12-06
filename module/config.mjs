@@ -2,6 +2,7 @@
  * Configuration constants for Exalted Second Edition
  */
 import { RESPLENDENT_PARADOX_TRIGGERS } from "./combat/resplendent-paradox.mjs";
+import { CHARM_EFFECT_CATEGORIES } from "./helpers/effects-categories.mjs";
 
 export const EX2E = {};
 
@@ -83,6 +84,7 @@ EX2E.splatTypes = {
   abyssal:      "EX2E.ExaltAbyssal",
   infernal:     "EX2E.ExaltInfernal",
   alchemical:   "EX2E.ExaltAlchemical",
+  fairfolk:     "EX2E.ExaltFairfolk",
   mortal:       "EX2E.ExaltMortal",
   spirit:       "EX2E.ExaltSpirit",
   martialarts:  "EX2E.ExaltMartialArts",
@@ -121,17 +123,17 @@ EX2E.infernalCastePatron = {
 // replace inline exaltType switches. Add a new entry here when a new
 // splat type is introduced; the sheet reads beh = splatBehaviors[exaltType].
 EX2E.splatBehaviors = {
-  //                     showCharms  showAstrology  showSplatTab  limitLabelKey                      sorceryLabelKey                  charmGroupBy  fourColumnAbilities  attributeCasteUI  showDbFlux  animaLiminalAtDim  isLunar
-  solar:       { showCharms: true,  showAstrology: false, showSplatTab: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",    charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  abyssal:     { showCharms: true,  showAstrology: false, showSplatTab: true,  limitLabelKey: "EX2E.LimitVariantResonance", sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  infernal:    { showCharms: true,  showAstrology: false, showSplatTab: true,  limitLabelKey: "EX2E.LimitVariantTorment",  sorceryLabelKey: "EX2E.TraditionSorcery",    charmGroupBy: "yozi",    fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  terrestrial: { showCharms: true,  showAstrology: false, showSplatTab: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: true,  animaLiminalAtDim: true,  isLunar: false },
-  sidereal:    { showCharms: true,  showAstrology: true,  showSplatTab: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  lunar:       { showCharms: true,  showAstrology: false, showSplatTab: true,  limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: true,  attributeCasteUI: true,  showDbFlux: false, animaLiminalAtDim: false, isLunar: true  },
-  alchemical:  { showCharms: true,  showAstrology: false, showSplatTab: true,  limitLabelKey: "EX2E.LimitVariantClarity",  sorceryLabelKey: "EX2E.TraditionProcedures", charmGroupBy: "ability", fourColumnAbilities: true,  attributeCasteUI: true,  showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  mortal:      { showCharms: false, showAstrology: false, showSplatTab: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  spirit:      { showCharms: true,  showAstrology: false, showSplatTab: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
-  martialarts: { showCharms: true,  showAstrology: false, showSplatTab: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  //                     showCharms  showAstrology limitLabelKey                      sorceryLabelKey                  charmGroupBy  fourColumnAbilities  attributeCasteUI  showDbFlux  animaLiminalAtDim  isLunar
+  solar:       { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",    charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  abyssal:     { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.LimitVariantResonance", sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  infernal:    { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.LimitVariantTorment",  sorceryLabelKey: "EX2E.TraditionSorcery",    charmGroupBy: "yozi",    fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  terrestrial: { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: true,  animaLiminalAtDim: true,  isLunar: false },
+  sidereal:    { showCharms: true,  showAstrology: true,  limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  lunar:       { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: true,  attributeCasteUI: true,  showDbFlux: false, animaLiminalAtDim: false, isLunar: true  },
+  alchemical:  { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.LimitVariantClarity",  sorceryLabelKey: "EX2E.TraditionProcedures", charmGroupBy: "ability", fourColumnAbilities: true,  attributeCasteUI: true,  showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  mortal:      { showCharms: false, showAstrology: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  spirit:      { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
+  martialarts: { showCharms: true,  showAstrology: false, limitLabelKey: "EX2E.Limit",                sorceryLabelKey: "EX2E.TraditionSorcery",   charmGroupBy: "ability", fourColumnAbilities: false, attributeCasteUI: false, showDbFlux: false, animaLiminalAtDim: false, isLunar: false },
 };
 
 // Splats that use the classic Limit mechanic. Resisting unnatural mental
@@ -173,6 +175,22 @@ EX2E.moteTypes = {
   peripheral: "EX2E.MotesPeripheral"
 };
 
+EX2E.mutationTypes = {
+  positive: "EX2E.MutationPositive",
+  negative: "EX2E.MutationNegative",
+  neutral:  "EX2E.MutationNeutral"
+};
+
+EX2E.mutationRanks = {
+  pox:         "EX2E.MutationRankPox",
+  deficiency:  "EX2E.MutationRankDeficiency",
+  affliction:  "EX2E.MutationRankAffliction",
+  debility:    "EX2E.MutationRankDebility",
+  blight:      "EX2E.MutationRankBlight",
+  deformity:   "EX2E.MutationRankDeformity",
+  abomination: "EX2E.MutationRankAbomination"
+};
+
 EX2E.stuntBonuses = {
   0: "EX2E.NoStunt",
   1: "EX2E.Stunt1",
@@ -186,8 +204,12 @@ EX2E.magicalMaterials = {
   starmetal:   "EX2E.MatStarmetal",
   soulsteel:   "EX2E.MatSoulsteel",
   jade:        "EX2E.MatJade",
-  adamant:     "EX2E.MatAdamant"
+  adamant:     "EX2E.MatAdamant",
+  none:        "EX2E.MatNone"
 };
+
+// Effects tab: effect id -> category pill (see helpers/effects-categories.mjs).
+EX2E.charmEffectCategories = CHARM_EFFECT_CATEGORIES;
 
 // Weapon stat bonuses applied when attuned to an artifact of that material.
 // speed is a negative offset (lower = faster). All values added to base stats.
@@ -347,6 +369,11 @@ EX2E.commandMagnitude = [0, 1, 2, 3, 4, 5];
 
 // Followers background: mass-combat unit Magnitude cap (index = rating 0–5)
 EX2E.followersMagnitude = [0, 1, 2, 3, 4, 5];
+
+// ── Charm Statuses ──────────────────────────────────────────────────────
+// Statuses a charm can apply (statusApply.status) and be immune to
+// (statusImmunity). The two are compared by exact name.
+EX2E.charmStatuses = ["Blinded", "Crippling", "Knockback", "Poison", "Sickness", "Silenced"];
 
 // ── Charm Keywords ──────────────────────────────────────────────────────
 // Predefined list for autocomplete / dropdown suggestions on Charm sheets.
@@ -889,4 +916,26 @@ EX2E.splatLightColor = {
   abyssal:     '#f0d0d0',
   infernal:    '#d8f0c0',
   alchemical:  '#d0dff0',
+};
+
+EX2E.npcTypes = {
+  god:      "EX2E.NpcTypeGod",
+  elemental: "EX2E.NpcTypeElemental",
+  demon:    "EX2E.NpcTypeDemon",
+  undead:   "EX2E.NpcTypeUndead",
+  mortal:   "EX2E.NpcTypeMortal",
+  beast:    "EX2E.NpcTypeBeast",
+};
+
+// Chat card families (spec: docs/superpowers/specs/2026-11-27-chat-card-design-system-design.md §3.6).
+// The key picks the card's accent colour (CSS modifier) and its default icon.
+EX2E.chatCardFamilies = {
+  combat:  { cssClass: "ex2e-card--combat",  defaultIcon: "fa-solid fa-khanda" },
+  charm:   { cssClass: "ex2e-card--charm",   defaultIcon: "fa-solid fa-sun" },
+  sorcery: { cssClass: "ex2e-card--sorcery", defaultIcon: "fa-solid fa-hat-wizard" },
+  social:  { cssClass: "ex2e-card--social",  defaultIcon: "fa-solid fa-masks-theater" },
+  anima:   { cssClass: "ex2e-card--anima",   defaultIcon: "fa-solid fa-fire" },
+  roll:    { cssClass: "ex2e-card--roll",    defaultIcon: "fa-solid fa-dice-d20" },
+  gm:      { cssClass: "ex2e-card--gm",      defaultIcon: "fa-solid fa-eye" },
+  notice:  { cssClass: "ex2e-card--notice",  defaultIcon: "fa-solid fa-circle-info" },
 };

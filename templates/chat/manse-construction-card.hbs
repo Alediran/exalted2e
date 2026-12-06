@@ -1,10 +1,13 @@
-<div class="ex2e-roll-card manse-construction-card">
-  <div class="card-header">
-    <span class="roll-actor">{{actorName}}</span>
-    <span class="roll-flavor">{{title}}</span>
-  </div>
-  <div class="manse-card-body">
+{{!-- Manse construction / damage outcome. Shell: ex2eCard (helpers/handlebars.mjs).
+      Posted by _card() in combat/manse-construction.mjs after capping, design,
+      repair rolls and on Power Failure / destruction. Context: actorName, manseName,
+      subtitle ("<manse> · <owner>", falls back to actorName), title,
+      lines (string[]), warning (string, "" when none). No buttons, no DOM reads. --}}
+{{#ex2eCard family="roll" icon="fa-solid fa-landmark" title=title subtitle=(or subtitle actorName) cardClass="manse-construction-card"}}
+  {{#if lines.length}}
+  {{#ex2eCardSection label=(localize "EX2E.Result")}}
     {{#each lines}}<div>{{this}}</div>{{/each}}
-    {{#if warning}}<div class="limit-break-warning">{{warning}}</div>{{/if}}
-  </div>
-</div>
+  {{/ex2eCardSection}}
+  {{/if}}
+  {{#if warning}}{{ex2eCardBanner state="warning" text=warning}}{{/if}}
+{{/ex2eCard}}

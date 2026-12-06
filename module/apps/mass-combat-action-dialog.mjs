@@ -20,6 +20,7 @@ import {
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 import { isNumbersEligible, buildFormationOptions } from "../helpers/app-dialog-helpers.mjs";
+import { buildMassCombatActionHtml } from "../helpers/inline-cards.mjs";
 
 const ACTIONS = [
   { key: "close-attack",       labelKey: "EX2E.ActionAttackClose",    speed: 5, dvMod: -2 },
@@ -378,21 +379,33 @@ export class MassCombatActionDialog extends HandlebarsApplicationMixin(Applicati
   }
 
   async _postActionChatCard(action, targetFormation) {
-    const actionLabel = game.i18n.localize(action.labelKey);
-    let resultLine = "";
+    const card = {
+      unitName:    this._unitActor.name,
+      actionLabel: game.i18n.localize(action.labelKey),
+    };
     if (this._rollResult) {
-      const outcome = this._rollResult.success
-        ? game.i18n.localize(action.key === "rally" ? "EX2E.RallySuccess" : action.key === "change-formation" ? "EX2E.FormationChanged" : "EX2E.ActionSucceeded")
-        : game.i18n.localize(action.key === "rally" ? "EX2E.RallyFailed" : action.key === "change-formation" ? "EX2E.FormationChangeFailed" : "EX2E.ActionFailed");
-      resultLine = `<br>${game.i18n.format("EX2E.RollResultSummary", { successes: this._rollResult.successes, diff: this._rollResult.diff })} — <strong>${outcome}</strong>`;
-      if (action.key === "change-formation" && this._rollResult.success && targetFormation) {
-        const fKey  = targetFormation.charAt(0).toUpperCase() + targetFormation.slice(1);
-        resultLine += ` → ${game.i18n.localize(`EX2E.Formation${fKey}`)}`;
+      const success = !!this._rollResult.success;
+      const outcomeKey = action.key === "rally"
+        ? (success ? "EX2E.RallySuccess" : "EX2E.RallyFailed")
+        : action.key === "change-formation"
+          ? (success ? "EX2E.FormationChanged" : "EX2E.FormationChangeFailed")
+          : (success ? "EX2E.ActionSucceeded" : "EX2E.ActionFailed");
+      let formationLabel = "";
+      if (action.key === "change-formation" && success && targetFormation) {
+        const fKey = targetFormation.charAt(0).toUpperCase() + targetFormation.slice(1);
+        formationLabel = game.i18n.localize(`EX2E.Formation${fKey}`);
       }
+      Object.assign(card, {
+        success,
+        outcome: game.i18n.localize(outcomeKey),
+        summary: game.i18n.format("EX2E.RollResultSummary",
+          { successes: this._rollResult.successes, diff: this._rollResult.diff }),
+        formationLabel,
+      });
     }
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this._unitActor }),
-      content: `<div class="mass-combat-action-card"><strong>${this._unitActor.name}</strong> — <em>${actionLabel}</em>${resultLine}</div>`
+      content: buildMassCombatActionHtml(card),
     });
   }
 

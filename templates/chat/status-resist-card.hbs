@@ -1,16 +1,22 @@
-<div class="ex2e-roll-card status-resist-card">
-  <div class="card-header">
-    <span class="roll-flavor">{{charmName}}: {{status}} — {{localize "EX2E.ResistRoll"}}</span>
+{{!-- Status resist prompt. Shell: ex2eCard (helpers/handlebars.mjs).
+      Rendered by _postStatusResistCard (hooks/chat-cards.mjs) when an attack
+      charm with statusApply hits. The Roll Resist handler reads the button's
+      data-* (hooks/chat-cards.mjs, ".btn-roll-resist"). resistDice is the
+      evaluated pool; data-card-state keeps the button done after a re-render. --}}
+{{#ex2eCard family="combat" icon="fa-solid fa-shield-halved" title=charmName subtitle=(concat status " — " (localize "EX2E.ResistRoll")) cardClass="status-resist-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__note">{{attackerName}} {{localize "EX2E.InflictedStatus"}} {{status}} {{localize "EX2E.On"}} {{targetName}}.</div>
+    <div class="ex2e-card__kv"><span>{{localize "EX2E.ResistPool"}}</span><span data-tooltip="{{resistPool}}">{{#if resistDice includeZero=true}}{{resistDice}} {{localize "EX2E.Dice"}}{{else}}{{resistPool}}{{/if}}</span></div>
+  {{/ex2eCardSection}}
+  <div class="ex2e-card__actions">
+    <button type="button" class="ex2e-btn ex2e-btn--primary btn-roll-resist"
+            data-card-state="resisted.{{targetActorId}}"
+            data-done-label="{{localize "EX2E.Rolled"}}"
+            data-target-id="{{targetActorId}}"
+            data-resist-pool="{{resistPool}}"
+            data-on-fail="{{onFail}}"
+            data-status="{{status}}">
+      <i class="fa-solid fa-shield"></i> {{localize "EX2E.RollResist"}}
+    </button>
   </div>
-  <div class="resist-body">
-    <p>{{attackerName}} {{localize "EX2E.InflictedStatus"}} {{status}} {{localize "EX2E.On"}} {{targetName}}.</p>
-    <p>{{localize "EX2E.ResistPool"}}: {{resistPool}}</p>
-  </div>
-  <button type="button" class="btn-roll btn-roll-resist"
-          data-target-id="{{targetActorId}}"
-          data-resist-pool="{{resistPool}}"
-          data-on-fail="{{onFail}}"
-          data-status="{{status}}">
-    <i class="fa-solid fa-shield"></i> {{localize "EX2E.RollResist"}}
-  </button>
-</div>
+{{/ex2eCard}}

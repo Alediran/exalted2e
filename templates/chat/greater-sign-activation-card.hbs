@@ -1,14 +1,21 @@
-<div class="ex2e-roll-card sign-activation-card">
-  <div class="card-header">
-    <i class="fa-solid {{icon}}"></i>
-    <span class="sign-name">{{name}}</span>
-  </div>
-  <div class="sign-cost">{{localize "EX2E.GreaterSignMotesSpent"}}</div>
+{{!-- Greater Sign activation (Sidereal). Shell: ex2eCard (helpers/handlebars.mjs).
+      Data: greaterSignCardContext (helpers/character-sheet-helpers.mjs), rendered by
+      _renderGreaterSignCard (sheets/actor/character-sheet.mjs). `icon` is a bare
+      Font Awesome name (fa-route, fa-venus, …). Reverse: hooks/chat-cards.mjs binds
+      .btn-reverse-sign, then re-renders this card with reversed: true. --}}
+{{#ex2eCard family="charm" icon=(concat "fa-solid " icon) title=name cardClass="sign-activation-card"}}
+  {{#ex2eCardSection}}
+    <div class="ex2e-card__note">{{localize "EX2E.GreaterSignMotesSpent"}}</div>
+  {{/ex2eCardSection}}
+  <div class="ex2e-card__actions">
   {{#unless reversed}}
-  <div class="sign-footer">
-    <button type="button" class="btn-roll btn-reverse-sign">
-      {{localize "EX2E.GreaterSignReverse"}}
+    <button type="button" class="ex2e-btn btn-reverse-sign">
+      <i class="fa-solid fa-rotate-left"></i> {{localize "EX2E.GreaterSignReverse"}}
     </button>
-  </div>
+  {{else}}
+    <button type="button" class="ex2e-btn btn-reverse-sign is-reversed" disabled>
+      <i class="fa-solid fa-check"></i> {{localize "EX2E.GreaterSignReversed"}}
+    </button>
   {{/unless}}
-</div>
+  </div>
+{{/ex2eCard}}

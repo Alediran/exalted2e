@@ -1,6 +1,6 @@
 # TODO — Exalted 2nd Edition Foundry VTT System
 
-**Progress: 281 / 291 complete** (6 partial / out-of-scope, 0 plan tasks pending — last updated 2026-06-26 — added M49–M63 charm mechanic fields: onslaught DV injection, DV-penalty ignore, MDV bonus, shaping immunity, auto-knockdown, dematerialized detection, limit-break immunity, virtue recovery, social-success formula, attacker movement, unexpected-attack flags, join-battle bonus, max-perfect-uses, intimacy protection)
+**Progress: 291 / 291 complete** (6 partial / out-of-scope, 0 plan tasks pending — last updated 2026-07-06 — social attack pipeline complete; 87 Social supplemental/reflexive charms audited; 10 charm pack data fixes; 8 charms with empty descriptions deferred pending PDF text)
 
 Pending features based on Exalted 2nd Edition core rules + errata + Ink Monkeys + per-splat Manuals.
 See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targets and [docs/gap-analysis.md](docs/gap-analysis.md) for architectural notes.
@@ -128,7 +128,7 @@ See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targ
 - [x] Fix consumer wiring — Serpentine Evasion: disabled incorrect `dvBonus` (AE pipeline doesn't fire for instant charms; errata Step-2 retroactive penalty not automatable with current architecture)
 - [x] Fix consumer wiring — Shockwave Technique: added `Unblockable` keyword (description says "Parry DV inapplicable")
 - [x] Detect dematerialized via charm (`detectDematerialized: BooleanField`) — passively-active charm exposes `actor.canDetectDematerialized` getter; upstream gates (targeting, vision) consult this flag
-- [ ] **Social attack pipeline for charms** — Presence/Performance opposed rolls with MDV; currently social bonus fields add dice/successes but the full opposed-roll pipeline (attacker pool vs MDV threshold, onslaught MDV, social-perfect defenses) is not wired to charm effects; blocks 30+ Social-keyword charms from full automation
+- [x] **Social attack pipeline for charms** — Pipeline complete: `socialBonus` (poolDice/poolSuccesses/ignorePenalties), `halveMDV`, `perfectDefenseType:"mental"`, Unblockable/Undodgeable keywords all wired. Audited all 87 Social supplemental/reflexive charms (2026-07-06): 10 data fixes applied (9× perfectDefenseType + Honey-Tongued Serpent Attack keywords); ~69 are NARRATIVE (conditional on untrackable criteria); 8 have empty descriptions needing PDF text (abyssal-deck-striding-phantom, abyssal-dread-lords-demeanor, abyssal-scathing-cynic-attitude, abyssal-socialize-exquisite-etiquette-style, abyssal-soul-flaying-gaze, lunar-face-of-the-moon-concealment, fairfolk-emotion-weaving-style, fairfolk-essence-disrobing-passion)
 
 ## Social Combat
 - [x] **Intimacy as first-class scored trait** (count capped at Willpower + Compassion, damage ablation = Conviction; currently stub Item type only)
@@ -225,7 +225,7 @@ See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targ
 - [x] Banked Resonance points storage and spending UI
 - [x] Resonance eruptions (Blight / Branding / Conduit / Stigmata effect scripts)
 - [x] ST-triggered eruption button (GM-only)
-- [x] Whispers trait (Conduit effect cap)
+- [x] Whispers trait — a Background item (`backgroundType: "whispers"`); `@whispers` roll data reads its rating via `findBackgroundRating`. No Conduit cap is automated (Conduit script in `eruption-allocation-dialog.mjs` has no Whispers check).
 - [~] Monstrance of Celestial Portion — `isMonstrance` + `deathlord` fields on Background item; full mechanics pending
 - [x] Moonshadow non-Abyssal charm access (16 XP, +2m activation)
 - [x] Creature of Darkness flaw (GM-only removal, flag-based detection)
@@ -274,7 +274,7 @@ See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targ
 - [x] Intimacies section (cap enforcement + ablation UI once Intimacy trait is scored)
 - [x] MDV derived display (Combat tab)
 - [x] Anima banner auto-calculated display (tier shown on Main tab; caste anima power widget with Activate / Deactivate / View buttons)
-- [x] Per-splat tab(s) surfacing splat-specific mechanics (Sidereal Paradox, Abyssal Resonance, Infernal Torment/Urge, etc.) — `tabSplat` (diamond icon) shown for Abyssal/Infernal/Lunar/Alchemical via `beh.showSplatTab`; Abyssal Whispers as dotRating, Infernal Patron + FavoredYozi, Lunar heartsblood forms, Alchemical Clarity permanent
+- [x] Splat-specific fields surfaced on the character sheet — the dedicated Splat tab (`tabSplat` / `beh.showSplatTab`) was removed 2026-11-27; fields moved to where they are used: Lunar Tell (+ hide toggle) at the end of the header essence row, Infernal Favored Yozi in the header identity row, Infernal Patron (read-only, caste-derived) on Biography, Lunar Heartsblood library on Inventory, Abyssal Whispers as a Background item, Alchemical permanent Clarity as locked floor boxes on the Clarity track (`boxRating floor=`).
 - [x] Virtue Channel counter (per-story, not per-scene) — `channeled: BooleanField` on each virtue; checkbox on virtue row in tab-main.hbs
 
 ## Virtues & Willpower
@@ -371,7 +371,7 @@ See [docs/mechanics-reference.md](docs/mechanics-reference.md) for the rule targ
 - [x] **Coverage-raising initiative — COMPLETE** — lifted combined (Vitest∪Quench) coverage worst-first per directory via extract-pure→Vitest + Quench render/shell smokes. SP1 region-behaviors, SP2 dialog extraction, SP2b dialog shells, SP3 item sheets, SP4 actor sheets, SP5 apps — all done — plus a regression-floor CI gate. Vitest ~1394; Quench batches: region-behaviors, item-sheets, actor-sheets, dialog-shells, app-shells. Two real bugs caught+fixed (RegionBehavior types unregistered in system.json; anima-power-sheet multi-root template). Specs/plans under `docs/superpowers/{specs,plans}/2026-06-06-coverage-*`.
   - [x] SP1 — quick 0% wins: `module/data/region-behaviors/*` + `module/sheets/_edit-image.mjs`. Extracted `hazard-math.mjs` (pure, Vitest); refactored `hazard-damage.mjs` onto it; removed obsolete `_onEditImage` Tokenizer hook + Vitest'd `editImageAction`; Quench batch `exalted2e.region-behaviors` (terrain schema + hazard apply-path smoke).
   - [x] SP2 — `module/dialogs` pure-logic extraction (extraction-only): 7 dialogs' trapped math → tested helpers (`excellency-math` budget de-dup ×3, `coordination-math`, `sidereal-destiny-math`, `eruption-math`, `anima-fx-math`, `social-attack-math` filters, `flurry-math`). +37 Vitest cases. Dialog-shell Quench smokes deferred to SP2b.
-  - [x] SP2b — Quench shell smokes for the dialog shells: `tests/quench/dialogs/dialog-shells.mjs` (batch `exalted2e.dialog-shells`) — one render smoke per the 20 uncovered dialogs (construct → render → assert element → close). CI-verified.
+  - [x] SP2b — Quench shell smokes for the dialog shells: `tests/quench/sheets/dialog-shells.mjs` (batch `exalted2e.dialog-shells`) — one render smoke per the 20 uncovered dialogs (construct → render → assert element → close). CI-verified.
   - [x] SP3 — `module/sheets/item` (~2115). **Phase A (extraction)**: 8 helpers — dot-rating (×4 dup), socketed-slots (×3 dup), spell-circle (×2 dup), background-tables (×4 dup), manse soak-ref + reuse design-reqs, destiny option normalize, combo-helpers, charm-sheet-helpers. +34 Vitest. **Phase B (Quench shell smokes)**: `tests/quench/sheets/item-sheets.mjs` — render+name round-trip per Item subtype + 3 targeted action smokes (charm keyword, combo removeCharm, manse addMansePower). CI-verified.
   - [x] SP4 — `module/sheets/actor`. **Phase A (focused extraction)**: character-sheet pure logic → `character-sheet-helpers.mjs` (greater-sign, stackable dedup, anima cost, purchase-log overdraft, effects, ability-groups), `combo-display.mjs`, `spell-helpers.spellInitiationStatus`; dot-rating de-dup (char+unit). npc left as-is (real divergence). +21 Vitest. **Phase B**: `tests/quench/sheets/actor-sheets.mjs` (batch `exalted2e.actor-sheets`) — render+name round-trip per actor type. CI-verified.
   - [x] SP5 — `module/apps`. Extracted 5 in-dialog fns → `app-dialog-helpers.mjs` (isNumbersEligible, buildFormationOptions, buildHeroWeaponRows, parseManualTick, parseTierSelection); 4 apps delegate. +13 Vitest. Quench batch `exalted2e.app-shells` renders mass-combat-action / import (item+actor) / hero-mass-combat / join-war. (charm-tree already covered; tier-selection render skipped — blocking DialogV2.)

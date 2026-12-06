@@ -7,17 +7,17 @@
       <summary class="charm-group-header ex2e-row">
         <img class="item-img" src="{{style.item.img}}" alt="{{style.item.name}}">
         <span class="ma-style-name">{{style.item.name}}</span>
-        <span class="keyword-tag ma-tier-badge">{{style.item.system.tier}}</span>
-        {{#if style.isMastered}}
-        <span class="keyword-tag ma-mastered-badge"
-              title="{{localize 'EX2E.MAStyleMastered'}}">★</span>
-        {{/if}}
         <button type="button" class="charm-tree-lookup-btn"
                 data-action="openCharmTree"
                 data-group-key="{{style.item.name}}"
                 title="{{localize 'EX2E.CharmTree.Lookup'}}">
           <i class="fa-solid fa-magnifying-glass"></i>
         </button>
+        <span class="keyword-tag ma-tier-badge">{{style.item.system.tier}}</span>
+        {{#if style.isMastered}}
+        <span class="keyword-tag ma-mastered-badge"
+              title="{{localize 'EX2E.MAStyleMastered'}}">★</span>
+        {{/if}}
         {{#if style.item.system.weapons}}
         <span class="ma-weapons-hint">{{style.item.system.weapons}}</span>
         {{/if}}

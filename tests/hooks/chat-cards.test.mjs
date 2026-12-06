@@ -97,6 +97,7 @@ vi.mock("../../module/hooks/_chat-card-helpers.mjs", () => ({
   isActorSentient:            vi.fn(),
   computeMoteRecoveryAmount:  vi.fn(),
   scaleTargetEffectByDamage:  vi.fn(),
+  buildActOfVillainyCardContext: vi.fn((aov, { rolled = false } = {}) => ({ ...aov, rolled })),
 }));
 
 // ── test environment setup ────────────────────────────────────────────────────
@@ -422,6 +423,7 @@ describe("_resolveActOfVillainy – torment reduction", () => {
     game.actors.get.mockReturnValue(actor);
     await _resolveActOfVillainy(message, 3);
     expect(message.update).toHaveBeenCalledWith({
+      content: "<div>mock card</div>",
       flags: {
         exalted2e: {
           actOfVillainy: { actorId: "actor-1", rolled: true }
@@ -437,6 +439,7 @@ describe("_resolveActOfVillainy – torment reduction", () => {
     game.actors.get.mockReturnValue(actor);
     await _resolveActOfVillainy(message, 2);
     expect(message.update).toHaveBeenCalledWith({
+      content: "<div>mock card</div>",
       flags: {
         exalted2e: {
           actOfVillainy: { actorId: "actor-1", rolled: true, extraField: "preserved" }

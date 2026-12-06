@@ -201,14 +201,16 @@ function _priceItem(actor, item, exaltType, costs) {
 function _priceCharm(actor, charm, exaltType, costs) {
   const attrKey    = charm.system?.ability ?? "";
   const charmExalt = charm.system?.exaltType ?? "";
-  const isMA       = attrKey === "martialarts";
+  // Charm data stores the Martial Arts ability as "martialarts" or "martialArts"; the actor field is "martialArts".
+  const isMA       = attrKey.toLowerCase() === "martialarts";
+  const abilityKey = isMA ? "martialArts" : attrKey;
   const keywords   = _normKeywords(charm.system?.keywords);
   let casteFav;
   if (exaltType === "alchemical") {
     const attr = actor.system?.attributes?.[attrKey];
     casteFav   = !!(attr?.caste || attr?.favored);
   } else {
-    const actorAbil = actor.system?.abilities?.[attrKey];
+    const actorAbil = actor.system?.abilities?.[abilityKey];
     casteFav        = !!(actorAbil?.caste || actorAbil?.favored);
   }
   const caste      = actor.system?.caste ?? "";

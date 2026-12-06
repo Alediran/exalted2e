@@ -1,6 +1,8 @@
 import { evaluateCharmFormula } from "../../documents/item.mjs";
 import { checkHazardImmunity } from "../../helpers/hazard-immunity.mjs";
-import { hazardAction, hazardPoolSize } from "./hazard-math.mjs";
+import { hazardAction, hazardPoolSize, hazardTraumaLine } from "./hazard-math.mjs";
+import { postNotice } from "../../helpers/notice-cards.mjs";
+import { cardActorKeyId } from "../../helpers/card-state.mjs";
 
 export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
 
@@ -16,13 +18,16 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     };
   }
 
+  // Foundry calls these with the system model as `this`
+  // (RegionBehavior#_handleRegionEvent): fields are this.<field>,
+  // this.parent is the behavior document, this.parent.parent the Region.
   static events = {
     [CONST.REGION_EVENTS.TOKEN_ENTER]:      this.#onTokenEnter,
     [CONST.REGION_EVENTS.TOKEN_TURN_START]: this.#onTurnStart,
   };
 
   static async #onTokenEnter(event) {
-    if (!this.system.damageOnEntry) return;
+    if (!this.damageOnEntry) return;
     await HazardDamageBehaviorType.#applyOrPrompt.call(this, event.data.token);
   }
 
@@ -37,17 +42,14 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     if (!actor) return;
 
     const action = hazardAction({
-      immune:           checkHazardImmunity(actor, this.system.isSupernatural),
+      immune:           checkHazardImmunity(actor, this.isSupernatural),
       hasPlayerOwner:   actor.hasPlayerOwner,
-      resistDifficulty: this.system.resistDifficulty,
+      resistDifficulty: this.resistDifficulty,
     });
 
     if (action === "immune") {
       const hazardName = this.parent?.parent?.name ?? "Hazard";
-      await ChatMessage.create({
-        content: `<em>${actor.name} ${game.i18n.localize("EX2E.HazardImmune")} ${hazardName}.</em>`,
-        speaker: ChatMessage.getSpeaker({ actor }),
-      });
+      await postNotice("hazardImmune", { actor: actor.name, hazard: hazardName }, { actor });
       return;
     }
 
@@ -62,25 +64,24 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     const { ExaltedRoll } = await import("../../rolls/exalted-roll.mjs");
     const hazardName = this.parent?.parent?.name ?? "Hazard";
     const rollData   = actor.getRollData?.() ?? {};
-    const poolSize   = hazardPoolSize(this.system.damagePool, rollData, evaluateCharmFormula);
+    const poolSize   = hazardPoolSize(this.damagePool, rollData, evaluateCharmFormula);
     const roll       = new ExaltedRoll({
-      pool:      poolSize,
-      flavor:    hazardName,
-      actorName: actor.name,
+      pool:       poolSize,
+      flavor:     hazardName,
+      actorName:  actor.name,
+      cardFamily: "combat",
     });
     const result = await roll.evaluate();
     await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
     if (result.successes > 0) {
-      await actor.applyDamage(result.successes, this.system.traumaType);
+      await actor.applyDamage(result.successes, this.traumaType);
     }
-    const msg = game.i18n.format("EX2E.HazardDamageMsg", {
-      hits: result.successes,
-      type: this.system.traumaType,
-    });
-    await ChatMessage.create({
-      content: `<em>${actor.name} ${msg} ${hazardName}.</em>`,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("hazardDamage", {
+      actor:      actor.name,
+      hits:       result.successes,
+      traumaType: this.traumaType,
+      hazard:     hazardName,
+    }, { actor });
   }
 
   static async #postResistanceCard(actor) {
@@ -91,12 +92,13 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
       "systems/exalted2e/templates/chat/hazard-resistance.hbs",
       {
         hazardName,
-        actorId:     actor.id,
+        actorId:     cardActorKeyId(actor),
         regionId,
         behaviorId,
-        damagePool:  this.system.damagePool,
-        traumaType:  this.system.traumaType,
-        difficulty:  this.system.resistDifficulty,
+        damagePool:  this.damagePool,
+        traumaType:  this.traumaType,
+        traumaLine:  hazardTraumaLine(this.traumaType, game.i18n),
+        difficulty:  this.resistDifficulty,
       }
     );
     await ChatMessage.create({

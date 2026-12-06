@@ -1,3 +1,10 @@
+/* Window minimum: below 725px the 13px ability pips overflow their column box.
+   Overrides the generic .exalted2e.sheet min-width (_sheet-layout.css);
+   ApplicationV2 reads the computed min-width when the window is resized. */
+.exalted2e.sheet.actor.character {
+  min-width: 725px;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Per-Exalt-Type Color Themes
    Each block redefines the gold palette CSS variables on the sheet root so
@@ -214,20 +221,123 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   --ex2e-border-color: rgba(50, 50, 100, 0.5);
 }
 
+/* ── ALCHEMICAL — per caste. Each caste takes the palette of its magical material's
+      splat (Orichalcum=Solar, Moonsilver=Lunar, Starmetal=Sidereal, Soulsteel=Abyssal,
+      Jade=Terrestrial). Adamant has no splat, so it uses cyan-blue from its gear icon. ── */
+/* Orichalcum — Solar gold */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="orichalcum"] {
+  --ex2e-gold-bright:  #ffe066;
+  --ex2e-gold-main:    #c9a227;
+  --ex2e-gold-mid:     #a07820;
+  --ex2e-gold-dark:    #5c4510;
+  --ex2e-gold-shadow:  rgba(92, 69, 16, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(201, 162, 39, 0.55);
+  --ex2e-solar-color:  #c9a227;
+  --ex2e-bg-hover:     rgba(201, 162, 39, 0.06);
+  --ex2e-border-color: rgba(92, 69, 16, 0.6);
+}
+/* Moonsilver — Lunar silver-blue */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="moonsilver"] {
+  --ex2e-gold-bright:  #d8eaf8;
+  --ex2e-gold-main:    #8aaac8;
+  --ex2e-gold-mid:     #5a7a9a;
+  --ex2e-gold-dark:    #2a3a50;
+  --ex2e-gold-shadow:  rgba(42, 58, 80, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(138, 170, 200, 0.55);
+  --ex2e-solar-color:  #8aaac8;
+  --ex2e-bg-hover:     rgba(138, 170, 200, 0.06);
+  --ex2e-border-color: rgba(42, 58, 80, 0.6);
+}
+/* Starmetal — Sidereal silver-white */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="starmetal"] {
+  --ex2e-gold-bright:  #e0e8f0;
+  --ex2e-gold-main:    #9090b0;
+  --ex2e-gold-mid:     #686890;
+  --ex2e-gold-dark:    #282840;
+  --ex2e-gold-shadow:  rgba(40, 40, 64, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(144, 144, 176, 0.5);
+  --ex2e-solar-color:  #9090b0;
+  --ex2e-bg-hover:     rgba(144, 144, 176, 0.06);
+  --ex2e-border-color: rgba(40, 40, 64, 0.6);
+}
+/* Soulsteel — Abyssal crimson */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="soulsteel"] {
+  --ex2e-gold-bright:  #e87070;
+  --ex2e-gold-main:    #a01818;
+  --ex2e-gold-mid:     #780f0f;
+  --ex2e-gold-dark:    #3a0505;
+  --ex2e-gold-shadow:  rgba(58, 5, 5, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(160, 24, 24, 0.6);
+  --ex2e-solar-color:  #a01818;
+  --ex2e-bg-hover:     rgba(160, 24, 24, 0.06);
+  --ex2e-border-color: rgba(58, 5, 5, 0.6);
+}
+/* Jade — Terrestrial jade green */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="jade"] {
+  --ex2e-gold-bright:  #a8ddb8;
+  --ex2e-gold-main:    #4a9068;
+  --ex2e-gold-mid:     #327050;
+  --ex2e-gold-dark:    #1a3e28;
+  --ex2e-gold-shadow:  rgba(26, 62, 40, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(74, 144, 104, 0.55);
+  --ex2e-solar-color:  #4a9068;
+  --ex2e-bg-hover:     rgba(74, 144, 104, 0.06);
+  --ex2e-border-color: rgba(26, 62, 40, 0.6);
+}
+/* Adamant — Adamant cyan-blue, from the gear icon */
+.exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="adamant"] {
+  --ex2e-gold-bright:  #9af0ff;
+  --ex2e-gold-main:    #20a8d8;
+  --ex2e-gold-mid:     #1480b0;
+  --ex2e-gold-dark:    #083c58;
+  --ex2e-gold-shadow:  rgba(8, 60, 88, 0.4);
+  --ex2e-glow-gold:    0 0 8px rgba(32, 168, 216, 0.6);
+  --ex2e-solar-color:  #20a8d8;
+  --ex2e-bg-hover:     rgba(32, 168, 216, 0.06);
+  --ex2e-border-color: rgba(8, 60, 88, 0.6);
+}
+
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="orichalcum"] {
+  --ex2e-gold-bright: #7a5500; --ex2e-gold-main: #9a7000; --ex2e-gold-mid: #6a4e00; --ex2e-gold-dark: #c8a040;
+  --ex2e-border-color: rgba(160, 120, 30, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="moonsilver"] {
+  --ex2e-gold-bright: #1a4a7a; --ex2e-gold-main: #2a5a8a; --ex2e-gold-mid: #1a3a60; --ex2e-gold-dark: #7aaacf;
+  --ex2e-border-color: rgba(50, 90, 130, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="starmetal"] {
+  --ex2e-gold-bright: #303060; --ex2e-gold-main: #404080; --ex2e-gold-mid: #282858; --ex2e-gold-dark: #8888b0;
+  --ex2e-border-color: rgba(50, 50, 100, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="soulsteel"] {
+  --ex2e-gold-bright: #800808; --ex2e-gold-main: #a01818; --ex2e-gold-mid: #600808; --ex2e-gold-dark: #c87070;
+  --ex2e-border-color: rgba(120, 20, 20, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="jade"] {
+  --ex2e-gold-bright: #1a5030; --ex2e-gold-main: #2a6040; --ex2e-gold-mid: #124028; --ex2e-gold-dark: #5aaa7a;
+  --ex2e-border-color: rgba(30, 90, 60, 0.5);
+}
+body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][data-caste="adamant"] {
+  --ex2e-gold-bright: #0a5a80; --ex2e-gold-main: #0f7aa8; --ex2e-gold-mid: #08486a; --ex2e-gold-dark: #6ac0dc;
+  --ex2e-border-color: rgba(15, 120, 170, 0.5);
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Ability Flag Button  (single tri-state: none / favored / caste)
 
-   NOTE: All selectors are prefixed with .exalted2e so they have specificity
-   (0,2,0) = 20 and beat the base reset ".exalted2e button" at (0,1,1) = 11.
+   NOTE: The base selector is ".exalted2e button.ability-flag" (0,2,1) so it
+   ties the base reset ".exalted2e button:not(.header-control)" (0,2,1) and
+   wins on source order — otherwise the reset's `border: none` drops the ring.
+   Size matches .dot-rating .dot (13px) so the flag reads as part of the row.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.exalted2e .ability-flag {
+.exalted2e button.ability-flag {
   display:       inline-block;
-  width:         14px;
-  height:        14px;
-  min-width:     14px;   /* prevent flex from crushing it */
-  min-height:    14px;
-  max-height:    14px;
+  width:         13px;
+  height:        13px;
+  min-width:     13px;   /* prevent flex from crushing it */
+  min-height:    13px;
+  max-height:    13px;
   border-radius: 50%;
   border:        1.5px solid var(--ex2e-gold-dark);
   background:    #1a1a1a;  /* slightly lighter than pure black so it's visible */
@@ -267,17 +377,18 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   transform:  scale(1.15);
 }
 
-/* caste state — bright rotated diamond */
+/* caste state — bright rotated diamond. scale(0.72) keeps the rotated
+   square's diagonal (13px × √2 × 0.72 ≈ 13px) the same size as a pip. */
 .exalted2e .ability-flag.ability-flag--caste {
   background:    var(--ex2e-gold-main);
   border-color:  var(--ex2e-gold-bright);
-  border-radius: 3px;
-  transform:     rotate(45deg);
+  border-radius: 2px;
+  transform:     rotate(45deg) scale(0.72);
   box-shadow:    var(--ex2e-glow-gold);
 }
 .exalted2e .ability-flag.ability-flag--caste:not(:disabled):hover {
   background: var(--ex2e-gold-bright);
-  transform:  rotate(45deg) scale(1.2);
+  transform:  rotate(45deg) scale(0.86);
 }
 
 /* Ability name coloring inherits theme */
@@ -293,13 +404,13 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
    Mirrors .ability-flag rules above; same shape and colors so the visual
    language is consistent across abilities and attributes. */
 
-.exalted2e .attribute-flag {
+.exalted2e button.attribute-flag {
   display:       inline-block;
-  width:         14px;
-  height:        14px;
-  min-width:     14px;
-  min-height:    14px;
-  max-height:    14px;
+  width:         13px;
+  height:        13px;
+  min-width:     13px;
+  min-height:    13px;
+  max-height:    13px;
   border-radius: 50%;
   border:        1.5px solid var(--ex2e-gold-dark);
   background:    #1a1a1a;
@@ -341,13 +452,13 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
 .exalted2e .attribute-flag.attribute-flag--caste {
   background:    var(--ex2e-gold-main);
   border-color:  var(--ex2e-gold-bright);
-  border-radius: 3px;
-  transform:     rotate(45deg);
+  border-radius: 2px;
+  transform:     rotate(45deg) scale(0.72);
   box-shadow:    var(--ex2e-glow-gold);
 }
 .exalted2e .attribute-flag.attribute-flag--caste:not(:disabled):hover {
   background: var(--ex2e-gold-bright);
-  transform:  rotate(45deg) scale(1.2);
+  transform:  rotate(45deg) scale(0.86);
 }
 
 /* Attribute label coloring matches the ability convention */
@@ -405,8 +516,9 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   box-shadow:   inset 0 0 12px rgba(0,0,0,0.3), 0 0 6px color-mix(in srgb, var(--ex2e-gold-main) 30%, transparent);
 }
 
-/* Column header */
-.ability-column-header {
+/* Column header — shared with the attribute group labels (Physical/Social/Mental) */
+.ability-column-header,
+.attribute-group .group-label {
   font-family:     var(--ex2e-font-title);
   font-size:       var(--ex2e-font-size-base);
   color:           var(--ex2e-gold-main);
@@ -424,8 +536,11 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
 }
 
 /* Ability row inside a column: compact horizontal layout */
+/* Row rhythm matches .attribute-row (_sheet-layout.css): 3px vertical
+   padding, centred content, 13px pips. */
 .ability-column .ability-row {
   display:       flex;
+  align-items:   center;
   gap:           4px;
   padding:       3px 2px;
   border-radius: var(--ex2e-border-radius);
@@ -449,14 +564,17 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
 
 .ability-column .ability-name {
   flex:          1;
-  font-family:   var(--ex2e-font-body);
+  font-family:   var(--ex2e-font-ui);
   font-size:     var(--ex2e-font-size-base);
   color:         var(--ex2e-text-primary);
   white-space:   nowrap;
   overflow:      hidden;
   text-overflow: ellipsis;
   min-width:     0;
-  line-height:   1.2;
+  /* Undo Foundry's core button sizing so the row is as tall as an attribute row */
+  height:        auto;
+  min-height:    0;
+  line-height:   inherit;
 }
 
 .ability-column .ability-name:hover {
@@ -466,12 +584,6 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
 /* Caste/favored colouring inside columns */
 .ability-column .caste-ability .ability-name  { color: var(--ex2e-gold-bright); font-weight: 600; }
 .ability-column .favored-ability .ability-name { color: var(--ex2e-gold-main); }
-
-/* Dots are smaller inside columns */
-.ability-column .dot-rating .dot {
-  width:  11px;
-  height: 11px;
-}
 
 /* Roll button smaller inside columns */
 .ability-column .roll-btn {
@@ -487,24 +599,33 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   gap:         var(--ex2e-gap-xs);
 }
 
-/* Add-specialty button inside columns */
-.ability-column .btn-add-specialty {
-  font-size:   var(--ex2e-font-size-xs);
+/* Add-specialty button: pinned to the right of the centred column header.
+   `button.` in the selector ties the base reset ".exalted2e button:not(.header-control)"
+   (0,2,1) and wins on source order, so the muted colour actually applies. */
+.ability-column button.btn-add-specialty {
+  position:    absolute;
+  right:       2px;
+  top:         0;
+  height:      20px;
+  min-height:  0;
+  line-height: 20px;
+  font-size:   var(--ex2e-font-size-base);
   color:       var(--ex2e-text-muted);
   padding:     0 2px;
-  margin-left: auto;
-  border: none;
-  background: none;
 }
-.ability-column .btn-add-specialty:hover { color: var(--ex2e-success); }
+.ability-column button.btn-add-specialty:hover { color: var(--ex2e-success); }
 
 
-.ability-column .btn-remove-specialty {
-  font-size: var(--ex2e-font-size-xs);
-  color:     var(--ex2e-text-muted);
-  padding:   0 2px;
+.ability-column button.btn-remove-specialty {
+  flex-shrink: 0;
+  height:      13px;
+  min-height:  0;
+  line-height: 13px;
+  font-size:   var(--ex2e-font-size-sm);
+  color:       var(--ex2e-text-muted);
+  padding:     0 2px;
 }
-.ability-column .btn-remove-specialty:hover { color: var(--ex2e-dmg-lethal); }
+.ability-column button.btn-remove-specialty:hover { color: var(--ex2e-dmg-lethal); }
 
 /* Specialty inputs in columns */
 .ability-column .specialty-name {
@@ -523,17 +644,31 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   border-top:   1px solid var(--ex2e-gold-dark);
 }
 
+/* Title stays centred like the other column headers; the + button is
+   absolutely positioned at the right edge. */
 .specialty-column .ability-column-header {
-  display: flex;
-  align-items: center;
+  position: relative;
 }
 
-/* Cap specialty column height and scroll when content overflows */
+/* Specialty list scrolls when it has more rows than fit. */
 .specialty-ability-groups {
-  min-height: 174px;
-  max-height: 174px;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+/* Character sheet: the specialty list never sets the height of its row.
+   Columns in a row stretch to the tallest ability column; the list takes
+   the space left under the header (flex 1 1 0) and `contain: size` keeps
+   its content out of the row's intrinsic height, so extra specialties
+   scroll instead of growing the box. (Fairfolk has its own sizing.) */
+.exalted2e.actor.character .ability-columns {
+  align-items: stretch;
+}
+.exalted2e.actor.character .specialty-ability-groups {
+  flex:       1 1 0;
+  min-height: 0;
+  max-height: none;
+  contain:    size;
 }
 
 /* Four-column layout (Lunar/Alchemical): 3 equal columns matching the attribute grid */
@@ -543,9 +678,15 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   gap:                   var(--ex2e-gap-xl);
 }
 
-.ability-columns--four .specialty-ability-groups {
-  min-height: 130px;
-  max-height: 130px;
+/* Four-column layout: specialties sit under the 3rd ability group in
+   .ability-stack (a grid item, stretched to the row height). The ability
+   group keeps its natural height; the specialty column takes the rest.
+   The list keeps a 3-row minimum (3 × 25px rows) so it stays usable when
+   the stacked group is as tall as its neighbours. */
+.ability-stack > .ability-column             { flex: 0 0 auto; }
+.ability-stack > .specialty-column           { flex: 1 1 0; }
+.exalted2e.actor.character .ability-columns--four .specialty-ability-groups {
+  min-height: 75px;
 }
 
 /* Spacer column: holds grid alignment without rendering content */
@@ -559,23 +700,31 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   margin-bottom: 0px;
 }
 
+/* Specialty rows use the same type, rhythm and 13px pips as ability rows
+   (.ability-column .ability-name / .ability-row). */
 .specialty-column .specialty-ability-label,
 .specialty-column-section .specialty-ability-label {
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-xs);
-  color:          var(--ex2e-gold-main);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-top:     var(--ex2e-gap-xs);
+  flex:          1;
+  min-width:     0;
+  font-family:   var(--ex2e-font-ui);
+  font-size:     var(--ex2e-font-size-base);
+  color:         var(--ex2e-text-primary);
+  white-space:   nowrap;
+  overflow:      hidden;
+  text-overflow: ellipsis;
 }
 
 .specialty-column .specialty-row,
 .specialty-column-section .specialty-row {
-  display:     flex;
-  align-items: center;
-  gap:         4px;
-  padding:     1px 0;
+  display:       flex;
+  align-items:   center;
+  gap:           4px;
+  padding:       3px 2px;
+  border-radius: var(--ex2e-border-radius);
+  transition:    background var(--ex2e-transition-fast);
 }
+.specialty-column .specialty-row:hover,
+.specialty-column-section .specialty-row:hover { background: var(--ex2e-bg-hover); }
 
 
 .specialty-column .specialty-name,
@@ -583,13 +732,6 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   font-size: var(--ex2e-font-size-xs) !important;
   padding:   1px 3px !important;
   width:     80px;
-}
-
-/* Specialty dot ratings are smaller to fit in the compact row */
-.specialty-column .dot-rating .dot,
-.specialty-column-section .dot-rating .dot {
-  width:  9px;
-  height: 9px;
 }
 
 /* ── Incapacitated pulse ─────────────────────────────────────────────────── */
@@ -668,6 +810,29 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   letter-spacing: 0.05em;
 }
 
+/* ── Anima banner description ────────────────────────────────────────────── */
+.anima-column .anima-banner-row {
+  margin-top:     8px;
+  display:        flex;
+  flex-direction: column;
+  gap:            3px;
+}
+.anima-column .anima-banner-label {
+  font-size:      var(--ex2e-font-size-xs);
+  color:          var(--ex2e-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.anima-column .anima-banner-row input[type="text"] {
+  width:          100%;
+  font-size:      var(--ex2e-font-size-sm);
+  background:     transparent;
+  border:         1px solid var(--ex2e-border-color);
+  border-radius:  3px;
+  padding:        3px 5px;
+  color:          var(--ex2e-text-primary);
+}
+
 /* ── Anima power widget ──────────────────────────────────────────────────── */
 .anima-column .anima-power-row {
   margin-top:     10px;
@@ -729,12 +894,119 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   color:       var(--ex2e-text-secondary);
 }
 
+/* Lunar Tell (header, after the mote pools): fills the rest of the
+   essence row; wraps below it when the sheet is narrow. */
+.exalted2e.actor.character .tell-group {
+  flex:      1 1 160px;
+  min-width: 140px;
+}
 /* Tell input row — input + eye toggle side by side */
 .exalted2e.actor.character .tell-row {
   display:       flex;
   align-items:   center;
   gap:           4px;
-  margin-bottom: 12px;
+}
+
+/* Infernal Yozi Patron (Biography tab, read-only) */
+.exalted2e.actor.character .infernal-patron-row {
+  padding:       var(--ex2e-gap-xs) 0 var(--ex2e-gap-md);
+}
+.exalted2e.actor.character .infernal-patron-value {
+  font-family:   var(--ex2e-font-ui);
+  font-size:     var(--ex2e-font-size-base);
+  color:         var(--ex2e-gold-main);
+}
+
+/* ── Lunar Heart's Blood library (Inventory tab) ───────────────────────── */
+.exalted2e.actor.character .heartsblood-section {
+  display:        flex;
+  flex-direction: column;
+  gap:            var(--ex2e-gap-sm);
+  padding-top:    var(--ex2e-gap-sm);
+}
+
+/* Spirit Shape / Active Form side by side; stack when narrow */
+.exalted2e.actor.character .heartsblood-selectors {
+  display:               grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap:                   var(--ex2e-gap-md);
+}
+.exalted2e.actor.character .heartsblood-selectors select { width: 100%; }
+
+/* Form list: one framed panel of item rows */
+.exalted2e.actor.character .heartsblood-list {
+  border:        1px solid var(--ex2e-border-color);
+  border-radius: var(--ex2e-border-radius);
+  background:    var(--ex2e-bg-panel);
+  overflow:      hidden;
+}
+.exalted2e.actor.character .heartsblood-row {
+  border-left: 3px solid transparent;
+}
+.exalted2e.actor.character .heartsblood-row:last-child { border-bottom: none; }
+.exalted2e.actor.character .heartsblood-row.is-active {
+  border-left-color: var(--ex2e-gold-bright);
+  background:        color-mix(in srgb, var(--ex2e-gold-main) 10%, transparent);
+}
+.exalted2e.actor.character .heartsblood-row.is-active .item-name {
+  color:       var(--ex2e-gold-bright);
+  font-weight: 600;
+}
+
+.exalted2e.actor.character .heartsblood-badge {
+  font-family:    var(--ex2e-font-ui);
+  font-size:      var(--ex2e-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space:    nowrap;
+}
+.exalted2e.actor.character .heartsblood-badge--active {
+  padding:       1px 7px;
+  border-radius: 10px;
+  background:    var(--ex2e-gold-main);
+  color:         var(--ex2e-bg-darkest);
+}
+.exalted2e.actor.character .heartsblood-badge--spirit {
+  color: var(--ex2e-gold-bright);
+}
+
+.exalted2e.actor.character .heartsblood-attrs {
+  font-family: var(--ex2e-font-ui);
+  font-size:   var(--ex2e-font-size-xs);
+  color:       var(--ex2e-text-muted);
+  white-space: nowrap;
+}
+
+.exalted2e.actor.character .heartsblood-empty {
+  padding:     var(--ex2e-gap-sm) var(--ex2e-gap-md);
+  font-style:  italic;
+  color:       var(--ex2e-text-muted);
+}
+
+/* Deadly Beastman Transformation banner */
+.exalted2e.actor.character .dbt-active-banner {
+  padding:       var(--ex2e-gap-sm) var(--ex2e-gap-md);
+  border:        1px solid var(--ex2e-dmg-lethal);
+  border-radius: var(--ex2e-border-radius);
+  background:    color-mix(in srgb, var(--ex2e-dmg-lethal) 15%, var(--ex2e-bg-dark));
+  color:         var(--ex2e-dmg-lethal);
+}
+.exalted2e.actor.character .dbt-active-label {
+  flex:           1;
+  font-family:    var(--ex2e-font-ui);
+  font-size:      var(--ex2e-font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.exalted2e.actor.character button.btn-end-dbt {
+  padding:       2px 10px;
+  border:        1px solid var(--ex2e-dmg-lethal);
+  border-radius: var(--ex2e-border-radius);
+  font-size:     var(--ex2e-font-size-sm);
+  color:         var(--ex2e-text-primary);
+}
+.exalted2e.actor.character button.btn-end-dbt:hover {
+  background: var(--ex2e-dmg-lethal);
 }
 .exalted2e.actor.character .tell-row input { flex: 1; }
 .exalted2e.actor.character .btn-tell-toggle {
@@ -915,8 +1187,9 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="sidereal"] {
   background: rgba(120, 30, 140, 0.18);
   border-color: #7a1e8c;
 }
-.ex2e-roll-card.gremlin-syndrome-card .gremlin-actions {
-  margin-top: 6px;
-  display: flex;
-  justify-content: center;
+
+/* Header labels (Concept, Splat Type, Caste, Essence, Willpower...) use the splat accent, bold */
+.exalted2e.actor.character .character-header .field-group > label {
+  color:       var(--ex2e-gold-main);
+  font-weight: 700;
 }

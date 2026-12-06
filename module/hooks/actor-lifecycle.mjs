@@ -11,6 +11,7 @@ import { itemDescription }    from "../helpers/localize-description.mjs";
 import { unarmedWeaponData }  from "../migration/unarmed-weapon.mjs";
 import { _isInTheCircle }     from "../setup/seeders.mjs";
 import { checkHazardImmunity } from "../helpers/hazard-immunity.mjs";
+import { postNotice } from "../helpers/notice-cards.mjs";
 
 // ── Unarmed Attacks ────────────────────────────────────────────────────────
 // Every character carries an "Unarmed Attacks" weapon item with Clinch,
@@ -41,7 +42,7 @@ export async function _applyStatusEffect(actor, onFail, status) {
   const isImmune = actor.items.some(i =>
     i.type === "charm" && i.system.active &&
     Array.isArray(i.system.statusImmunity) &&
-    i.system.statusImmunity.includes(status)
+    i.system.statusImmunity.some(s => String(s).toLowerCase() === String(status).toLowerCase())
   );
   if (isImmune) return;
 
@@ -113,7 +114,7 @@ export const _patternBitePending = new Set();
 async function _triggerPatternBite(actor) {
   let table = game.tables.getName("Pattern Bite");
   if (!table) {
-    const pack = game.packs.get("exalted2e.paradox-bites");
+    const pack = game.packs.get("exalted2e-compendium.paradox-bites");
     if (pack) {
       const index = await pack.getIndex();
       const entry = index.find(e => e.name === "Pattern Bite");
@@ -121,10 +122,7 @@ async function _triggerPatternBite(actor) {
     }
   }
   if (!table) {
-    await ChatMessage.create({
-      content:  game.i18n.localize("EX2E.PatternBiteFallback"),
-      speaker:  ChatMessage.getSpeaker({ actor }),
-    });
+    await postNotice("patternBite", {}, { actor });
   } else {
     await table.draw();
   }
@@ -181,9 +179,11 @@ async function _postDBFluxCard(actor, tier) {
       actorId:    actor.id,
       tier,
       tierLabel:  game.i18n.localize(name),
-      interval:   flux.interval,
-      soakExempt: flux.soakExempt,
-      range,
+      intervalText: tier === "totemic"
+        ? game.i18n.localize("EX2E.DBFluxIntervalTotemic")
+        : game.i18n.format("EX2E.DBFluxInterval", { interval: flux.interval }),
+      soakText:   game.i18n.localize(flux.soakExempt ? "EX2E.DBFluxSoakNote" : "EX2E.DBFluxNoSoakNote"),
+      rangeText:  game.i18n.format("EX2E.DBFluxRangeNote", { range }),
     }
   );
   await ChatMessage.create({
@@ -203,6 +203,21 @@ const _ANIMA_FLUX_COLORS = {
 };
 
 const _FLUX_TIERS = new Set(["burning", "bonfire", "totemic"]);
+
+/** Flux-tier hook runs that are still working. Foundry does not wait for hooks. */
+export const pendingFluxRuns = new Set();
+
+/** Resolve when every running flux-tier hook has finished (or failed). */
+export async function settlePendingFluxRuns() {
+  await Promise.allSettled([...pendingFluxRuns]);
+}
+
+function trackFluxRun(run) {
+  pendingFluxRuns.add(run);
+  const done = () => pendingFluxRuns.delete(run);
+  run.then(done, done);
+  return run;
+}
 
 /**
  * Create or destroy the Anima Flux Scene Region for a DB actor.
@@ -264,7 +279,7 @@ export async function _applyFluxDamage(actor, tier) {
     if (checkHazardImmunity(target, true)) continue;
     const lethalSoak = target.type === "character"
       ? (target.system.totalSoak?.lethal ?? 0)
-      : (target.system.soak?.lethal        ?? 0);
+      : (target.system.combat?.soak?.lethal ?? 0);
     if (flux.soakExempt && lethalSoak > 0) continue;
     if (!flux.soakExempt && target.type === "character" && target.system.exaltType === "terrestrial") continue;
     await target.applyDamage(1, "lethal");
@@ -454,7 +469,9 @@ export function registerActorLifecycleHooks() {
   // `options.scenePeripheralBefore` is passed by `spendMotes` and the sheet's
   // nudge handler; unknown callers default to 0 (conservative: may post a
   // card even if already in-tier, but never silently suppress one).
-  Hooks.on("updateActor", async (actor, changes, options, userId) => {
+  // The work runs inside trackFluxRun() so a caller that must know it is done
+  // (the Quench cleanup, before it deletes tokens and actors) can wait for it.
+  Hooks.on("updateActor", (actor, changes, options, userId) => trackFluxRun((async () => {
     if (game.user.id !== userId) return;
     if (actor.type !== "character") return;
     if (actor.system.exaltType !== "terrestrial") return;
@@ -480,7 +497,7 @@ export function registerActorLifecycleHooks() {
 
     if (!_FLUX_TIERS.has(tierAfter)) return;
     await _postDBFluxCard(actor, tierAfter);
-  });
+  })()));
 
   // ── Unit: sync engaged/disbanded token status effects on actor update ─────
   Hooks.on("updateActor", async (actor, changes) => {
