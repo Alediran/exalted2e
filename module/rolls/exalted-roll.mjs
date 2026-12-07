@@ -23,6 +23,8 @@ import { evaluateCharmFormula, sendCombinedActivationCard } from "../documents/i
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { cardActorKeyId } from "../helpers/card-state.mjs";
 import { getTerrainBonuses } from "../helpers/terrain.mjs";
+import { presentOrLegacy, liveAudience, liveFormat, showDice } from "../live/gate.mjs";
+import { rollEventFields } from "../live/builders.mjs";
 import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
 /**
@@ -169,7 +171,7 @@ export class ExaltedRoll {
       externalPenalty: external
     });
     const result = await roll.evaluate();
-    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
     return result;
   }
 
@@ -502,7 +504,7 @@ export class ExaltedRoll {
     if (socialMultiplier > 1) {
       result.successes = Math.floor(result.successes * socialMultiplier);
     }
-    const message = await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    const message = await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
     await bankStuntReward(actor, {
       stunt:              dialogResult.stunt,
       advancesMotivation: dialogResult.advancesMotivation ?? false,
@@ -1923,6 +1925,22 @@ export class ExaltedRollResult {
     if (this.botch)        { this.resultLabel = "Botch";   this.resultClass = "botch"; }
     else if (this.failure) { this.resultLabel = "Failure"; this.resultClass = "failure"; }
     else                   { this.resultLabel = `${this.successes} Success${this.successes !== 1 ? "es" : ""}`; this.resultClass = "success"; }
+  }
+
+  /**
+   * Show this result. Setting off: post the chat card (same as toMessage) and return the
+   * ChatMessage. Setting on: send a toast and a log entry, create no ChatMessage, return null.
+   * @param {object} [opts]
+   * @param {Actor}  [opts.actor]  rolling actor. Sets the audience (owners and GMs).
+   * @param {...*}   opts.chatOptions  passed to toMessage (speaker and so on)
+   */
+  async present({ actor = null, ...chatOptions } = {}) {
+    return presentOrLegacy(
+      () => rollEventFields(this, { audience: liveAudience(actor ? [actor] : []), t: liveFormat }),
+      () => this.toMessage(chatOptions),
+      // Ephemeral mode has no ChatMessage, so Dice So Nice needs a direct call. Wait for it.
+      { beforeEmit: fields => showDice(this.foundryRoll, fields.audience) }
+    );
   }
 
   /**

@@ -7,6 +7,8 @@ import { initialRemainingActions } from "../helpers/charm-deactivation.mjs";
 import { EX2E } from "../config.mjs";
 import { itemCardFamily } from "../helpers/chat-card.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
+import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
+import { charmActivationFields, combinedActivationFields, ledgerCostParts } from "../live/builders.mjs";
 
 /**
  * Item hook runs (_onCreate auto-activation, _onUpdate effect sync) that are still working.
@@ -1673,6 +1675,18 @@ ${capWarning}`;
    *       spawnedWeapon, rolledInstant }
    */
   async sendToChat({ activation = null } = {}) {
+    // Only a charm activation can go ephemeral. Posting an item to chat on purpose stays a chat card.
+    if (!activation || this.type !== "charm" || !this.actor) return this._postItemCard({ activation });
+    return presentOrLegacy(
+      () => charmActivationFields(
+        { charmId: this.id, charmName: this.name, actorName: this.actor.name, ledger: activation },
+        { audience: liveAudience([this.actor]), t: liveFormat }),
+      () => this._postItemCard({ activation })
+    );
+  }
+
+  /** The chat-card path of sendToChat. Unchanged behaviour. */
+  async _postItemCard({ activation = null } = {}) {
     const sys = this.system ?? {};
     const isCharm = this.type === "charm";
     const typeLabel = game.i18n.localize(CONFIG.Item?.typeLabels?.[this.type] ?? this.type);
@@ -1720,21 +1734,20 @@ ${capWarning}`;
  * @param {boolean}      [opts.isSocialContext=false]   True when the activation is part of a social roll.
  * @param {boolean}      [opts.isObvious=false]         True when at least one charm in the batch has the Obvious keyword.
  */
-export async function sendCombinedActivationCard(actor, entries, { title = "", isSocialContext = false, isObvious = false } = {}) {
-  const processedEntries = entries.map(e => {
-    const parts = [];
-    const mb = e.ledger?.moteBreakdown;
-    if (mb) {
-      const total = (mb.fromPrimary ?? 0) + (mb.fromSecondary ?? 0);
-      if (total > 0) parts.push(`${total}m`);
-    }
-    if (e.ledger?.willpower)  parts.push(`${e.ledger.willpower}wp`);
-    if (e.ledger?.bashing)    parts.push(`${e.ledger.bashing}b`);
-    if (e.ledger?.lethal)     parts.push(`${e.ledger.lethal}l`);
-    if (e.ledger?.aggravated) parts.push(`${e.ledger.aggravated}a`);
-    if (e.ledger?.xp)         parts.push(`${e.ledger.xp}xp`);
-    return { ...e, costDisplay: parts.join(", ") || "—" };
-  });
+export async function sendCombinedActivationCard(actor, entries, opts = {}) {
+  const resolvedTitle = opts.title || game.i18n.localize("EX2E.CombinedActivationTitle");
+  return presentOrLegacy(
+    () => combinedActivationFields(entries, {
+      audience: liveAudience([actor]), t: liveFormat, title: resolvedTitle, actorName: actor.name }),
+    () => _postCombinedActivationCard(actor, entries, opts)
+  );
+}
+
+/** The chat-card path of sendCombinedActivationCard. Unchanged behaviour. */
+async function _postCombinedActivationCard(actor, entries, { title = "", isSocialContext = false, isObvious = false } = {}) {
+  const processedEntries = entries.map(e => ({
+    ...e, costDisplay: ledgerCostParts(e.ledger).join(", ") || "—",
+  }));
 
   const socialSubtle = isSocialContext && !isObvious;
 
