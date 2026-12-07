@@ -1,0 +1,115 @@
+/* ── Ephemeral UI: toasts, prompt modal, session log ───────────────────── */
+
+.ex2e-live-toasts {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ex2e-gap-xs);
+  width: 280px;
+  pointer-events: none;
+}
+
+.ex2e-live-toast {
+  pointer-events: auto;
+  position: relative;
+  padding: var(--ex2e-gap-sm) 26px var(--ex2e-gap-sm) var(--ex2e-gap-sm);
+  background: var(--ex2e-bg-panel);
+  border: 1px solid var(--ex2e-border-color);
+  border-left: 3px solid var(--ex2e-gold-main);
+  border-radius: var(--ex2e-border-radius);
+  color: var(--ex2e-text-primary);
+  cursor: pointer;
+  transition: background var(--ex2e-transition-fast);
+}
+.ex2e-live-toast:hover { background: var(--ex2e-bg-hover); }
+
+.ex2e-live-toast-title {
+  font-family: var(--ex2e-font-title);
+  font-size: var(--ex2e-font-size-sm);
+  color: var(--ex2e-gold-bright);
+}
+
+.ex2e-live-toast-line {
+  font-size: var(--ex2e-font-size-xs);
+  color: var(--ex2e-text-muted);
+}
+
+.ex2e-live-toast-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ex2e-text-muted);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ex2e-live-prompt .window-content { padding: var(--ex2e-gap-sm); }
+
+.ex2e-live-prompt-header {
+  margin: 0 0 var(--ex2e-gap-sm);
+  font-size: var(--ex2e-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ex2e-text-muted);
+}
+
+.ex2e-live-prompt-title {
+  margin: 0 0 var(--ex2e-gap-xs);
+  font-family: var(--ex2e-font-title);
+  color: var(--ex2e-gold-bright);
+}
+
+.ex2e-live-prompt-line {
+  margin: 0 0 var(--ex2e-gap-xs);
+  font-size: var(--ex2e-font-size-sm);
+  color: var(--ex2e-text-primary);
+}
+
+.ex2e-live-prompt-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ex2e-gap-sm);
+  margin-top: var(--ex2e-gap-sm);
+}
+
+.ex2e-live-prompt-choices button { flex: 1 1 8em; }
+
+.ex2e-live-log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.ex2e-live-log-item {
+  padding: var(--ex2e-gap-xs) var(--ex2e-gap-sm);
+  border-bottom: 1px solid var(--ex2e-border-color);
+  font-size: var(--ex2e-font-size-sm);
+  color: var(--ex2e-text-primary);
+}
+
+.ex2e-live-log-time {
+  margin-right: var(--ex2e-gap-sm);
+  font-size: var(--ex2e-font-size-xs);
+  color: var(--ex2e-text-muted);
+}
+
+.ex2e-live-log-empty { color: var(--ex2e-text-muted); font-style: italic; }
+
+.ex2e-live-log-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ex2e-gold-main);
+}

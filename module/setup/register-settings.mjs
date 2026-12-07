@@ -49,6 +49,15 @@ export function registerSettings() {
     default: "xp"
   });
 
+  game.settings.register("exalted2e", "ephemeralUi", {
+    name:    "EX2E.SettingEphemeralUi",
+    hint:    "EX2E.SettingEphemeralUiHint",
+    scope:   "world",
+    config:  true,
+    type:    Boolean,
+    default: false
+  });
+
   // ── Automation Settings ────────────────────────────────────────────────
   game.settings.register("exalted2e", "autoApplyDamage", {
     name:    "EX2E.SettingAutoApplyDamage",

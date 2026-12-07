@@ -25,8 +25,10 @@ import { registerUiButtonHooks } from "./hooks/ui-buttons.mjs";
 import { registerRegionHooks } from "./hooks/regions.mjs";
 import { registerCombatFlowHooks } from "./hooks/combat-flow.mjs";
 import { registerCombatTrackerHooks, wireCombatHud } from "./hooks/combat-hud.mjs";
+import { registerLiveUiHooks } from "./hooks/live-ui.mjs";
 import { wireDescriptionLangToggle } from "./ui/description-lang-toggle.mjs";
 import { handleSetCardStateRequest } from "./helpers/card-state.mjs";
+import { wireLive } from "./live/live.mjs";
 
 // ── Init Hook ──────────────────────────────────────────────────────────────
 Hooks.once("init", function () {
@@ -66,6 +68,7 @@ Hooks.once("ready", async function () {
   wireCombatHud();
 
   wireAttackSuccess();
+  wireLive();
 
   // ── Socket: GM proxy for countermagic operations on foreign documents ───
   game.socket.on("system.exalted2e", async (payload) => {
@@ -159,6 +162,7 @@ registerRegionHooks();
 registerCombatFlowHooks();
 
 registerCombatTrackerHooks();
+registerLiveUiHooks();
 
 // Re-export resolution handlers (defined in chat-cards.mjs) so tests importing
 // them from this entry keep working, without a circular import.

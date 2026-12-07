@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const LANG = {
   en: JSON.parse(read("lang/en.json")),
   es: JSON.parse(read("lang/es.json")),

@@ -1,0 +1,15 @@
+<div class="ex2e-live-log-body">
+  {{#if entries.length}}
+  <ul class="ex2e-live-log-list">
+    {{#each entries}}
+    <li class="ex2e-live-log-item" data-event-id="{{id}}">
+      <span class="ex2e-live-log-time">{{time}}</span>{{title}}
+      {{#each lines}}<div class="ex2e-live-toast-line">{{this}}</div>{{/each}}
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="ex2e-live-log-empty">{{localize "EX2E.LiveSessionLogEmpty"}}</p>
+  {{/if}}
+  <footer><button type="button" data-action="clearLog">{{localize "EX2E.LiveSessionLogClear"}}</button></footer>
+</div>

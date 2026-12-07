@@ -76,6 +76,8 @@ export const TAG_AREAS = {
   "DOC-ACTORLIFE": { folder: "documents", file: "actor-lifecycle-paths.mjs", meaning: "Actor lifecycle hooks: status immunity, Circle token config, flux, unit status toggles" },
   "DOC-ACTORPATHS": { folder: "documents", file: "actor-document-paths.mjs", meaning: "ExaltedActor: penalties, recovery events, overdrive prompt, install charm, anima power" },
   "DOC-ITEMLIFE": { folder: "documents", file: "item-lifecycle-paths.mjs", meaning: "Item lifecycle: attune pool choice, option pickers, create gates and grants, purchase mode, gmOnlyRemoval" },
+  "LIVE-ENGINE": { folder: "live", file: "engine.mjs", meaning: "Ephemeral UI engine: setting, socket flag, emit when off and on, ask and answer, cancel" },
+  "LIVE-UI": { folder: "live", file: "ui.mjs", meaning: "Ephemeral UI shell: toasts, prompt modal, modal queue, session log" },
   "MASS-CHOKEPOINTS": { folder: "mass", file: "chokepoints.mjs", meaning: "Chokepoint defaults and attack flags" },
   "MASS-EXHAUSTION": { folder: "mass", file: "exhaustion-signals.mjs", meaning: "Exhaustion rolls, fatigue penalty and signal units" },
   "MASS-GUARD": { folder: "mass", file: "mass-guard.mjs", meaning: "Mass Guard over several actors" },
