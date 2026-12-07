@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ExaltedItem } from "../../module/documents/item.mjs";
 
 function fakeItem({ type, system }) {
-  return { id: "i1", type, system, actor: { id: "a1", name: "Actor" } };
+  return { id: "i1", type, system, actor: { id: "a1", name: "Actor" },
+    _postItemCard: ExaltedItem.prototype._postItemCard };
 }
 
 describe("ExaltedItem#sendToChat template data", () => {

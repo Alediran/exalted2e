@@ -102,6 +102,8 @@ import { registerItemSheetActions } from "./sheets/item-sheet-actions.mjs";
 // ── live ────────────────────────────────────────────────────
 import { registerLiveEngine } from "./live/engine.mjs";
 import { registerLiveUi } from "./live/ui.mjs";
+import { registerLiveRoll } from "./live/roll.mjs";
+import { registerLiveCharm } from "./live/charm.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -366,6 +368,8 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.sheets.weapon-sheet",           registerWeaponSheet,                { displayName: "Sheets › Weapon sheet tabs and chips" });
   registerBatch("exalted2e.live.engine",                   registerLiveEngine,                 { displayName: "Live › Engine" });
   registerBatch("exalted2e.live.ui",                       registerLiveUi,                     { displayName: "Live › UI shell" });
+  registerBatch("exalted2e.live.roll",                     registerLiveRoll,                   { displayName: "Live › Plain rolls" });
+  registerBatch("exalted2e.live.charm",                    registerLiveCharm,                  { displayName: "Live › Charm activation" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });
