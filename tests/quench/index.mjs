@@ -99,6 +99,10 @@ import { registerFairfolkActions } from "./sheets/fairfolk-actions.mjs";
 import { registerNpcActions } from "./sheets/npc-actions.mjs";
 import { registerItemSheetActions } from "./sheets/item-sheet-actions.mjs";
 
+// ── live ────────────────────────────────────────────────────
+import { registerLiveEngine } from "./live/engine.mjs";
+import { registerLiveUi } from "./live/ui.mjs";
+
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
 import { registerSocialAttackFocused } from "./social/attack.mjs";
@@ -360,6 +364,8 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.charms.enhances",               registerCharmEnhances,              { displayName: "Charms › Enhancing permanent charms" });
   registerBatch("exalted2e.charms.effects-tab",            registerCharmEffectsTab,            { displayName: "Charms › Effects tab UI" });
   registerBatch("exalted2e.sheets.weapon-sheet",           registerWeaponSheet,                { displayName: "Sheets › Weapon sheet tabs and chips" });
+  registerBatch("exalted2e.live.engine",                   registerLiveEngine,                 { displayName: "Live › Engine" });
+  registerBatch("exalted2e.live.ui",                       registerLiveUi,                     { displayName: "Live › UI shell" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

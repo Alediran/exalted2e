@@ -28,6 +28,7 @@
     "styles/_items.css",
     "styles/_chat.css",
     "styles/_chat-cards.css",
+    "styles/_live.css",
     "styles/_dialog.css",
     "styles/_hud.css",
     "styles/_actor.css",
@@ -94,7 +95,7 @@
       "terrainModifier": {}
     }
   },
-  "socket": false,
+  "socket": true,
   "initiative": "(@attributes.wits.value + @attributes.perception.value)d10cs>=7",
   "grid": {
     "distance": 1,

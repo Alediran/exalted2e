@@ -41,6 +41,8 @@ async function _preloadTemplates() {
     "systems/exalted2e/templates/item/weapon/tab-modes.hbs",
     "systems/exalted2e/templates/item/weapon/tab-artifact.hbs",
     "systems/exalted2e/templates/item/weapon/tab-description.hbs",
+    "systems/exalted2e/templates/live/prompt-modal.hbs",
+    "systems/exalted2e/templates/live/session-log.hbs",
     "systems/exalted2e/templates/item/armor/header.hbs",
     "systems/exalted2e/templates/item/armor/body.hbs",
     "systems/exalted2e/templates/item/generic/header.hbs",
