@@ -14,6 +14,7 @@ import { createEphemeralPresenter } from "./presenters/ephemeral.mjs";
 import { ToastHost } from "./ui/toast-host.mjs";
 import { ModalHost } from "./ui/modal-host.mjs";
 import { LiveSessionLog } from "./ui/session-log.mjs";
+import { setAttackEphemeralReady } from "./attack-support.mjs";
 
 export const LIVE_SETTING = "ephemeralUi";
 
@@ -24,6 +25,40 @@ export const modals = new ModalQueue();
 export { bus };
 
 let transport = null;
+
+// ── Steps: work that must run on the client of whoever answered a prompt ────
+export const steps = new Map();
+const claims = new Map();
+
+/** Register a step handler. fn({ event, choice }) returns a JSON-safe value, or null. */
+export function registerStep(key, fn) { steps.set(key, fn); }
+
+/** Run a step on this client now (no prompt). Used when the flow owner can do the write itself. */
+export async function runStepLocal(key, stepInput) {
+  const fn = steps.get(key);
+  if (!fn) throw new Error(`unknown live step: ${key}`);
+  return fn({ event: { payload: { stepInput }, prompt: { step: key } }, choice: "local" });
+}
+
+/** Owner side. Wait for the result of a step another client runs. */
+export function awaitResult(flowId, step, opts) { return transport.awaitResult(flowId, step, opts); }
+
+async function runClaim(promptId) {
+  const claim = claims.get(promptId);
+  claims.delete(promptId);
+  if (!claim) return;
+  const key = claim.event.prompt?.step;
+  let value = null;
+  let error = null;
+  try {
+    const fn = key ? steps.get(key) : null;
+    if (fn) value = await fn({ event: claim.event, choice: claim.choice }) ?? null;
+  } catch (err) {
+    console.error("exalted2e | live step failed", key, err);
+    error = String(err?.message ?? err);
+  }
+  if (key) transport.sendResult(claim.event.ownerId, claim.event.flowId, key, { value, error });
+}
 
 // Pass-through must exist before wireLive so emit() works with the setting off.
 registerPresenter("chat-card", chatCardPresenter);
@@ -101,6 +136,8 @@ export function wireLive() {
       await ephemeral.closePrompt(
         { promptId: event.promptId, cancelled: event.cancelled, answeredByName: game.users.get(event.answeredBy)?.name },
         { selfName: game.user.name });
+      if (event.answeredBy === game.user.id) await runClaim(event.promptId);
+      else claims.delete(event.promptId);
     } else if (isEnabled()) {
       await ephemeral.present(event);
     }
@@ -110,11 +147,16 @@ export function wireLive() {
   new ToastHost({ queue: toasts, onOpen: () => LiveSessionLog.toggle() }).mount();
   new ModalHost({
     queue: modals,
-    onChoice: (promptId, choice, event) => answerPrompt(promptId, choice, event.ownerId),
+    onChoice: (promptId, choice, event) => {
+      claims.set(promptId, { event, choice });
+      return answerPrompt(promptId, choice, event.ownerId);
+    },
   }).mount();
 
   game.exalted2e.live = {
     isEnabled, emit, ask, answerPrompt, cancelFlow, audienceForActors, resetForTests,
+    registerStep, runStepLocal, awaitResult, steps,
+    setAttackReady: setAttackEphemeralReady,
     openLog: () => LiveSessionLog.toggle(),
     flows, bus, log, toasts, modals,
   };

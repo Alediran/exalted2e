@@ -114,7 +114,7 @@ describe("Act of Villainy: the card is re-rendered as rolled", () => {
 
   it("_resolveActOfVillainy re-renders the card content with the same template", () => {
     const fn = slice(read("module/hooks/chat-cards.mjs"),
-      "export async function _resolveActOfVillainy", "// ── Attack-success hook helper");
+      "export async function _resolveActOfVillainy", "// ── Status-resist card helper");
     expect(fn).toContain('"systems/exalted2e/templates/chat/act-of-villainy-card.hbs"');
     expect(fn).toContain("buildActOfVillainyCardContext(aov, { rolled: true })");
     expect(fn).toMatch(/message\.update\(\{\s*content,/);

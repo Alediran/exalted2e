@@ -10,6 +10,7 @@
 
 import { withSuiteTimeout } from "./_helpers/suite-timeout.mjs";
 import { withAppLeakCheck } from "./_helpers/app-leak-check.mjs";
+import { withEphemeralOff } from "./_helpers/ephemeral-off.mjs";
 import { addSettler } from "./_helpers/cleanup.mjs";
 
 // ── charms ──────────────────────────────────────────────────
@@ -104,6 +105,7 @@ import { registerLiveEngine } from "./live/engine.mjs";
 import { registerLiveUi } from "./live/ui.mjs";
 import { registerLiveRoll } from "./live/roll.mjs";
 import { registerLiveCharm } from "./live/charm.mjs";
+import { registerLiveAttack } from "./live/attack.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -167,7 +169,11 @@ Hooks.once("quenchReady", async quench => {
   // applications each test left open (see _helpers/app-leak-check.mjs).
   // sweep() does not clear game.messages: tests delete the chat messages they
   // create with deleteNewMessages (see _helpers/wait.mjs).
-  const registerBatch = (key, fn, opts) => quench.registerBatch(key, withSuiteTimeout(withAppLeakCheck(fn)), opts);
+  const registerBatch = (key, fn, opts) => {
+    // Classic suites need the ephemeralUi setting off; the Live batches manage it themselves.
+    const body = key.startsWith("exalted2e.live.") ? fn : withEphemeralOff(fn);
+    return quench.registerBatch(key, withSuiteTimeout(withAppLeakCheck(body)), opts);
+  };
 
   // Note: an old patch here replaced ui.notifications.notify with a no-op. It
   // never ran, because ui.notifications does not exist yet when quenchReady
@@ -370,6 +376,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.ui",                       registerLiveUi,                     { displayName: "Live › UI shell" });
   registerBatch("exalted2e.live.roll",                     registerLiveRoll,                   { displayName: "Live › Plain rolls" });
   registerBatch("exalted2e.live.charm",                    registerLiveCharm,                  { displayName: "Live › Charm activation" });
+  registerBatch("exalted2e.live.attack",                   registerLiveAttack,                 { displayName: "Live › Attack flow" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });
