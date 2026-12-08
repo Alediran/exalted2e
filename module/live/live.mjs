@@ -15,6 +15,9 @@ import { ToastHost } from "./ui/toast-host.mjs";
 import { ModalHost } from "./ui/modal-host.mjs";
 import { LiveSessionLog } from "./ui/session-log.mjs";
 import { setAttackEphemeralReady } from "./attack-support.mjs";
+import { UndoTracker } from "./undo-tracker.mjs";
+import { undoEvent, canUndo } from "./undo.mjs";
+import { recordClaim, clearClaim, handleUserLeft } from "./disconnect-wire.mjs";
 
 export const LIVE_SETTING = "ephemeralUi";
 
@@ -22,6 +25,7 @@ export const flows = new FlowStore();
 export const log    = new SessionLog();
 export const toasts = new ToastQueue();
 export const modals = new ModalQueue();
+export const undone = new UndoTracker();
 export { bus };
 
 let transport = null;
@@ -111,7 +115,7 @@ export function cancelFlow(flowId) {
 export function resetForTests() {
   let cur;
   while ((cur = modals.current())) { cancelFlow(cur.event.flowId); modals.remove(cur.id); }
-  toasts.clear(); log.clear();
+  toasts.clear(); log.clear(); undone.clear();
 }
 
 /** Called once from the ready hook. */
@@ -133,18 +137,23 @@ export function wireLive() {
 
   bus.on("*", async event => {
     if (event.type === "live.close") {
+      recordClaim(game.exalted2e.live, event);
       await ephemeral.closePrompt(
         { promptId: event.promptId, cancelled: event.cancelled, answeredByName: game.users.get(event.answeredBy)?.name },
         { selfName: game.user.name });
       if (event.answeredBy === game.user.id) await runClaim(event.promptId);
       else claims.delete(event.promptId);
+    } else if (event.type === "undo.done") {
+      undone.mark(event.payload?.eventId);
+      if (isEnabled()) await ephemeral.present(event);
     } else if (isEnabled()) {
       await ephemeral.present(event);
     }
   });
 
-  LiveSessionLog.bind(log);
-  new ToastHost({ queue: toasts, onOpen: () => LiveSessionLog.toggle() }).mount();
+  const doUndo = entry => undoEvent(entry, { live: game.exalted2e.live });
+  LiveSessionLog.bind(log, { tracker: undone, onUndo: doUndo, canUndo });
+  new ToastHost({ queue: toasts, onOpen: () => LiveSessionLog.toggle(), onUndo: doUndo, canUndo, tracker: undone }).mount();
   new ModalHost({
     queue: modals,
     onChoice: (promptId, choice, event) => {
@@ -154,10 +163,17 @@ export function wireLive() {
   }).mount();
 
   game.exalted2e.live = {
+    handleUserLeft: user => handleUserLeft(game.exalted2e.live, user),
+    clearClaim,
     isEnabled, emit, ask, answerPrompt, cancelFlow, audienceForActors, resetForTests,
     registerStep, runStepLocal, awaitResult, steps,
     setAttackReady: setAttackEphemeralReady,
     openLog: () => LiveSessionLog.toggle(),
-    flows, bus, log, toasts, modals,
+    flows, bus, log, toasts, modals, undone,
+    undo: entry => undoEvent(entry, { live: game.exalted2e.live }),
   };
+
+  Hooks.on("userConnected", (user, connected) => {
+    if (!connected) handleUserLeft(game.exalted2e.live, user);
+  });
 }

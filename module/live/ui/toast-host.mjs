@@ -4,10 +4,12 @@
 const HOVER_GRACE_MS = 2000;
 
 export class ToastHost {
-  #queue; #onOpen; #root = null; #unsub = null; #timers = new Map();
+  #queue; #onOpen; #onUndo; #canUndo; #tracker; #root = null; #unsub = null; #unsubTracker = null; #timers = new Map();
 
-  /** @param {{ queue: import("../toast-queue.mjs").ToastQueue, onOpen?: (toast) => void }} deps */
-  constructor({ queue, onOpen = () => {} }) { this.#queue = queue; this.#onOpen = onOpen; }
+  /** @param {{ queue: import("../toast-queue.mjs").ToastQueue, onOpen?: (toast) => void, onUndo?: (entry) => void, canUndo?: (undo) => boolean, tracker?: import("../undo-tracker.mjs").UndoTracker|null }} deps */
+  constructor({ queue, onOpen = () => {}, onUndo = () => {}, canUndo = () => false, tracker = null }) {
+    this.#queue = queue; this.#onOpen = onOpen; this.#onUndo = onUndo; this.#canUndo = canUndo; this.#tracker = tracker;
+  }
 
   mount() {
     if (this.#root) return;
@@ -16,11 +18,14 @@ export class ToastHost {
     this.#root.className = "ex2e-live-toasts";
     document.body.append(this.#root);
     this.#unsub = this.#queue.subscribe(() => this.#render());
+    this.#unsubTracker = this.#tracker?.subscribe(() => this.#refreshUndo()) ?? null;
     this.#render();
   }
 
   unmount() {
     this.#unsub?.();
+    this.#unsubTracker?.();
+    this.#unsubTracker = null;
     for (const t of this.#timers.values()) clearTimeout(t);
     this.#timers.clear();
     this.#root?.remove();
@@ -55,6 +60,20 @@ export class ToastHost {
       l.textContent = line;
       el.append(l);
     }
+    const undo = toast.event?.payload?.undo;
+    if (undo && this.#canUndo(undo)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ex2e-live-toast-undo";
+      btn.dataset.undoFor = toast.event.id;
+      btn.textContent = game.i18n.localize("EX2E.LiveUndo");
+      btn.hidden = !!this.#tracker?.isUndone(toast.event.id);
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        this.#onUndo({ id: toast.event.id, title: toast.title, undo });
+      });
+      el.append(btn);
+    }
     const close = document.createElement("button");
     close.type = "button";
     close.className = "ex2e-live-toast-close";
@@ -66,6 +85,13 @@ export class ToastHost {
     el.addEventListener("mouseenter", () => this.#clearTimer(toast.id));
     el.addEventListener("mouseleave", () => this.#startTimer(toast.id, HOVER_GRACE_MS));
     return el;
+  }
+
+  #refreshUndo() {
+    if (!this.#root) return;
+    for (const btn of this.#root.querySelectorAll("[data-undo-for]")) {
+      btn.hidden = !!this.#tracker?.isUndone(btn.dataset.undoFor);
+    }
   }
 
   #startTimer(id, ms) {

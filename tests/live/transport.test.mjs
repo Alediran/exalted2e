@@ -60,7 +60,7 @@ describe("LiveTransport.ask", () => {
     def.t.answer(e.prompt.id, "defend", "owner");
     const result = await pending;
     expect(result).toEqual({ choice: "defend", answeredBy: "def", cancelled: false });
-    const closeBody = { kind: "close", promptId: e.prompt.id, answeredBy: "def", cancelled: false };
+    const closeBody = { kind: "close", promptId: e.prompt.id, flowId: e.flowId, answeredBy: "def", cancelled: false };
     expect(owner.onClose).toHaveBeenCalledWith(closeBody);
     expect(def.onClose.mock.calls[0][0]).toMatchObject(closeBody);
     expect(gm.onClose.mock.calls[0][0]).toMatchObject(closeBody);

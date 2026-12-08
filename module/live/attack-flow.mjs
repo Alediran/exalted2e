@@ -45,6 +45,7 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
   // Wait for a step result. Returns the value, or null after it has shown a notice and ended the flow.
   const stepResult = async step => {
     const res = await live.awaitResult(flowId, step);
+    live.clearClaim?.(flowId);
     if (res.cancelled) { await notice("EX2E.LiveAttackCancelled"); return { stop: true }; }
     if (res.timedOut)  { await notice("EX2E.LiveStepTimedOut");    return { stop: true }; }
     if (res.error)     { await notice("EX2E.LiveStepFailed", { error: res.error }); return { stop: true }; }

@@ -291,7 +291,7 @@ describe("ExaltedActor.recoverMotes", () => {
 
 describe("ExaltedActor.addOnslaught", () => {
   it("delegates to applyDVPenalty when no onslaught AE exists", async () => {
-    const actor = makeFakeActor({ effects: [] });
+    const actor = { ...makeFakeActor({ effects: [] }), isOwner: true };
     await ExaltedActor.prototype.addOnslaught.call(actor);
     expect(actor.applyDVPenalty).toHaveBeenCalledWith(
       "onslaught", 1,
@@ -305,7 +305,7 @@ describe("ExaltedActor.addOnslaught", () => {
       flags: { exalted2e: { dvPenalty: { type: "onslaught", value: 2 } } },
       update: vi.fn().mockResolvedValue(true)
     };
-    const actor = makeFakeActor({ effects: [existingAE] });
+    const actor = { ...makeFakeActor({ effects: [existingAE] }), isOwner: true };
     const result = await ExaltedActor.prototype.addOnslaught.call(actor);
     expect(existingAE.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -314,6 +314,16 @@ describe("ExaltedActor.addOnslaught", () => {
     );
     expect(result).toBe(existingAE);
     expect(actor.applyDVPenalty).not.toHaveBeenCalled();
+  });
+
+  it("asks the active GM over the socket when the user does not own the actor", async () => {
+    const emit = vi.fn();
+    vi.stubGlobal("game", { users: { activeGM: { id: "gm1" } }, socket: { emit } });
+    const actor = { ...makeFakeActor({ effects: [] }), isOwner: false, id: "a1" };
+    await ExaltedActor.prototype.addOnslaught.call(actor);
+    expect(emit).toHaveBeenCalledWith("system.exalted2e", { action: "addOnslaught", actorId: "a1", targetGmId: "gm1" });
+    expect(actor.applyDVPenalty).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });
 

@@ -46,4 +46,16 @@ describe("transport results", () => {
     owner.cancelFlow("f1");
     expect(await p).toEqual({ cancelled: true });
   });
+  it("the close message carries the flow id", async () => {
+    const net = makeNet();
+    const closes = [];
+    const owner = new LiveTransport({ socket: net.socketFor("owner"), selfId: "owner", onEvent: () => {}, onClose: b => closes.push(b) });
+    owner.listen();
+    const other = client(net, "other");
+    const event = { id: "e1", flowId: "f9", ownerId: "owner", audience: ["owner", "other"], prompt: { id: "p1", choices: [{ id: "a" }] } };
+    const asked = owner.ask(event);
+    other.answer("p1", "a", "owner");
+    await asked;
+    expect(closes[0]).toMatchObject({ promptId: "p1", flowId: "f9", answeredBy: "other" });
+  });
 });

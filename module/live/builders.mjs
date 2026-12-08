@@ -59,12 +59,16 @@ export function charmActivationFields(entry, { audience, t }) {
     type: "charm.activated",
     audience,
     display: { title: t("EX2E.LiveCharmActivated", { name: entry.charmName }), lines, icon: "fa-solid fa-wand-magic-sparkles" },
-    payload: { charmId: entry.charmId, ledger: entry.ledger ?? {} },
+    payload: {
+      charmId: entry.charmId,
+      ledger: entry.ledger ?? {},
+      undo: { kind: "charm", record: { charmId: entry.charmId, actorId: entry.actorId, ledger: entry.ledger ?? {} } },
+    },
   };
 }
 
 /** Event fields for a batch of charms that fired together. */
-export function combinedActivationFields(entries, { audience, t, title, actorName = "" }) {
+export function combinedActivationFields(entries, { audience, t, title, actorName = "", actorId = "" }) {
   const lines = [];
   if (actorName) lines.push(actorName);
   for (const e of entries) lines.push(`${e.charmName}: ${costText(e.ledger, t)}`);
@@ -73,7 +77,13 @@ export function combinedActivationFields(entries, { audience, t, title, actorNam
     type: "charm.combined",
     audience,
     display: { title, lines, icon: "fa-solid fa-wand-magic-sparkles" },
-    payload: { charmIds: entries.map(e => e.charmId) },
+    payload: {
+      charmIds: entries.map(e => e.charmId),
+      undo: { kind: "charm", record: {
+        combined: true, actorId,
+        entries: entries.map(e => ({ charmId: e.charmId, actorId: e.actorId ?? actorId, ledger: e.ledger ?? {} })),
+      } },
+    },
   };
 }
 
@@ -93,7 +103,11 @@ export function attackRolledFields(attack, { flowId, audience, t }) {
     flowId, family: "attack", type: "attack.rolled", audience,
     display: {
       title: t("EX2E.LiveAttackRolled", { actor: attack.actorName, target: attack.targetName || "—", weapon: attack.weaponName }),
-      lines: [successLine(attack.successes, t), t("EX2E.LiveRollPool", { pool: attack.pool, dice: diceFaces(attack.dice) })],
+      lines: [
+        successLine(attack.successes, t),
+        t("EX2E.LiveRollPool", { pool: attack.pool, dice: diceFaces(attack.dice) }),
+        ...(attack.externalPenalty > 0 ? [t("EX2E.LiveAttackPenalty", { penalty: attack.externalPenalty })] : []),
+      ],
       icon: ICON_ATTACK,
     },
     payload: { successes: attack.successes, targetId: attack.targetId },
@@ -184,7 +198,12 @@ export function appliedFields(applied, typeLabel, { flowId, audience, t }) {
       title: t("EX2E.LiveDamageApplied", { target: applied.targetName, damage: applied.rawDamage, type: typeLabel }),
       lines: [], icon: "fa-solid fa-heart-crack",
     },
-    payload: { rawDamage: applied.rawDamage },
+    payload: {
+      rawDamage: applied.rawDamage,
+      ...(applied.healthBefore && applied.targetId ? {
+        undo: { kind: "damage", targetId: applied.targetId, targetName: applied.targetName, before: applied.healthBefore },
+      } : {}),
+    },
   };
 }
 

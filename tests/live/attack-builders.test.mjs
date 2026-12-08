@@ -91,3 +91,15 @@ describe("attack builders", () => {
     expect(n.display.title).toBe("EX2E.LiveDamageNone");
   });
 });
+
+describe("applied event carries undo data", () => {
+  it("holds the health snapshot and the target", () => {
+    const applied = { rawDamage: 4, targetName: "Bob", targetId: "t1", healthBefore: { damage: { lethal: 1 } } };
+    const f = appliedFields(applied, "L", { flowId: "f1", audience: ["u1"], t });
+    expect(f.payload.undo).toEqual({ kind: "damage", targetId: "t1", targetName: "Bob", before: { damage: { lethal: 1 } } });
+  });
+  it("has no undo data when the snapshot is missing", () => {
+    const f = appliedFields({ rawDamage: 4, targetName: "Bob", targetId: "t1" }, "L", { flowId: "f1", audience: ["u1"], t });
+    expect(f.payload.undo).toBeUndefined();
+  });
+});

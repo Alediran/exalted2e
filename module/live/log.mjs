@@ -23,5 +23,5 @@ export class SessionLog {
 }
 
 export function logEntryFromEvent(e) {
-  return { id: e.id, ts: e.ts, flowId: e.flowId, family: e.family, type: e.type, title: e.display.title, lines: [...e.display.lines], icon: e.display.icon };
+  return { id: e.id, ts: e.ts, flowId: e.flowId, family: e.family, type: e.type, title: e.display.title, lines: [...e.display.lines], icon: e.display.icon, undo: e.payload?.undo ?? null };
 }

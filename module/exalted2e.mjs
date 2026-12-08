@@ -98,6 +98,11 @@ Hooks.once("ready", async function () {
       return;
     }
 
+    if (payload?.action === "addOnslaught") {
+      await game.actors.get(payload.actorId)?.addOnslaught();
+      return;
+    }
+
     if (payload?.action === "dispelSpellEffect") {
       const { actorId, effectId } = payload;
       const actor = game.actors.get(actorId);
