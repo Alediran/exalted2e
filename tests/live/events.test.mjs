@@ -24,7 +24,7 @@ describe("buildEvent", () => {
   });
   it("normalises a prompt and gives it an id", () => {
     const e = buildEvent({ type: "t", audience: ["u1"], prompt: { header: "H", choices: [{ id: 1, label: "A" }] } }, { idFn: ids() });
-    expect(e.prompt).toEqual({ id: "id1", header: "H", choices: [{ id: "1", label: "A" }] });
+    expect(e.prompt).toEqual({ id: "id1", header: "H", step: "", choices: [{ id: "1", label: "A" }] });
   });
   it("throws without a type", () => {
     expect(() => buildEvent({ audience: ["u1"] })).toThrow(/type/);
@@ -42,5 +42,14 @@ describe("isValidEvent", () => {
     expect(isValidEvent(buildEvent({ type: "t", audience: ["u1"] }))).toBe(true);
     expect(isValidEvent(null)).toBe(false);
     expect(isValidEvent({ type: "t" })).toBe(false);
+  });
+});
+
+describe("buildEvent prompt step", () => {
+  it("keeps the step key on a prompt and defaults it to an empty string", () => {
+    const withStep = buildEvent({ type: "t", audience: ["u1"], prompt: { step: "attack.defend", choices: [{ id: "a", label: "A" }] } }, { idFn: ids() });
+    expect(withStep.prompt.step).toBe("attack.defend");
+    const without = buildEvent({ type: "t", audience: ["u1"], prompt: { choices: [{ id: "a", label: "A" }] } }, { idFn: ids() });
+    expect(without.prompt.step).toBe("");
   });
 });

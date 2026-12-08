@@ -12,8 +12,7 @@ import {
   computeAttackPool,
   computeAimBonus,
   computeHolyUpgrade,
-  computeAxiomaticUpgrade,
-  computeAttackOutcome
+  computeAxiomaticUpgrade
 } from "./attack-math.mjs";
 import { computeAttackExcellencyCaps } from "./excellency-math.mjs";
 import { bankStuntReward } from "../combat/stunt-payment.mjs";
@@ -25,6 +24,10 @@ import { cardActorKeyId } from "../helpers/card-state.mjs";
 import { getTerrainBonuses } from "../helpers/terrain.mjs";
 import { presentOrLegacy, liveAudience, liveFormat, showDice } from "../live/gate.mjs";
 import { rollEventFields } from "../live/builders.mjs";
+import { buildAttackSnapshot } from "./attack-snapshot.mjs";
+import { renderAttackCardContent, postAttackCard } from "./attack-card.mjs";
+import { startEphemeralAttack } from "../live/attack-start.mjs";
+export { renderAttackCardContent };
 import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
 /**
@@ -1238,8 +1241,6 @@ export class ExaltedRoll {
     // starts in "defense pending" state; the defender picks Dodge or Parry
     // (or the GM enters a manual DV when no target is selected), at which
     // point the card is re-rendered with hit/miss and damage.
-    const typeSuffix          = finalDamageType === "lethal" ? "L" : finalDamageType === "aggravated" ? "A" : "B";
-    const overwhelmingSuffix  = mode.tags?.includes("Overwhelming") ? `/${mode.overwhelming ?? 1}` : "";
     // External penalties (Prone etc.) reduce the SUCCESS tally after the
     // roll — not the pool. Botch detection still reads the unmodified
     // rawSuccesses, so a Prone attacker can still botch even when their
@@ -1255,132 +1256,24 @@ export class ExaltedRoll {
     const attackSuccessBonus  = getAttackSuccessBonusFromCharms(actor);
     const rawDisplaySuccesses = (result.successes ?? 0) - effectiveExternalPenalty + charmAttackBonus.extraAccuracySuccesses + attackSuccessBonus;
     const displaySuccesses = Math.max(0, rawDisplaySuccesses * successMultiplier);
-    const attack = {
-      actorId:             actor.id,
-      actorName:           actor.name,
-      weaponName:          displayName,
-      dice:                result.diceDetails,
-      pool:                result.pool,
-      successes:           displaySuccesses,
-      externalPenalty,
-      botch:               result.botch,
-      stunt:               dialogResult.stunt,
-      moteCost:            totalMoteCost,
-      moteType:            dialogResult.moteType,
-      firstExcDice,
-      secondExcSuccesses,
-      attackerHasThirdExc,
-      attackerExcKey:      excKey,
-      weaponDamage:        (resolvedAmmoItem ? (resolvedAmmoItem.system.damageBonus ?? mode.effectiveDamage) : mode.effectiveDamage) + charmAttackBonus.extraDamageDice + (sys.bonuses?.damageBonus ?? 0),
-      postSoakDamageDice:  (charmAttackBonus.extraPostSoakDamageDice || 0) +
-        activatedCharmItems
-          .filter(c => c.system?.postSoakDamageBonus?.enabled)
-          .reduce((sum, c) => sum + _evalInt(c.system.postSoakDamageBonus.formula, rollData), 0),
-      minimumDamage:       getMinimumDamageFromCharms(actor),
-      rawDamageBonus:      aggregateRawDamageBonusFromCharms(actor),
-      essenceDrain:        getEssenceDrainFromCharms(actor),
-      targetWillpowerDrain: getTargetWillpowerDrainFromCharms(actor),
-      extraSuccessMultiplier: getExtraSuccessMultiplierFromCharms(actor),
-      rawDamageMultiplier:      getRawDamageMultiplierFromCharms(actor),
-      postSoakDamageMultiplier: getPostSoakDamageMultiplierFromCharms(actor),
-      damageSuccessMultiplier:  getDamageSuccessMultiplierFromCharms(actor),
-      ignoreSoak:               getIgnoreSoakFromCharms(actor),
-      harmImmaterial:        getHarmImmaterialFromCharms(actor)
-        || activatedCharmItems.some(c => c.system?.harmImmaterial === true),
-      spiritAggravatedDamage: activatedCharmItems.some(c => c.system?.spiritAggravatedDamage === true),
-      guaranteedHit:         activatedCharmItems.some(c => c.system?.guaranteedHit === true),
-      upgradeWeaponRange:    hasUpgradeWeaponRangeFromCharms(actor) || null,
-      guaranteedKnockback:   (() => {
-        const c = activatedCharmItems.find(c => c.system?.guaranteedKnockback?.enabled);
-        return c ? { enabled: true, distanceFormula: c.system.guaranteedKnockback.distanceFormula } : null;
-      })(),
-      automaticKnockdown:    activatedCharmItems.some(c => c.system?.automaticKnockdown === true),
-      isUnexpected,
-      attackerMovement:      (() => {
-        const c = activatedCharmItems.find(c => c.system?.attackerMovement?.enabled);
-        return c ? { enabled: true, formula: c.system.attackerMovement.formula } : null;
-      })(),
-      damageType:          finalDamageType,
-      damageTypeLabel:     `${typeSuffix}${overwhelmingSuffix}`,
-      // Originating type before the Holy-vs-CoD upgrade, plus a flag the
-      // card uses to surface the upgrade. Unset for normal attacks.
-      originalDamageType:  (holyUpgraded || axiomaticUpgraded) ? mode.damageType : null,
-      holyUpgraded,
-      axiomaticUpgraded,
-      // Instant-duration charm attacks publish their full damage value —
-      // Strength isn't auto-added, same spirit as the accuracy rule above.
-      // Longer-duration charms drop a real weapon and get the default
-      // melee-adds-Strength behaviour.
-      addStrength:         isMelee && !isInstantCharmAttack,
-      strengthValue:       strVal,
-      overwhelming:        mode.overwhelming ?? 1,
-      targetId,
-      targetKeyId,
-      targetName,
-      targetDodgeDV,
-      targetParryDV,
-      targetBaseDodgeDV,
-      targetBaseParryDV,
-      unblockable,
-      undodgeable,
-      targetSoak,
-      targetArmorSoak,
-      targetHardness,
-      targetNumber:    attackTargetNumber,
-      soakPiercing:    charmAttackBonus.soakPiercing   || 0,
-      ignoresArmor:    charmAttackBonus.ignoresArmor   || false,
-      ammoSoakMod:     resolvedAmmoItem?.system?.soakMod ?? "normal",
-      // M2c — soakReductionOnHit: aggregate from activated charms, applied to target on hit
-      soakReductionOnHit: (() => {
-        let bashing = 0, lethal = 0, duration = "untilNextAction";
-        for (const c of activatedCharmItems) {
-          const sr = c.system?.soakReductionOnHit;
-          if (!sr?.enabled) continue;
-          bashing  += sr.bashingReduction ?? 0;
-          lethal   += sr.lethalReduction  ?? 0;
-          if (sr.duration) duration = sr.duration;
-        }
-        return (bashing || lethal) ? { bashing, lethal, duration } : null;
-      })(),
-      // M2d — damageDrivenPenalty: captured from activated charms, applied after damage is dealt
-      damageDrivenPenalty: (() => {
-        const c = activatedCharmItems.find(c => c.system?.damageDrivenPenalty?.enabled);
-        if (!c) return null;
-        const ddp = c.system.damageDrivenPenalty;
-        return { perHL: ddp.perHL ?? 1, scope: ddp.scope ?? "all" };
-      })(),
-      attackCharms:            activatedCharms.map(c => c.name),
-      isCounterattack:         !!options.isCounterattack,
-      isHomingReattack:        !!options.isHomingReattack,
-      weaponId,
-      modeIndex,
-      homingAttack:            !options.isHomingReattack && activatedCharmItems.some(c => c.system?.homingAttack === true),
-      originalAttackMessageId: options.originalAttackMessageId ?? null,
-      defense:             null,
-      extraActionsAvailable: charmExtraMax || null,
-      extraActionMoteCost:   extraActionMoteCost || null,
-      extraActionMoteType:   extraActionMoteCost > 0 ? (dialogResult.moteType ?? "peripheral") : null,
-      effectiveSpeed:        charmSpeed !== baseSpeed ? charmSpeed : null,
-      aimBonus:              aimBonus || null,
-      rangeBand:             rangeBand || null,
-      rangePenalty:          charmAttackBonus.ignoreRangeBand ? null : (rangePenalty || null),
-      rangeBandLabel:        rangeBand
-        ? game.i18n.localize(game.exalted2e.EX2E.rangeBands.find(b => b.key === rangeBand)?.labelKey ?? "")
-        : null,
-      terrainAttackerDice:   terrainBonus.attackerDiceBonus  || null,
-      terrainDefenderDV:     terrainBonus.defenderDVBonus    || null,
-      terrainDefenderSoak:   terrainBonus.defenderSoakBonus  || null,
-    };
-
-    const content = await renderAttackCardContent(attack);
-
-    const message = await ChatMessage.create({
-      content,
-      rolls:   [result.foundryRoll],
-      sound:   CONFIG.sounds.dice,
-      speaker: ChatMessage.getSpeaker({ actor }),
-      flags:   { exalted2e: { attack } }
+    const rangeBandLabel = rangeBand
+      ? game.i18n.localize(game.exalted2e.EX2E.rangeBands.find(b => b.key === rangeBand)?.labelKey ?? "")
+      : null;
+    const attack = buildAttackSnapshot({
+      actor, sys, rollData, evalInt: _evalInt, options, weaponId, modeIndex, mode, displayName,
+      result, displaySuccesses, externalPenalty, dialogResult, totalMoteCost,
+      firstExcDice, secondExcSuccesses, attackerHasThirdExc, excKey, resolvedAmmoItem,
+      charmAttackBonus, activatedCharmItems, activatedCharms, isUnexpected,
+      finalDamageType, holyUpgraded, axiomaticUpgraded, isMelee, isInstantCharmAttack, strVal,
+      targetId, targetKeyId, targetName, targetDodgeDV, targetParryDV, targetBaseDodgeDV, targetBaseParryDV,
+      unblockable, undodgeable, targetSoak, targetArmorSoak, targetHardness, attackTargetNumber,
+      charmExtraMax, extraActionMoteCost, charmSpeed, baseSpeed, aimBonus, rangeBand, rangePenalty,
+      rangeBandLabel, terrainBonus,
     });
+
+    // Ephemeral mode: a supported attack runs as an in-memory flow and posts no card.
+    const handle  = await startEphemeralAttack({ actor, targetActor, attack, result, mode });
+    const message = handle ? null : await postAttackCard({ actor, attack, result });
     await bankStuntReward(actor, {
       stunt:              dialogResult.stunt,
       advancesMotivation: dialogResult.advancesMotivation ?? false,
@@ -1414,7 +1307,7 @@ export class ExaltedRoll {
       }
     }
 
-    return message;
+    return handle ?? message;
   }
 
   /**
@@ -1857,25 +1750,6 @@ export class ExaltedRoll {
 
     return message;
   }
-}
-
-/**
- * Render the attack-result chat card from a stored attack snapshot.
- *
- * Computes defense-dependent fields (threshold, hit, raw damage pool) when
- * the defender has chosen a defense, and returns HTML ready to post or
- * update into a ChatMessage. Shared between the initial post (pre-defense)
- * and the re-render triggered when the defender picks Dodge or Parry.
- *
- * @param {object} attack  Snapshot stored in flags.exalted2e.attack
- * @returns {Promise<string>} Rendered HTML
- */
-export async function renderAttackCardContent(attack) {
-  const data = computeAttackOutcome(attack);
-  return foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/attack-result.hbs",
-    data
-  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

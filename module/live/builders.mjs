@@ -76,3 +76,149 @@ export function combinedActivationFields(entries, { audience, t, title, actorNam
     payload: { charmIds: entries.map(e => e.charmId) },
   };
 }
+
+// ── Attack flow events (Phase 4c) ───────────────────────────────────────────
+
+export const ATTACK_STEP = Object.freeze({
+  DEFEND: "attack.defend", DAMAGE: "attack.damage", APPLY: "attack.apply", KNOCKDOWN: "attack.knockdown",
+});
+
+const diceFaces = dice => (dice ?? []).map(d => (typeof d === "object" ? d.face : d)).join(" ");
+const successLine = (n, t) => (n === 1 ? t("EX2E.LiveRollSuccessOne") : t("EX2E.LiveRollSuccesses", { count: n }));
+const ICON_ATTACK = "fa-solid fa-khanda";
+
+/** Toast: the attack roll. */
+export function attackRolledFields(attack, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "attack.rolled", audience,
+    display: {
+      title: t("EX2E.LiveAttackRolled", { actor: attack.actorName, target: attack.targetName || "—", weapon: attack.weaponName }),
+      lines: [successLine(attack.successes, t), t("EX2E.LiveRollPool", { pool: attack.pool, dice: diceFaces(attack.dice) })],
+      icon: ICON_ATTACK,
+    },
+    payload: { successes: attack.successes, targetId: attack.targetId },
+  };
+}
+
+/** Modal for the defender side: Dodge, Parry or Take the hit. */
+export function defensePromptFields(attack, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "attack.defend", audience,
+    display: {
+      title: t("EX2E.LiveDefendTitle", { target: attack.targetName }),
+      lines: [successLine(attack.successes, t)],
+      icon: ICON_ATTACK,
+    },
+    payload: { stepInput: { attack, targetId: attack.targetId } },
+    prompt: {
+      header: t("EX2E.LiveDefendHeader", { actor: attack.actorName, weapon: attack.weaponName, successes: attack.successes }),
+      step: ATTACK_STEP.DEFEND,
+      choices: [
+        { id: "dodge", label: t("EX2E.LiveDefendDodge", { dv: attack.targetDodgeDV }) },
+        { id: "parry", label: t("EX2E.LiveDefendParry", { dv: attack.targetParryDV }) },
+        { id: "hit",   label: t("EX2E.LiveDefendTakeHit") },
+      ],
+    },
+  };
+}
+
+/** Toast: how the defense came out. `outcome` is computeAttackOutcome(attack). */
+export function defenseResultFields(attack, outcome, { flowId, audience, t }) {
+  const dv = attack.defense?.dv ?? 0;
+  const lines = [t("EX2E.LiveDefenseVs", { successes: attack.successes, type: attack.defense?.type ?? "manual", dv })];
+  if (outcome.perfectDefense && attack.perfectDefenseCharm) lines.push(t("EX2E.LiveDefensePerfect", { charm: attack.perfectDefenseCharm }));
+  if (outcome.hardnessStops) lines.push(t("EX2E.LiveHardnessStops", { pool: outcome.rawDamagePool, hardness: attack.targetHardness ?? 0 }));
+  const title = outcome.hit
+    ? t("EX2E.LiveDefenseHit", { threshold: outcome.threshold })
+    : t("EX2E.LiveDefenseMiss", { margin: Math.max(0, dv - attack.successes) });
+  return {
+    flowId, family: "attack", type: "attack.defense", audience,
+    display: { title, lines, icon: ICON_ATTACK },
+    payload: { hit: !!outcome.hit, threshold: outcome.threshold ?? 0 },
+  };
+}
+
+/** Modal for the attacker side: roll damage. `stepInput` is what the handler needs. */
+export function damagePromptFields(attack, outcome, { flowId, audience, t, stepInput }) {
+  return {
+    flowId, family: "attack", type: "attack.damage", audience,
+    display: {
+      title: t("EX2E.LiveDamageTitle", { target: attack.targetName }),
+      lines: [t("EX2E.LiveDamagePoolLine", { pool: outcome.rawDamagePool, soak: outcome.effectiveTargetSoak })],
+      icon: ICON_ATTACK,
+    },
+    payload: { stepInput },
+    prompt: { step: ATTACK_STEP.DAMAGE, choices: [{ id: "roll", label: t("EX2E.LiveDamageRollChoice") }] },
+  };
+}
+
+/** Toast: the damage roll. `dmg` is the rollDamageStep result. */
+export function damageResultFields(attack, dmg, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "attack.damageRolled", audience,
+    display: {
+      title: t("EX2E.LiveDamageRolled", { damage: dmg.rawDamage, type: dmg.damageResult.damageTypeLabel }),
+      lines: [t("EX2E.LiveRollPool", { pool: dmg.effectivePool, dice: diceFaces(dmg.damageResult.diceDetails) })],
+      icon: ICON_ATTACK,
+    },
+    payload: { rawDamage: dmg.rawDamage },
+  };
+}
+
+/** Modal for the defender side: apply the damage. */
+export function applyPromptFields(attack, damageResult, { flowId, audience, t, stepInput }) {
+  const vars = { damage: damageResult.rawDamage, type: damageResult.damageTypeLabel };
+  return {
+    flowId, family: "attack", type: "attack.apply", audience,
+    display: { title: t("EX2E.LiveApplyTitle", { target: attack.targetName }), lines: [t("EX2E.LiveApplyLine", vars)], icon: ICON_ATTACK },
+    payload: { stepInput },
+    prompt: { step: ATTACK_STEP.APPLY, choices: [{ id: "apply", label: t("EX2E.LiveApplyChoice", vars) }] },
+  };
+}
+
+/** Toast: damage was applied. `applied` is the apply step result. */
+export function appliedFields(applied, typeLabel, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "attack.applied", audience,
+    display: {
+      title: t("EX2E.LiveDamageApplied", { target: applied.targetName, damage: applied.rawDamage, type: typeLabel }),
+      lines: [], icon: "fa-solid fa-heart-crack",
+    },
+    payload: { rawDamage: applied.rawDamage },
+  };
+}
+
+/** Toast: knockback, stun, knockdown pending. Null when nothing fired. */
+export function knockbackFields(resolution, targetName, { flowId, audience, t }) {
+  if (!resolution) return null;
+  const lines = [];
+  if (resolution.fired) lines.push(t("EX2E.LiveKnockbackFired", { distance: resolution.distance }));
+  if (resolution.stunFired) lines.push(t("EX2E.LiveStunned", { target: targetName }));
+  if (resolution.knockdownPending) lines.push(t("EX2E.LiveKnockdownPending", { target: targetName }));
+  if (resolution.knockdownResolution === "auto-knocked-down") lines.push(t("EX2E.LiveKnockdownFailed", { target: targetName }));
+  if (!lines.length) return null;
+  return {
+    flowId, family: "attack", type: "attack.knockback", audience,
+    display: { title: targetName, lines, icon: "fa-solid fa-person-falling" },
+    payload: { resolution },
+  };
+}
+
+/** Modal for the defender side: roll knockdown resist. */
+export function knockdownPromptFields(targetName, { flowId, audience, t, stepInput }) {
+  return {
+    flowId, family: "attack", type: "attack.knockdown", audience,
+    display: { title: t("EX2E.LiveKnockdownPending", { target: targetName }), lines: [], icon: "fa-solid fa-person-falling" },
+    payload: { stepInput },
+    prompt: { step: ATTACK_STEP.KNOCKDOWN, choices: [{ id: "roll", label: t("EX2E.LiveKnockdownChoice") }] },
+  };
+}
+
+/** A plain toast in the attack family. */
+export function noticeFields(key, data, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "attack.notice", audience,
+    display: { title: data ? t(key, data) : t(key), lines: [], icon: ICON_ATTACK },
+    payload: {},
+  };
+}

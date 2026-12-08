@@ -212,3 +212,63 @@ export function computeAttackOutcome(attack) {
 
   return data;
 }
+
+// ── Damage roll math (from the card's Roll Damage button) ───────────────────
+
+/**
+ * The pool the damage roll uses, before the defender's per-mote reduction and before
+ * post-soak dice. Mirrors the .btn-roll-damage handler exactly.
+ * @param {object} p
+ * @param {number} p.damagePool                 pre-soak pool from the card
+ * @param {number} [p.rawDamageBonus=0]         added before soak
+ * @param {boolean} [p.applyCoD=false]          attacker is a Creature of Darkness and a target exists
+ * @param {number} [p.codReduction=0]           defender charm reduction (used only when applyCoD)
+ * @param {number} [p.soak=0]
+ * @param {number} [p.overwhelming=0]
+ * @param {number} [p.minimumDamage=0]
+ * @param {number} [p.defenderMinDamageReduction=0]
+ * @param {boolean} [p.ignoreSoak=false]
+ * @param {number} [p.postSoakDamageMultiplier=1]
+ * @param {number} [p.defenderPostSoakReduction=0]
+ * @returns {{ damagePool: number, scaledPostSoakPool: number }}
+ */
+export function computeDamageRollPool({
+  damagePool, rawDamageBonus = 0, applyCoD = false, codReduction = 0, soak = 0,
+  overwhelming = 0, minimumDamage = 0, defenderMinDamageReduction = 0, ignoreSoak = false,
+  postSoakDamageMultiplier = 1, defenderPostSoakReduction = 0,
+}) {
+  let pool = damagePool + rawDamageBonus;
+  if (applyCoD) pool = Math.max(0, pool - codReduction);
+  const effectiveMinimumDamage = Math.max(0, minimumDamage - defenderMinDamageReduction);
+  const postSoakPool = ignoreSoak
+    ? Math.max(pool, overwhelming, effectiveMinimumDamage)
+    : Math.max(pool - soak, overwhelming, effectiveMinimumDamage);
+  const scaledPostSoakPool = Math.max(0, Math.floor(postSoakPool * postSoakDamageMultiplier) - defenderPostSoakReduction);
+  return { damagePool: pool, scaledPostSoakPool };
+}
+
+/**
+ * Count damage successes (10 = 2, 7-9 = 1, each times the multiplier) and tag each die.
+ * @param {number[]} dice
+ * @param {number} [damageSuccessMultiplier=1]
+ * @returns {{ rawDamage: number, diceDetails: {face:number, succs:number, cls:string}[] }}
+ */
+export function tallyDamageDice(dice, damageSuccessMultiplier = 1) {
+  let rawDamage = 0;
+  const diceDetails = [];
+  for (const face of dice) {
+    let succs = 0;
+    let cls   = "";
+    if (face === 10)       { succs = 2 * damageSuccessMultiplier; cls = "double-success"; rawDamage += succs; }
+    else if (face >= 7)    { succs = 1 * damageSuccessMultiplier; cls = "success";        rawDamage += succs; }
+    else if (face === 1)   { cls = "one"; }
+    else                   { cls = "miss"; }
+    diceDetails.push({ face, succs, cls });
+  }
+  return { rawDamage, diceDetails };
+}
+
+/** One-letter damage type label: L, A or B. */
+export function damageTypeLabelFor(damageType) {
+  return damageType === "lethal" ? "L" : damageType === "aggravated" ? "A" : "B";
+}

@@ -22,10 +22,22 @@ import { evaluateCharmFormula } from "../documents/item.mjs";
 export async function resolveKnockbackChain(message, { effectivePool, rawDamage } = {}) {
   const attack = message?.flags?.exalted2e?.attack;
   if (!attack) return;
+  const resolution = await computeKnockbackResolution(attack, { effectivePool, rawDamage });
+  if (resolution) await _persistAndRerender(message, resolution);
+}
 
+/**
+ * Compute and apply the knockback / knockdown / stun side effects for an attack, without
+ * touching a ChatMessage. Returns the resolution object, or null when nothing fired.
+ *
+ * @param {object} attack  The attack snapshot (message.flags.exalted2e.attack).
+ * @param {{effectivePool:number, rawDamage:number}} damageInfo
+ * @returns {Promise<object|null>}
+ */
+export async function computeKnockbackResolution(attack, { effectivePool, rawDamage } = {}) {
   const targetActor   = attack.targetId ? game.actors.get(attack.targetId) : null;
   const attackerActor = attack.actorId  ? game.actors.get(attack.actorId)  : null;
-  if (!targetActor || targetActor.type !== "character") return;
+  if (!targetActor || targetActor.type !== "character") return null;
 
   // ── Guaranteed knockback (e.g. Forceful Arrow) ────────────────────
   if (attack.guaranteedKnockback?.enabled && rawDamage > 0 && attackerActor) {
@@ -41,9 +53,9 @@ export async function resolveKnockbackChain(message, { effectivePool, rawDamage 
         knockdownResolution: null,
         stunFired:           false
       };
-      await _persistAndRerender(message, resolution);
+      return resolution;
     }
-    return;
+    return null;
   }
 
   const { sta, res, dex, ath } = _readDefenderStats(targetActor);
@@ -103,8 +115,9 @@ export async function resolveKnockbackChain(message, { effectivePool, rawDamage 
       knockdownResolution,
       stunFired:           stun.triggered
     };
-    await _persistAndRerender(message, resolution);
+    return resolution;
   }
+  return null;
 }
 
 /**
@@ -238,4 +251,15 @@ async function _persistAndRerender(message, resolution) {
     "flags.exalted2e.attack.knockback": resolution,
     content
   });
+}
+
+/**
+ * Roll the knockdown resist for an actor and apply Prone when it fails.
+ * Used by the ephemeral attack flow. The card path keeps onKnockdownResistClick.
+ * @returns {Promise<boolean>} true when the actor passed
+ */
+export async function resolveKnockdownResist(targetActor) {
+  const passed = await _rollKnockdownResist(targetActor);
+  if (!passed) await _applyProneStatus(targetActor);
+  return passed;
 }

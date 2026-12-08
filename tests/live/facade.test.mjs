@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { emit, isEnabled, audienceForActors, flows } from "../../module/live/live.mjs";
+import { emit, isEnabled, audienceForActors, flows, registerStep, runStepLocal } from "../../module/live/live.mjs";
 
 describe("live facade (setting off)", () => {
   beforeEach(() => { game.settings.get = () => false; });
@@ -24,6 +24,12 @@ describe("live facade (setting off)", () => {
     ] };
     const actor = { testUserPermission: (u) => u.id === "p1" };
     expect(audienceForActors([actor]).sort()).toEqual(["gm", "p1"]);
+  });
+
+  it("runs a registered step locally and rejects an unknown one", async () => {
+    registerStep("test.step", async ({ event, choice }) => ({ got: event.payload.stepInput, choice, step: event.prompt.step }));
+    expect(await runStepLocal("test.step", { a: 1 })).toEqual({ got: { a: 1 }, choice: "local", step: "test.step" });
+    await expect(runStepLocal("nope", {})).rejects.toThrow(/unknown live step/);
   });
 
   it("exposes a flow store", () => {

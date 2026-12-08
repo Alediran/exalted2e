@@ -29,6 +29,7 @@ import { registerLiveUiHooks } from "./hooks/live-ui.mjs";
 import { wireDescriptionLangToggle } from "./ui/description-lang-toggle.mjs";
 import { handleSetCardStateRequest } from "./helpers/card-state.mjs";
 import { wireLive } from "./live/live.mjs";
+import { wireLiveAttack } from "./live/attack-wire.mjs";
 
 // ── Init Hook ──────────────────────────────────────────────────────────────
 Hooks.once("init", function () {
@@ -69,6 +70,7 @@ Hooks.once("ready", async function () {
 
   wireAttackSuccess();
   wireLive();
+  wireLiveAttack();
 
   // ── Socket: GM proxy for countermagic operations on foreign documents ───
   game.socket.on("system.exalted2e", async (payload) => {

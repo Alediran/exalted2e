@@ -10,13 +10,12 @@ import { ex2eCan }          from "../helpers/permissions.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
 import { isOathBotchEligible } from "../helpers/oath-botch.mjs";
 import { applyCardState, getCardState, setCardState, beginCardAction, endCardAction, cardActorKeyId, resolveCardActor } from "../helpers/card-state.mjs";
-import { computeAttackOutcome } from "../rolls/attack-math.mjs";
 import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { buildOathBotchHtml, buildAreaResistHtml } from "../helpers/inline-cards.mjs";
 import { planLedgerRefund } from "../rolls/activation-ledger.mjs";
 import { countSuccesses }   from "../rolls/dice-math.mjs";
-import { isCharmPassivelyActive, aggregatePostSoakDamageReductionFromCharms, aggregateMinimumDamageReductionFromCharms, aggregateCoDRawDamageReductionFromCharms, getPostSoakDamageReductionPerMoteFromCharms, hasShapingImmunityFromCharms, hasLimitBreakInfluenceImmunityFromCharms, getIntimacyProtectionFromCharms } from "../rolls/charm-passive-math.mjs";
+import { hasShapingImmunityFromCharms, hasLimitBreakInfluenceImmunityFromCharms, getIntimacyProtectionFromCharms } from "../rolls/charm-passive-math.mjs";
 import {
   applySocialInfluenceEffects,
   clearSocialInfluenceEffects
@@ -26,6 +25,10 @@ import {
   applyRefundMath
 } from "../rolls/motivation-break-math.mjs";
 import { resolveKnockbackChain, onKnockdownResistClick } from "../combat/knockback.mjs";
+import {
+  tryFireAttackSuccess, applyOnHitSoakReduction,
+  runDefenseStep, rollDamageStep, applyDamageStep,
+} from "../combat/attack-steps.mjs";
 import { resolveStep2, computeMdvExcellencyCaps } from "../rolls/social-attack-math.mjs";
 import { Step2SocialDefenseDialog } from "../dialogs/step2-social-defense-dialog.mjs";
 import { computeGmRollPool } from "../dialogs/gm-roll-pool-dialog.mjs";
@@ -140,141 +143,6 @@ export async function _resolveActOfVillainy(message, successes) {
     content,
     flags: { exalted2e: { actOfVillainy: { ...aov, rolled: true } } }
   });
-}
-
-// ── Attack-success hook helper ─────────────────────────────────────────────
-function _tryFireAttackSuccess(newAttack) {
-  if (newAttack.attackSuccessFired) return;
-  const outcome = computeAttackOutcome(newAttack);
-  if (!outcome.showResolution || !outcome.hit) return;
-  newAttack.attackSuccessFired = true;
-  Hooks.callAll("exalted2e.attackSuccess", { attackerActorId: newAttack.actorId, attack: newAttack });
-}
-
-// ── Per-damage-level targetEffect helper ──────────────────────────────────
-async function _applyPerDamageLevelEffects(message, targetActor, rawDamage) {
-  if (!rawDamage || rawDamage <= 0) return;
-  const attack = message.flags?.exalted2e?.attack;
-  const attackerActor = game.actors.get(attack?.actorId);
-  if (!attackerActor || !attack?.attackCharms?.length) return;
-  for (const name of attack.attackCharms) {
-    const charm = attackerActor.items.find(i => i.name === name);
-    const te = charm?.system?.targetEffect;
-    if (!te?.enabled || !te.perDamageLevel || te.trigger !== "onHit") continue;
-    await targetActor.applyCharmTargetEffect(scaleTargetEffectByDamage(te, rawDamage));
-  }
-}
-
-// ── On-damage-dealt mote recovery helper (Ravening Mouth family) ──────────
-async function _applyDamageDealtMoteRecovery(message, targetActor, rawDamage) {
-  if (!rawDamage || rawDamage <= 0) return;
-  const attack = message.flags?.exalted2e?.attack;
-  const attackerActor = game.actors.get(attack?.actorId);
-  if (!attackerActor || attackerActor.type !== 'character') return;
-  if (!attack?.attackCharms?.length) return;
-
-  const charms = attack.attackCharms
-    .map(n => attackerActor.items.find(i => i.name === n))
-    .filter(c => c?.system?.moteRecovery?.enabled && c.system.moteRecovery.event === 'onDamageDealt');
-  if (!charms.length) return;
-
-  for (const charm of charms) {
-    const mr = charm.system.moteRecovery;
-    if (mr.sentientOnly && !isActorSentient(targetActor.type, targetActor.system?.npcType)) continue;
-    const rollData = attackerActor.getRollData() ?? {};
-    const base = evaluateCharmFormula(mr.formula, rollData, 0);
-    const capped = computeMoteRecoveryAmount(mr, base, rawDamage);
-    if (capped <= 0) continue;
-    if (mr.action === 'gainOverdrive') {
-      await attackerActor.addOverdriveMotes(capped);
-    } else {
-      const pool = mr.action === 'recoverPersonal' ? 'personal' : 'peripheral';
-      await attackerActor.recoverMotes(capped, pool);
-    }
-  }
-}
-
-// ── M2c — On-hit soak reduction (Throat-Baring Hold family) ──────────────────
-async function _applyOnHitSoakReduction(newAttack, targetActor) {
-  const sr = newAttack.soakReductionOnHit;
-  if (!sr || (!sr.bashing && !sr.lethal) || !targetActor) return;
-  const outcome = computeAttackOutcome(newAttack);
-  if (!outcome.hit) return;
-  const changes = [];
-  if (sr.bashing) changes.push({ key: "system.bonuses.soakReductionBashing", type: "add", value: String(sr.bashing) });
-  if (sr.lethal)  changes.push({ key: "system.bonuses.soakReductionLethal",  type: "add", value: String(sr.lethal)  });
-  const { initialRemainingActions } = await import("../helpers/charm-deactivation.mjs");
-  const duration = sr.duration ?? "untilNextAction";
-  const _ra = initialRemainingActions(duration);
-  await targetActor.createEmbeddedDocuments("ActiveEffect", [{
-    name:     game.i18n.localize("EX2E.SoakReductionOnHit"),
-    img:      "icons/svg/shield.svg",
-    disabled: false,
-    transfer: false,
-    changes,
-    flags:    { exalted2e: { soakReductionOnHit: true, charmDuration: duration, ...(_ra !== null ? { remainingActions: _ra } : {}) } }
-  }]);
-}
-
-// ── M2d — Damage-driven penalty (Joint-Wounding Attack family) ────────────────
-async function _applyDamageDrivenPenalty(message, targetActor, rawDamage) {
-  if (!rawDamage || rawDamage <= 0 || !targetActor) return;
-  const attack = message.flags?.exalted2e?.attack;
-  const ddp = attack?.damageDrivenPenalty;
-  if (!ddp) return;
-  const penalty = Math.max(1, Math.floor(rawDamage * (ddp.perHL ?? 1)));
-  const SCOPE_MAP = { physicalAttributes: "physical", mentalAttributes: "mental", all: "all" };
-  const penaltyType = SCOPE_MAP[ddp.scope] ?? "all";
-  await targetActor.createEmbeddedDocuments("ActiveEffect", [{
-    name:     game.i18n.localize("EX2E.DamageDrivenPenalty"),
-    img:      "icons/svg/regen.svg",
-    disabled: false,
-    transfer: false,
-    flags:    { exalted2e: { internalPenalty: { type: penaltyType, value: penalty }, charmDuration: "untilNextAction" } }
-  }]);
-}
-
-// ── Overdrive on-damage-rolled mote recovery (Essence-Gathering Temper family) ──
-async function _applyOverdriveDamageRecovery(targetActor, effectivePool) {
-  if (!targetActor || targetActor.type !== "character" || effectivePool <= 0) return;
-
-  const charms = (targetActor.items ?? []).filter(c =>
-    c.type === "charm"
-    && isCharmPassivelyActive(c)
-    && c.system?.moteRecovery?.enabled
-    && c.system.moteRecovery.event === "onDamageRolled"
-    && (c.system.moteRecovery.overdriveDiceMultiplier ?? 0) > 0
-  );
-  if (!charms.length) return;
-
-  const rollData = targetActor.getRollData?.() ?? {};
-
-  for (const charm of charms) {
-    const mr        = charm.system.moteRecovery;
-    const totalDice = effectivePool * (mr.overdriveDiceMultiplier ?? 1);
-    const roll      = new Roll(`${totalDice}d10`);
-    await roll.evaluate();
-
-    if (game.dice3d?.showForRoll) {
-      await game.dice3d.showForRoll(roll, game.user, true);
-    } else {
-      const audio = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
-      audio?.play({ src: CONFIG.sounds.dice, volume: game.settings.get("core", "globalInterfaceVolume") ?? 0.8, autoplay: true, loop: false }, true);
-    }
-
-    let successes = countSuccesses(roll.terms[0].results.map(r => r.result));
-    if (mr.overdriveStaminaCap) successes = Math.min(successes, rollData.sta ?? 0);
-
-    const motesPerSuccess = (evaluateCharmFormula(mr.formula, rollData, 0) | 0);
-    const total = Math.min(successes * motesPerSuccess, mr.maxRecovery ?? 20);
-    if (total <= 0) continue;
-
-    const pool = mr.action === "recoverPersonal" ? "personal" : "peripheral";
-    await targetActor.recoverMotes(total, pool);
-    ui.notifications.info(
-      game.i18n.format("EX2E.OverdriveRecoveryMessage", { name: targetActor.name, charm: charm.name, successes, motes: total })
-    );
-  }
 }
 
 // ── Status-resist card helper ──────────────────────────────────────────────
@@ -1122,219 +990,11 @@ export function registerChatCardHooks() {
           ui.notifications.warn(game.i18n.localize("EX2E.DefenseNotAllowed"));
           return;
         }
-        const baseDV = defenseType === "dodge" ? attack.targetDodgeDV : attack.targetParryDV;
-
-        // If the target has a sustained perfect defense AE active (from a
-        // non-instant charm toggled on earlier in the scene), apply it
-        // automatically — no Step 2 dialog needed.
-        const sustainedPD = targetActor.effects.find(
-          e => !e.disabled && e.flags?.exalted2e?.sustainedPerfectDefense
-        );
-        if (sustainedPD) {
-          const pdt = sustainedPD.flags.exalted2e.sustainedPerfectDefense.type;
-          const newAttack = {
-            ...attack,
-            defense:                  { type: defenseType, dv: baseDV },
-            defenseCharms:            [sustainedPD.name],
-            defenderHasThirdExc:      false,
-            defenderExcKey:           "",
-            defenderFirstExcDice:     0,
-            defenderSecondExcSucc:    0,
-            defenderHasCounterattack: false,
-            perfectDefenseCharm:      sustainedPD.name,
-            perfectDefenseType:       pdt
-          };
-          _tryFireAttackSuccess(newAttack);
-          const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
-          const content = await renderAttackCardContent(newAttack);
-          await message.update({ content, flags: { exalted2e: { attack: newAttack } } });
-          return;
-        }
-
-        // Filter the defender's Reflexive Step-2 Charms and pass them to the
-        // dialog. The dialog opens every time the defender picks a defense —
-        // it doubles as the confirmation step and renders an empty-state
-        // message when no applicable charms exist.
-        const allStep2 = targetActor.items.filter(i =>
-          i.type === "charm" &&
-          i.system.charmType === "reflexive" &&
-          (i.system.steps ?? []).includes(2)
-        );
-
-        // Determine the ability key relevant to this defense so we can locate
-        // matching Excellency charms. Ability-based exalts key excellencies to
-        // the ability (dodge / melee / martialArts); Lunars & Alchemicals key
-        // them to the attribute (dexterity).
-        const tSys        = targetActor.system;
-        const isAttrBased = ["lunar", "alchemical"].includes(tSys.exaltType);
-        const dex         = tSys.attributes?.dexterity?.value ?? 0;
-        const meleeVal    = tSys.abilities?.melee?.value       ?? 0;
-        const maVal       = tSys.abilities?.martialArts?.value ?? 0;
-        const abilKey     = isAttrBased ? "dexterity"
-                          : defenseType === "dodge" ? "dodge"
-                          : (maVal > meleeVal ? "martialArts" : "melee");
-        const abilVal     = isAttrBased ? 0 : (tSys.abilities?.[abilKey]?.value ?? 0);
-        const keyVal      = dex + abilVal;
-
-        // Pull the First/Second Excellency charms keyed to this ability out of
-        // the regular list so they render as input sections instead of
-        // checkboxes (mirrors the Attack Dialog's pattern).
-        const firstExcCharm  = allStep2.find(c => c.system.excellency === "first"  && c.system.ability === abilKey);
-        const secondExcCharm = allStep2.find(c => c.system.excellency === "second" && c.system.ability === abilKey);
-        const excIds         = new Set([firstExcCharm, secondExcCharm].filter(Boolean).map(c => c.id));
-
-        // Only offer charms keyed to abilities that actually apply to this
-        // defense: Dodge charms for Dodge, Melee/Martial Arts for Parry.
-        // Lunars & Alchemicals key defensive charms to Dexterity.
-        const relevantAbilities = isAttrBased
-          ? new Set(["dexterity"])
-          : defenseType === "dodge"
-            ? new Set(["dodge"])
-            : new Set(["melee", "martialArts"]);
-        const regularCharms = allStep2.filter(c =>
-          !excIds.has(c.id) && (
-            relevantAbilities.has(c.system.ability) ||
-            c.system.perfectDefenseType === "soak"
-          )
-        );
-
-        const { Step2DefenseDialog } = await import("../dialogs/step2-defense-dialog.mjs");
-        const result = await Step2DefenseDialog.prompt({
-          charms:        regularCharms,
-          defenseType,
-          dv:            baseDV,
-          targetName:    attack.targetName,
-          excellency:    { first: !!firstExcCharm, second: !!secondExcCharm },
-          firstExcMax:   keyVal,
-          secondExcMax:  Math.ceil(keyVal / 2),
-          firstExcLabel: firstExcCharm
-            ? firstExcCharm.name
-            : game.i18n.localize("EX2E.FirstExcellency"),
-          secondExcLabel: secondExcCharm
-            ? secondExcCharm.name
-            : game.i18n.localize("EX2E.SecondExcellency")
-        });
-        if (!result) return;                          // user cancelled
-
-        const activatedNames = [];
-        // Track if the defender activated a Perfect Dodge / Perfect Parry /
-        // Perfect Soak. Parry/Dodge trump everything downstream; Soak still
-        // allows the attack to land but zeroes out the damage pool.
-        let perfectDefenseCharm    = null;
-        let perfectDefenseType     = null;
-        let mundaneWeaponBreakage  = false;
-        const step2Activations = result.charmActivations?.length
-          ? result.charmActivations
-          : (result.charmIds ?? []).map(id => ({ id, motesOverride: undefined }));
-        for (const { id, motesOverride } of step2Activations) {
-          const charm = targetActor.items.get(id);
-          if (!charm) continue;
-          const ok = await charm.activateCharm({
-            explicitMotesOverride: motesOverride !== undefined ? motesOverride : null
-          });
-          if (!ok) continue;
-          activatedNames.push(charm.name);
-          if (!perfectDefenseCharm) {
-            const pdt = charm.system.perfectDefenseType ?? "";
-            if (pdt === "soak" || pdt === "parry" || pdt === "dodge") {
-              // M62 — maxPerfectUses: block activation if the per-scene use cap is reached.
-              const maxUses = charm.system.maxPerfectUses ?? 0;
-              if (maxUses > 0) {
-                const targetCombatant = game.combat?.combatants?.find(c => c.actorId === targetActor.id);
-                const usedSoFar = targetCombatant?.getFlag("exalted2e", "perfectUses")?.[charm.id] ?? 0;
-                if (usedSoFar >= maxUses) {
-                  ui.notifications.warn(game.i18n.format("EX2E.PerfectUsesExhausted", { name: charm.name, max: maxUses }));
-                } else {
-                  if (targetCombatant) {
-                    const uses = { ...(targetCombatant.getFlag("exalted2e", "perfectUses") ?? {}) };
-                    uses[charm.id] = usedSoFar + 1;
-                    await targetCombatant.setFlag("exalted2e", "perfectUses", uses);
-                  }
-                  perfectDefenseCharm   = charm.name;
-                  perfectDefenseType    = pdt;
-                  mundaneWeaponBreakage = charm.system.mundaneWeaponBreakage ?? false;
-                }
-              } else {
-                perfectDefenseCharm   = charm.name;
-                perfectDefenseType    = pdt;
-                mundaneWeaponBreakage = charm.system.mundaneWeaponBreakage ?? false;
-              }
-            }
-          }
-        }
-
-        // Spend Excellency motes directly. charm.activateCharm() only pays the
-        // fixed charm cost; Excellency cost is per die/success, collected from
-        // the dialog inputs.
-        const firstExcDice  = result.firstExcDice  ?? 0;
-        const secondExcSucc = result.secondExcSucc ?? 0;
-        const excMoteCost   = firstExcDice + (secondExcSucc * 2);
-        if (excMoteCost > 0) {
-          const spent = await targetActor.spendMotes(excMoteCost, result.moteType);
-          if (!spent) return;
-          if (firstExcCharm  && firstExcDice  > 0) activatedNames.push(firstExcCharm.name);
-          if (secondExcCharm && secondExcSucc > 0) activatedNames.push(secondExcCharm.name);
-        }
-
-        // First Excellency adds dice to a roll — for a defensive DV, we roll
-        // the purchased dice and only the resulting successes (10 = 2, 7-9 = 1)
-        // bump the DV. Post the roll so the attacker can see what came up.
-        let firstExcSuccesses = 0;
-        if (firstExcDice > 0) {
-          const excRoll = new Roll(`${firstExcDice}d10`);
-          await excRoll.evaluate();
-          for (const r of excRoll.terms[0].results) {
-            if (r.result === 10)     firstExcSuccesses += 2;
-            else if (r.result >= 7)  firstExcSuccesses += 1;
-          }
-        }
-
-        // Second Excellency adds its successes directly; Third is not applied
-        // to DVs here — it's used at Step 5 via the reroll button.
-        const dv = baseDV + firstExcSuccesses + secondExcSucc;
-
-        // Record defender-side Step-5 (Third Excellency reroll) eligibility.
-        const defenderHasThirdExc = targetActor.items.some(c =>
-          c.type === "charm" &&
-          c.system.excellency === "third" &&
-          c.system.ability === abilKey
-        );
-
-        // Record defender-side Step-9 (Counterattack) eligibility.
-        const defenderHasCounterattack = targetActor.items.some(c =>
-          c.type === "charm" &&
-          (c.system.keywords ?? []).includes("Counterattack")
-        );
-
-        const newAttack = {
-          ...attack,
-          defense:                  { type: defenseType, dv },
-          defenseCharms:            activatedNames,
-          defenderHasThirdExc,
-          defenderExcKey:           abilKey,
-          defenderFirstExcDice:     firstExcDice,
-          defenderSecondExcSucc:    secondExcSucc,
-          defenderHasCounterattack,
-          perfectDefenseCharm,
-          perfectDefenseType,
-          mundaneWeaponBreakage
-        };
-
-        if (computeAttackOutcome(newAttack).mundaneWeaponBreaks) {
-          const parryingWeapon = targetActor.items.find(i =>
-            i.type === "weapon" && i.system.equipped && !i.system.isBroken
-          );
-          if (parryingWeapon) await parryingWeapon.setBroken(true);
-        }
-
-        _tryFireAttackSuccess(newAttack);
-        await _applyOnHitSoakReduction(newAttack, targetActor);
+        const newAttack = await runDefenseStep({ attack, defenseType, targetActor });
+        if (!newAttack) return;
         const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
         const content = await renderAttackCardContent(newAttack);
-        await message.update({
-          content,
-          flags: { exalted2e: { attack: newAttack } }
-        });
+        await message.update({ content, flags: { exalted2e: { attack: newAttack } } });
       });
     });
 
@@ -1352,9 +1012,9 @@ export function registerChatCardHooks() {
       }
       const dv = Math.max(0, parseInt(input?.value) || 0);
       const newAttack = { ...attack, defense: { type: "manual", dv } };
-      _tryFireAttackSuccess(newAttack);
+      tryFireAttackSuccess(newAttack);
       const manualTargetActor = attack.targetId ? game.actors.get(attack.targetId) : null;
-      await _applyOnHitSoakReduction(newAttack, manualTargetActor);
+      await applyOnHitSoakReduction(newAttack, manualTargetActor);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);
       await message.update({
@@ -1426,7 +1086,7 @@ export function registerChatCardHooks() {
         botch,
         thirdExcUsedByAttacker: true
       };
-      _tryFireAttackSuccess(newAttack);
+      tryFireAttackSuccess(newAttack);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);
       await message.update({
@@ -1471,7 +1131,7 @@ export function registerChatCardHooks() {
         defense: { ...attack.defense, dv: (attack.defense.dv ?? 0) + dvBonus },
         thirdExcUsedByDefender: true
       };
-      _tryFireAttackSuccess(newAttack);
+      tryFireAttackSuccess(newAttack);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);
       await message.update({
@@ -1493,7 +1153,7 @@ export function registerChatCardHooks() {
         return;
       }
       const newAttack = { ...attack, step4Passed: true };
-      _tryFireAttackSuccess(newAttack);
+      tryFireAttackSuccess(newAttack);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);
       await message.update({
@@ -1511,7 +1171,7 @@ export function registerChatCardHooks() {
         return;
       }
       const newAttack = { ...attack, step5Passed: true };
-      _tryFireAttackSuccess(newAttack);
+      tryFireAttackSuccess(newAttack);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);
       await message.update({
@@ -1750,163 +1410,36 @@ export function registerChatCardHooks() {
       const soak          = parseInt(soakEl?.value ?? soakEl?.textContent) || 0;
       const targetId      = card?.dataset.targetId || null;
 
-      // rawDamageBonus adds dice to the pre-soak pool before soak is subtracted.
-      damagePool += rawDamageBonus;
-
-      // Spirit-Cutting Attack pattern: upgrade to Aggravated when target is a spirit.
-      const SPIRIT_NPC_TYPES = new Set(["spirit", "demon"]);
+      const autoApply = game.settings.get("exalted2e", "autoApplyDamage");
       const targetActor = game.actors.get(targetId);
-      const targetIsSpirit = targetActor?.type === "npc"
-        && SPIRIT_NPC_TYPES.has(targetActor.system?.npcType ?? "");
-      const effectiveDamageType = (spiritAggravatedDamage && targetIsSpirit) ? "aggravated" : damageType;
+      const attackSnap  = message.flags?.exalted2e?.attack ?? {};
+      const stepOut = await rollDamageStep({
+        attack: attackSnap, targetActor, autoApply,
+        inputs: {
+          damagePool, damageType, overwhelming, postSoakDice, minimumDamage, rawDamageBonus,
+          postSoakDamageMultiplier, damageSuccessMultiplier, ignoreSoak, spiritAggravatedDamage,
+          soak, targetId,
+        },
+      });
+      if (!stepOut) return;
+      const { damageResult, rawDamage, effectivePool, effectiveDamageType } = stepOut;
 
-      // Creature of Darkness raw damage reduction: defender charm reduces pre-soak pool.
-      const attackSnap    = message.flags?.exalted2e?.attack;
-      const attackerActor = game.actors.get(attackSnap?.actorId);
-      const attackerIsCoD = attackerActor?.effects.some(e => !e.disabled && e.flags?.exalted2e?.creatureOfDarkness);
-      if (attackerIsCoD && targetActor) {
-        const codRollData  = targetActor.getRollData?.() ?? {};
-        const codReduction = aggregateCoDRawDamageReductionFromCharms(targetActor, codRollData);
-        damagePool = Math.max(0, damagePool - codReduction);
-      }
-
-      // Post-soak damage reduction (defensive): read from target's passively-active charms
-      const defenderPostSoakReduction  = targetActor
-        ? aggregatePostSoakDamageReductionFromCharms(targetActor)
-        : 0;
-      const defenderMinDamageReduction = targetActor
-        ? aggregateMinimumDamageReductionFromCharms(targetActor)
-        : 0;
-
-      if (damagePool <= 0 && postSoakDice <= 0) return;
-
-      // Roll the damage pool — post-soak dice bypass soak entirely.
-      // minimumDamage floors the post-soak pool before adding post-soak bonus dice.
-      // defenderMinDamageReduction (defensive charms) reduces that floor.
-      const effectiveMinimumDamage = Math.max(0, minimumDamage - defenderMinDamageReduction);
-      const postSoakPool  = ignoreSoak
-        ? Math.max(damagePool, overwhelming, effectiveMinimumDamage)
-        : Math.max(damagePool - soak, overwhelming, effectiveMinimumDamage);
-      const scaledPostSoakPool = Math.max(0, Math.floor(postSoakPool * postSoakDamageMultiplier) - defenderPostSoakReduction);
-
-      // postSoakDamageReductionPerMote: defender spends motes to reduce post-soak pool.
-      // Rate = damage reduction per mote spent (additive across all passively-active charms).
-      let perMoteReduction = 0;
-      const perMoteRate = targetActor ? getPostSoakDamageReductionPerMoteFromCharms(targetActor) : 0;
-      if (perMoteRate > 0 && scaledPostSoakPool > 0
-          && (game.user.isGM || targetActor.testUserPermission(game.user, "OWNER"))) {
-        const periAvail = targetActor.system?.motes?.peripheral?.value ?? 0;
-        const persAvail = targetActor.system?.motes?.personal?.value   ?? 0;
-        const available = periAvail + persAvail;
-        if (available > 0) {
-          const maxSpend = Math.min(available, scaledPostSoakPool);
-          const spent = await foundry.applications.api.DialogV2.wait({
-            window:  { title: game.i18n.format("EX2E.PostSoakMoteSpendTitle", { name: targetActor.name }) },
-            content: `<div style="padding:8px">
-              <p>${game.i18n.format("EX2E.PostSoakMoteSpendBody", { rate: perMoteRate, available, damage: scaledPostSoakPool })}</p>
-              <div class="form-group">
-                <label>${game.i18n.localize("EX2E.MotesToSpend")}</label>
-                <input type="number" name="motes" value="0" min="0" max="${maxSpend}" style="width:60px">
-              </div>
-            </div>`,
-            buttons: [
-              { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
-                callback: (_ev, _btn, dialog) => {
-                  const v = parseInt(dialog.element.querySelector("input[name=motes]")?.value ?? "0", 10);
-                  return Math.max(0, Math.min(isNaN(v) ? 0 : v, maxSpend));
-                }
-              },
-              { action: "cancel", label: game.i18n.localize("EX2E.Cancel") }
-            ],
-            rejectClose: false
-          });
-          if (spent && spent > 0) {
-            perMoteReduction = spent * perMoteRate;
-            // Spend from peripheral first, then personal.
-            const periSpend = Math.min(spent, periAvail);
-            const persSpend = spent - periSpend;
-            if (periSpend > 0) await targetActor.spendMotes(periSpend, "peripheral");
-            if (persSpend > 0) await targetActor.spendMotes(persSpend, "personal");
-          }
-        }
-      }
-
-      const effectivePool = Math.max(0, scaledPostSoakPool - perMoteReduction) + postSoakDice;
-      const formula = `${effectivePool}d10`;
-      const roll    = new Roll(formula);
-      await roll.evaluate();
-
-      // Fire the standard dice-roll feedback: Dice So Nice 3D animation
-      // when the module is installed, and the vanilla dice sound otherwise
-      // (DSN suppresses the sound automatically). Without this the damage
-      // roll feels silent because the result is spliced into an existing
-      // chat card rather than posted as its own roll message.
-      if (game.dice3d?.showForRoll) {
-        await game.dice3d.showForRoll(roll, game.user, true);
-      } else {
-        const audio = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
-        audio?.play({
-          src:      CONFIG.sounds.dice,
-          volume:   game.settings.get("core", "globalInterfaceVolume") ?? 0.8,
-          autoplay: true,
-          loop:     false
-        }, true);
-      }
-
-      const dice = roll.terms[0].results.map(r => r.result);
-      let rawDamage = 0;
-      const diceDetails = [];
-      for (const face of dice) {
-        let succs = 0;
-        let cls   = "";
-        if (face === 10)       { succs = 2 * damageSuccessMultiplier; cls = "double-success"; rawDamage += succs; }
-        else if (face >= 7)    { succs = 1 * damageSuccessMultiplier; cls = "success";        rawDamage += succs; }
-        else if (face === 1)   { cls = "one"; }
-        else                   { cls = "miss"; }
-        diceDetails.push({ face, succs, cls });
-      }
-
-      const damageTypeLabel = effectiveDamageType === "lethal" ? "L" : effectiveDamageType === "aggravated" ? "A" : "B";
-
-      const autoApply    = game.settings.get("exalted2e", "autoApplyDamage");
-      const showApplyBtn = rawDamage > 0 && !!targetId && !autoApply;
-
-      // Store the damage result in the attack snapshot so re-renders from
-      // renderAttackCardContent (e.g. knockback _persistAndRerender) preserve it.
-      const damageResult = {
-        diceDetails, rawDamage, effectivePool,
-        damagePool, soak, postSoakDice, minimumDamage,
-        damageTypeLabel, damageType: effectiveDamageType, targetId,
-        showApplyBtn,
-      };
-      const attack = message.flags?.exalted2e?.attack ?? {};
-      const updatedAttack = { ...attack, damageResult };
+      const updatedAttack = { ...attackSnap, damageResult };
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(updatedAttack);
       await message.update({ content, flags: { exalted2e: { attack: updatedAttack } } });
 
-      // Auto-apply damage to target if setting enabled
+      // Auto-apply damage to target if setting enabled, then chain knockback
+      // (_persistAndRerender reads attack from flags, which now includes damageResult).
       if (rawDamage > 0 && targetId && autoApply) {
         if (targetActor) {
-          await targetActor.applyDamage(rawDamage, effectiveDamageType);
-          await _applyPerDamageLevelEffects(message, targetActor, rawDamage);
-          await _applyDamageDrivenPenalty(message, targetActor, rawDamage);
-          await _applyDamageDealtMoteRecovery(message, targetActor, rawDamage);
-          await _applyOverdriveDamageRecovery(targetActor, effectivePool);
-        }
-      }
-
-      // Chain knockback resolution (auto-apply only).
-      // _persistAndRerender reads attack from flags — which now includes
-      // damageResult — so the damage dice survive the re-render.
-      if (rawDamage > 0 && targetId && autoApply) {
-        if (targetActor) {
+          await applyDamageStep({ attack: updatedAttack, targetActor, rawDamage, damageType: effectiveDamageType, effectivePool });
           await resolveKnockbackChain(message, { effectivePool, rawDamage }).catch(err =>
             console.error("exalted2e | knockback chain failed", err)
           );
         }
         // M58 — Attacker movement: prompt the attacker to declare a movement action.
-        if (attack.attackerMovement?.enabled) {
+        if (attackSnap.attackerMovement?.enabled) {
           ui.notifications.info(game.i18n.localize("EX2E.AttackerMovementPrompt"));
         }
       }
@@ -1920,11 +1453,7 @@ export function registerChatCardHooks() {
       const effectivePool = parseInt(btn.dataset.effectivePool) || 0;
       const targetActor = game.actors.get(tId);
       if (targetActor && dmg > 0) {
-        await targetActor.applyDamage(dmg, type);
-        await _applyPerDamageLevelEffects(message, targetActor, dmg);
-        await _applyDamageDrivenPenalty(message, targetActor, dmg);
-        await _applyDamageDealtMoteRecovery(message, targetActor, dmg);
-        await _applyOverdriveDamageRecovery(targetActor, effectivePool);
+        await applyDamageStep({ attack: message.flags?.exalted2e?.attack ?? {}, targetActor, rawDamage: dmg, damageType: type, effectivePool });
 
         // Hide apply button via flags — keeps damageResult intact for re-renders.
         const attack = message.flags?.exalted2e?.attack ?? {};

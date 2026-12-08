@@ -76,6 +76,7 @@ export const TAG_AREAS = {
   "DOC-ACTORLIFE": { folder: "documents", file: "actor-lifecycle-paths.mjs", meaning: "Actor lifecycle hooks: status immunity, Circle token config, flux, unit status toggles" },
   "DOC-ACTORPATHS": { folder: "documents", file: "actor-document-paths.mjs", meaning: "ExaltedActor: penalties, recovery events, overdrive prompt, install charm, anima power" },
   "DOC-ITEMLIFE": { folder: "documents", file: "item-lifecycle-paths.mjs", meaning: "Item lifecycle: attune pool choice, option pickers, create gates and grants, purchase mode, gmOnlyRemoval" },
+  "LIVE-ATTACK": { folder: "live", file: "attack.mjs", meaning: "Ephemeral UI attack flow: full chain with no chat card, and fall back to the card for unported steps" },
   "LIVE-CHARM": { folder: "live", file: "charm.mjs", meaning: "Ephemeral UI charm activation: toast and log when on, chat card and Reverse when off" },
   "LIVE-ENGINE": { folder: "live", file: "engine.mjs", meaning: "Ephemeral UI engine: setting, socket flag, emit when off and on, ask and answer, cancel" },
   "LIVE-ROLL": { folder: "live", file: "roll.mjs", meaning: "Ephemeral UI plain rolls: toast and log when on, chat card when off" },

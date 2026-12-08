@@ -5,23 +5,25 @@
 // not authenticated beyond Foundry's own socket. The audience check blocks stray answers.
 
 import { PromptTracker } from "./prompts.mjs";
+import { ResultTracker } from "./result-tracker.mjs";
 
 export const SOCKET_NAME = "system.exalted2e";
 export const LIVE_ACTION = "live";
 
 export class LiveTransport {
-  #socket; #selfId; #onEvent; #onClose; #prompts;
+  #socket; #selfId; #onEvent; #onClose; #prompts; #results;
 
   /**
    * @param {{ socket: {on:Function, emit:Function}, selfId: string,
    *           onEvent: (event) => any, onClose: (body) => any, prompts?: PromptTracker }} deps
    */
-  constructor({ socket, selfId, onEvent, onClose, prompts = new PromptTracker() }) {
+  constructor({ socket, selfId, onEvent, onClose, prompts = new PromptTracker(), results = new ResultTracker() }) {
     this.#socket = socket;
     this.#selfId = selfId;
     this.#onEvent = onEvent;
     this.#onClose = onClose;
     this.#prompts = prompts;
+    this.#results = results;
   }
 
   get prompts() { return this.#prompts; }
@@ -59,7 +61,19 @@ export class LiveTransport {
     return { accepted: null, reason: "sent" };
   }
 
-  cancelFlow(flowId) { return this.#prompts.cancelFlow(flowId); }
+  /** Responder side. Send the result of a step to the flow owner (or deliver it locally). */
+  sendResult(ownerId, flowId, step, payload) {
+    if (ownerId === this.#selfId) { this.#results.deliver(flowId, step, payload); return; }
+    this.#sendTo([ownerId], { kind: "result", flowId, step, payload, userId: this.#selfId });
+  }
+
+  /** Owner side. Wait for the result of a step that another client runs. */
+  awaitResult(flowId, step, opts) { return this.#results.await(flowId, step, opts); }
+
+  cancelFlow(flowId) {
+    this.#results.cancelFlow(flowId);
+    return this.#prompts.cancelFlow(flowId);
+  }
 
   async #receive(msg) {
     if (msg?.action !== LIVE_ACTION) return;
@@ -69,6 +83,8 @@ export class LiveTransport {
       await this.#onClose(msg);
     } else if (msg.kind === "answer") {
       this.#prompts.answer(msg.promptId, msg.userId, msg.choice);
+    } else if (msg.kind === "result") {
+      this.#results.deliver(msg.flowId, msg.step, msg.payload);
     }
   }
 }

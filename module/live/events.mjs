@@ -23,6 +23,7 @@ export function buildEvent(fields = {}, { idFn = defaultId, now = Date.now } = {
     builtPrompt = {
       id: prompt.id ?? idFn(),
       header: prompt.header ?? "",
+      step: prompt.step ?? "",
       choices: prompt.choices.map(c => ({ id: String(c.id), label: String(c.label) })),
     };
   }
