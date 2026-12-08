@@ -14,6 +14,9 @@ export class ModalQueue {
 
   current() { return this.#items[0] ?? null; }
 
+  /** A copy of the queue, current item first. */
+  all() { return [...this.#items]; }
+
   remove(id) {
     const i = this.#items.findIndex(x => x.id === id);
     if (i < 0) return false;

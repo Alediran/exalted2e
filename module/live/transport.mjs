@@ -48,7 +48,7 @@ export class LiveTransport {
     const pending = this.#prompts.open({ promptId: event.prompt.id, flowId: event.flowId, audience: event.audience });
     await this.publish(event);
     const result = await pending;
-    const body = { kind: "close", promptId: event.prompt.id, answeredBy: result.answeredBy, cancelled: result.cancelled };
+    const body = { kind: "close", promptId: event.prompt.id, flowId: event.flowId, answeredBy: result.answeredBy, cancelled: result.cancelled };
     this.#sendTo(event.audience, body);
     if (event.audience.includes(this.#selfId)) await this.#onClose(body);
     return result;

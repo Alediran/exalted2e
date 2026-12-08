@@ -5,6 +5,8 @@
     <li class="ex2e-live-log-item" data-event-id="{{id}}">
       <span class="ex2e-live-log-time">{{time}}</span>{{title}}
       {{#each lines}}<div class="ex2e-live-toast-line">{{this}}</div>{{/each}}
+      {{#if canUndo}}<button type="button" class="ex2e-live-log-undo" data-action="undoEvent" data-event-id="{{id}}">{{localize "EX2E.LiveUndo"}}</button>{{/if}}
+      {{#if undone}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveUndoneLabel"}}</span>{{/if}}
     </li>
     {{/each}}
   </ul>

@@ -106,6 +106,7 @@ import { registerLiveUi } from "./live/ui.mjs";
 import { registerLiveRoll } from "./live/roll.mjs";
 import { registerLiveCharm } from "./live/charm.mjs";
 import { registerLiveAttack } from "./live/attack.mjs";
+import { registerLiveUndo } from "./live/undo.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -377,6 +378,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.roll",                     registerLiveRoll,                   { displayName: "Live › Plain rolls" });
   registerBatch("exalted2e.live.charm",                    registerLiveCharm,                  { displayName: "Live › Charm activation" });
   registerBatch("exalted2e.live.attack",                   registerLiveAttack,                 { displayName: "Live › Attack flow" });
+  registerBatch("exalted2e.live.undo",                     registerLiveUndo,                   { displayName: "Live › Undo and disconnect" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

@@ -32,6 +32,7 @@ export async function applyHandler({ event }) {
   const { attack, targetId, rawDamage, damageType, effectivePool } = event.payload.stepInput;
   const targetActor = game.actors.get(targetId);
   if (!targetActor) return null;
+  const healthBefore = foundry.utils.deepClone(targetActor._source.system.health);
   await applyDamageStep({ attack, targetActor, rawDamage, damageType, effectivePool });
   let knockback = null;
   try {
@@ -39,7 +40,7 @@ export async function applyHandler({ event }) {
   } catch (err) {
     console.error("exalted2e | knockback failed", err);
   }
-  return { rawDamage, damageType, targetName: targetActor.name, knockback };
+  return { rawDamage, damageType, targetName: targetActor.name, targetId, healthBefore, knockback };
 }
 
 /** Roll the knockdown resist for the target. */

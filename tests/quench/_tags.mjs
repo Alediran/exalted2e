@@ -81,6 +81,7 @@ export const TAG_AREAS = {
   "LIVE-ENGINE": { folder: "live", file: "engine.mjs", meaning: "Ephemeral UI engine: setting, socket flag, emit when off and on, ask and answer, cancel" },
   "LIVE-ROLL": { folder: "live", file: "roll.mjs", meaning: "Ephemeral UI plain rolls: toast and log when on, chat card when off" },
   "LIVE-UI": { folder: "live", file: "ui.mjs", meaning: "Ephemeral UI shell: toasts, prompt modal, modal queue, session log" },
+  "LIVE-UNDO": { folder: "live", file: "undo.mjs", meaning: "Ephemeral UI undo: a charm activation and applied damage can be undone from the log" },
   "MASS-CHOKEPOINTS": { folder: "mass", file: "chokepoints.mjs", meaning: "Chokepoint defaults and attack flags" },
   "MASS-EXHAUSTION": { folder: "mass", file: "exhaustion-signals.mjs", meaning: "Exhaustion rolls, fatigue penalty and signal units" },
   "MASS-GUARD": { folder: "mass", file: "mass-guard.mjs", meaning: "Mass Guard over several actors" },

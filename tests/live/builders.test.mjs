@@ -69,7 +69,8 @@ describe("charmActivationFields", () => {
     expect(f.type).toBe("charm.activated");
     expect(f.display.title).toBe('EX2E.LiveCharmActivated|{"name":"Prayer"}');
     expect(f.display.lines).toEqual(["Ana", 'EX2E.LiveCharmCost|{"cost":"5m, 1wp"}']);
-    expect(f.payload).toEqual({ charmId: "c1", ledger: { moteBreakdown: { fromPrimary: 5, fromSecondary: 0 }, willpower: 1 } });
+    const ledger = { moteBreakdown: { fromPrimary: 5, fromSecondary: 0 }, willpower: 1 };
+    expect(f.payload).toEqual({ charmId: "c1", ledger, undo: { kind: "charm", record: { charmId: "c1", actorId: undefined, ledger } } });
   });
   it("says a charm with no cost is free", () => {
     const f = charmActivationFields({ charmId: "c1", charmName: "Prayer", actorName: "", ledger: {} }, { audience: AUD, t });
@@ -88,5 +89,26 @@ describe("combinedActivationFields", () => {
     expect(f.display.title).toBe("Combo");
     expect(f.display.lines).toEqual(["Ana", "One: 2m", "Two: EX2E.LiveCharmCostFree"]);
     expect(f.payload.charmIds).toEqual(["a", "b"]);
+  });
+});
+
+describe("charm events carry undo data", () => {
+  const ledger = { motes: { personal: 3 } };
+  it("a single activation carries a charm undo record", () => {
+    const f = charmActivationFields({ charmId: "c1", actorId: "a1", charmName: "X", actorName: "Ana", ledger }, { audience: ["u1"], t });
+    expect(f.payload.undo).toEqual({ kind: "charm", record: { charmId: "c1", actorId: "a1", ledger } });
+  });
+  it("a combined activation carries every entry", () => {
+    const entries = [
+      { charmId: "c1", actorId: "a1", charmName: "X", ledger },
+      { charmId: "c2", actorId: "a1", charmName: "Y", ledger: {} },
+    ];
+    const f = combinedActivationFields(entries, { audience: ["u1"], t, title: "T", actorName: "Ana", actorId: "a1" });
+    expect(f.payload.undo).toEqual({
+      kind: "charm",
+      record: { combined: true, actorId: "a1", entries: [
+        { charmId: "c1", actorId: "a1", ledger }, { charmId: "c2", actorId: "a1", ledger: {} },
+      ] },
+    });
   });
 });

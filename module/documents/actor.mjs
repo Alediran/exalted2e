@@ -857,6 +857,13 @@ export class ExaltedActor extends Actor {
    * defender's initiative comes up (the standard DV refresh).
    */
   async addOnslaught() {
+    // A player attacking a foreign actor cannot write to it: ask the active GM to apply it.
+    if (!this.isOwner) {
+      const gm = game.users.activeGM;
+      if (!gm) return null;
+      game.socket.emit("system.exalted2e", { action: "addOnslaught", actorId: this.id, targetGmId: gm.id });
+      return null;
+    }
     const existing = this.effects.find(e =>
       !e.disabled && e.flags?.exalted2e?.dvPenalty?.type === "onslaught"
     );

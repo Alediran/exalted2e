@@ -31,6 +31,9 @@ export function refreshTokenAnimaGlow(token) {
   const colors = actor.getFlag("exalted2e", "animaColors") ?? [null, null, null];
 
   if (game.modules.get("tokenmagic")?.active) {
+    // TokenMagic stores its filters in token flags. Only a user who may update the token can write them;
+    // other clients render the filters from the replicated flags.
+    if (!token.document.canUserModify(game.user, "update")) return;
     const tmfxPresets      = actor.getFlag("exalted2e", "animaTmfxPresets")      ?? {};
     const tmfxCustomParams = actor.getFlag("exalted2e", "animaTmfxCustomParams") ?? {};
     _updateTMFXGlow(token, tier, tmfxPresets, tmfxCustomParams).catch(err =>

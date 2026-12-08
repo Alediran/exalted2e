@@ -1,6 +1,6 @@
 // tests/live/attack-support.test.mjs
 import { describe, it, expect, afterEach } from "vitest";
-import { ephemeralAttackSupport, isAttackEphemeralReady, setAttackEphemeralReady } from "../../module/live/attack-support.mjs";
+import { ephemeralAttackSupport, isAttackEphemeralReady, setAttackEphemeralReady, hasDefenseThirdExcellency } from "../../module/live/attack-support.mjs";
 
 const okCtx = { hasTarget: true, isClinch: false, targetHasThirdExc: false, targetHasCounterattack: false, defenderResponders: 2 };
 const okAttack = {};
@@ -32,5 +32,19 @@ describe("ephemeralAttackSupport", () => {
   it("needs at least one active user who can answer for the defender", () => {
     setAttackEphemeralReady(true);
     expect(ephemeralAttackSupport(okAttack, { ...okCtx, defenderResponders: 0 }).reasons).toEqual(["no-responder"]);
+  });
+});
+
+describe("hasDefenseThirdExcellency", () => {
+  const exc = ability => ({ system: { excellency: "third", ability } });
+  it("ignores a Third Excellency keyed to an ability that is not a defense", () => {
+    expect(hasDefenseThirdExcellency([exc("craft"), exc("presence")])).toBe(false);
+  });
+  it("counts dodge, melee, martialArts and dexterity", () => {
+    for (const k of ["dodge", "melee", "martialArts", "dexterity"]) expect(hasDefenseThirdExcellency([exc(k)])).toBe(true);
+  });
+  it("ignores non-third excellencies and empty input", () => {
+    expect(hasDefenseThirdExcellency([{ system: { excellency: "first", ability: "dodge" } }])).toBe(false);
+    expect(hasDefenseThirdExcellency(undefined)).toBe(false);
   });
 });

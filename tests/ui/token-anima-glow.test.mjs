@@ -14,7 +14,7 @@ function makeToken(actor, extra = {}) {
   const added = [];
   return {
     actor, w: 100, h: 100, mesh: {},
-    document: { updateSource: vi.fn(), getFlag: vi.fn().mockReturnValue([]) },
+    document: { updateSource: vi.fn(), getFlag: vi.fn().mockReturnValue([]), canUserModify: vi.fn().mockReturnValue(true) },
     addChildAt: vi.fn((c) => added.push(c)),
     added,
     ...extra
@@ -168,6 +168,15 @@ describe("TokenMagic path", () => {
     await flush();
     expect(TokenMagic.deleteFilters).toHaveBeenCalledTimes(1);
     expect(TokenMagic.deleteFilters).toHaveBeenCalledWith(t, "exalted2e-anima-0");
+    expect(TokenMagic.addFilters).not.toHaveBeenCalled();
+  });
+
+  it("does not write token flags when the user cannot update the token", async () => {
+    const t = withActor(tmfx({ stored: [{ tmFilters: { tmFilterId: "exalted2e-anima-0" } }] }), makeActor({ anima: "none" }));
+    t.document.canUserModify.mockReturnValue(false);
+    refreshTokenAnimaGlow(t);
+    await flush();
+    expect(TokenMagic.deleteFilters).not.toHaveBeenCalled();
     expect(TokenMagic.addFilters).not.toHaveBeenCalled();
   });
 

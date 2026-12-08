@@ -7,6 +7,14 @@ let ready = true;
 export const isAttackEphemeralReady = () => ready;
 export const setAttackEphemeralReady = value => { ready = !!value; };
 
+// A defender Third Excellency only matters when it is keyed to the ability used to defend:
+// dodge, melee or martialArts, or dexterity for Lunars and Alchemicals.
+const DEFENSE_EXCELLENCY_KEYS = new Set(["dodge", "melee", "martialArts", "dexterity"]);
+
+/** @param {Array<{ system?: { excellency?: string, ability?: string } }>} charms */
+export const hasDefenseThirdExcellency = charms =>
+  (charms ?? []).some(c => c.system?.excellency === "third" && DEFENSE_EXCELLENCY_KEYS.has(c.system?.ability));
+
 /**
  * @param {object} attack  the attack snapshot
  * @param {{ hasTarget: boolean, isClinch: boolean, targetHasThirdExc: boolean,

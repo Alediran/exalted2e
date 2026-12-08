@@ -1679,7 +1679,7 @@ ${capWarning}`;
     if (!activation || this.type !== "charm" || !this.actor) return this._postItemCard({ activation });
     return presentOrLegacy(
       () => charmActivationFields(
-        { charmId: this.id, charmName: this.name, actorName: this.actor.name, ledger: activation },
+        { charmId: this.id, actorId: this.actor.id, charmName: this.name, actorName: this.actor.name, ledger: activation },
         { audience: liveAudience([this.actor]), t: liveFormat }),
       () => this._postItemCard({ activation })
     );
@@ -1738,7 +1738,7 @@ export async function sendCombinedActivationCard(actor, entries, opts = {}) {
   const resolvedTitle = opts.title || game.i18n.localize("EX2E.CombinedActivationTitle");
   return presentOrLegacy(
     () => combinedActivationFields(entries, {
-      audience: liveAudience([actor]), t: liveFormat, title: resolvedTitle, actorName: actor.name }),
+      audience: liveAudience([actor]), t: liveFormat, title: resolvedTitle, actorName: actor.name, actorId: actor.id }),
     () => _postCombinedActivationCard(actor, entries, opts)
   );
 }

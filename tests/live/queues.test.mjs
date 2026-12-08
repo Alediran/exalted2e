@@ -68,4 +68,12 @@ describe("ModalQueue", () => {
     q.enqueue({ id: "a" }); q.remove("a");
     expect(fn).toHaveBeenCalledTimes(2);
   });
+  it("all() returns a copy of the queue", () => {
+    const q = new ModalQueue();
+    q.enqueue({ id: "a" }); q.enqueue({ id: "b" });
+    const list = q.all();
+    expect(list.map(i => i.id)).toEqual(["a", "b"]);
+    list.pop();
+    expect(q.size).toBe(2);
+  });
 });
