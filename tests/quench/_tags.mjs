@@ -79,6 +79,7 @@ export const TAG_AREAS = {
   "LIVE-ATTACK": { folder: "live", file: "attack.mjs", meaning: "Ephemeral UI attack flow: full chain with no chat card, and fall back to the card for unported steps" },
   "LIVE-CHARM": { folder: "live", file: "charm.mjs", meaning: "Ephemeral UI charm activation: toast and log when on, chat card and Reverse when off" },
   "LIVE-CLINCH": { folder: "live", file: "clinch.mjs", meaning: "Ephemeral UI Clinch: a Clinch-mode attack runs with no attack card and logs the control roll instead of posting a card" },
+  "LIVE-CLINCHACT": { folder: "live", file: "clinch-actions.mjs", meaning: "Ephemeral UI clinch sub-actions: hold and release log an entry and post no card; the card path is unchanged when off" },
   "LIVE-COUNTER": { folder: "live", file: "counterattack.mjs", meaning: "Ephemeral UI Counterattack (Step 9): prompt after the defense, Pass continues to damage, Counter starts a second attack flow" },
   "LIVE-ENGINE": { folder: "live", file: "engine.mjs", meaning: "Ephemeral UI engine: setting, socket flag, emit when off and on, ask and answer, cancel" },
   "LIVE-HOMING": { folder: "live", file: "homing.mjs", meaning: "Ephemeral UI homing: a missed homing attack shows a log button that starts one re-attack flow" },

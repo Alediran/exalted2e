@@ -9,6 +9,14 @@ import {
   damageResultFields, applyPromptFields, appliedFields, knockbackFields, knockdownPromptFields, noticeFields, flowLockFields,
 } from "./builders.mjs";
 
+// Step 9 results that survive a Third Excellency rewind.
+const STEP9_KEYS = ["counterattackTriggered", "counterattackCharm", "step9Passed"];
+
+// A Third Excellency or Counterattack answer that changes nothing (payment failed, dialog closed) is
+// asked again. After this many in a row the step counts as passed, so a broken charm cannot trap the flow.
+export const RETRY_CAP = 3;
+const sameAttack = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
 /** The inputs rollDamageStep needs, read from the snapshot and the outcome (same as the card's data-*). */
 export function damageInputFor(attack, outcome) {
   return {
@@ -84,7 +92,10 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
     if (!pendingRewind) return false;
     const { idx } = pendingRewind;
     pendingRewind = null;
-    current = history[idx].before;
+    // Step 9 is not repeated: a counterattack that fired cannot fire twice, a pass is not asked again.
+    const carried = {};
+    for (const k of STEP9_KEYS) if (current?.[k] !== undefined) carried[k] = current[k];
+    current = Object.keys(carried).length ? { ...history[idx].before, ...carried } : history[idx].before;
     history.length = idx;
     live.flows.update(flowId, { attack: current });
     await notice("EX2E.LiveThirdExcUndone");
@@ -104,6 +115,7 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
     for (;;) {
     // 1. Step 4. Asked before any defense exists, so the defender sees the rerolled successes.
     // A null answer asks again.
+    let missed4 = 0;
     while (attackerThirdEligible(current)) {
       const before = current;
       const answer = await live.ask(thirdExcAttackerPromptFields(current,
@@ -114,10 +126,15 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
       }
       const r = await stepResult(ATTACK_STEP.THIRD_ATTACKER);
       if (r.stop) return;
-      if (r.value) {
+      if (r.value && !sameAttack(before, r.value)) {
+        missed4 = 0;
         history.push({ step: 4, before });
         current = r.value;
         live.flows.update(flowId, { attack: current });
+      } else if (++missed4 >= RETRY_CAP) {
+        current = { ...current, step4Passed: true };
+        live.flows.update(flowId, { attack: current });
+        await notice("EX2E.LiveThirdRetryCap");
       }
       if (await rewindIfPending()) break;
     }
@@ -141,6 +158,7 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
 
     // 3. Step 5: the defender's Third Excellency. A null answer asks again.
     outcome = computeAttackOutcome(current);
+    let missed5 = 0;
     while (outcome.showDefenderReroll) {
       const before = current;
       const answer = await live.ask(thirdExcDefenderPromptFields(current,
@@ -151,10 +169,15 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
       }
       const r = await stepResult(ATTACK_STEP.THIRD_DEFENDER);
       if (r.stop) return;
-      if (r.value) {
+      if (r.value && !sameAttack(before, r.value)) {
+        missed5 = 0;
         history.push({ step: 5, before });
         current = r.value;
         live.flows.update(flowId, { attack: current });
+      } else if (++missed5 >= RETRY_CAP) {
+        current = { ...current, step5Passed: true };
+        live.flows.update(flowId, { attack: current });
+        await notice("EX2E.LiveThirdRetryCap");
       }
       if (await rewindIfPending()) { rewound = true; break; }
       outcome = computeAttackOutcome(current);
@@ -163,6 +186,7 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
 
     // 3b. Step 9: the defender's Counterattack. The counterattack is its own flow, so this cannot loop.
     // A null answer (dialog cancelled, charm not paid for) asks again.
+    let missed9 = 0;
     while (outcome.showCounterattack) {
       const answer = await live.ask(counterattackPromptFields(current,
         { ...base(audiences.defender), stepInput: { attack: current, targetId: current.targetId } }));
@@ -172,7 +196,15 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
       }
       const r = await stepResult(ATTACK_STEP.COUNTERATTACK);
       if (r.stop) return;
-      if (r.value) { current = r.value; live.flows.update(flowId, { attack: current }); }
+      if (r.value && !sameAttack(current, r.value)) {
+        missed9 = 0;
+        current = r.value;
+        live.flows.update(flowId, { attack: current });
+      } else if (++missed9 >= RETRY_CAP) {
+        current = { ...current, step9Passed: true };
+        live.flows.update(flowId, { attack: current });
+        await notice("EX2E.LiveThirdRetryCap");
+      }
       if (await rewindIfPending()) { rewound = true; break; }
       outcome = computeAttackOutcome(current);
     }

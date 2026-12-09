@@ -103,6 +103,21 @@ Hooks.once("ready", async function () {
       return;
     }
 
+    if (payload?.action === "stampClinch") {
+      const { handleStampClinchRequest } = await import("./rolls/clinch-relay.mjs");
+      const { stampClinchState } = await import("./rolls/clinch.mjs");
+      const findCombatant = id => game.combats?.contents.flatMap(c => c.combatants?.contents ?? []).find(c => c.id === id);
+      await handleStampClinchRequest(payload, { findCombatant, stamp: stampClinchState });
+      return;
+    }
+
+    if (payload?.action === "actorOp") {
+      const { handleActorOpRequest } = await import("./combat/foreign-writes.mjs");
+      const { resolveCardActor } = await import("./helpers/card-state.mjs");
+      await handleActorOpRequest(payload, { resolveActor: key => resolveCardActor(key) });
+      return;
+    }
+
     if (payload?.action === "dispelSpellEffect") {
       const { actorId, effectId } = payload;
       const actor = game.actors.get(actorId);

@@ -170,3 +170,37 @@ describe("runAttackFlow: undo of a Third Excellency", () => {
     expect(steps(asked)).toEqual(["attack.defend", "attack.damage"]);
   });
 });
+
+describe("runAttackFlow: undo keeps the Step 9 result", () => {
+  const base4 = { ...both, defenderHasCounterattack: true, step4Passed: true };
+  const defended = dodge(base4);
+  const used5 = { ...defended, thirdExcUsedByDefender: true };   // still a hit: DV unchanged
+  const flagsOf = v => Object.fromEntries(["counterattackTriggered", "counterattackCharm", "step9Passed"].filter(k => v[k] !== undefined).map(k => [k, v[k]]));
+  const run = async (step9Answer) => {
+    const m = makeDeps({
+      "attack.thirdAttacker": [],
+      "attack.defend":        [{ result: { value: defended } }],
+      "attack.thirdDefender": [{ choice: "bump", result: { value: used5 } }, { choice: "pass", result: { value: { ...passed5(defended), ...flagsOf(step9Answer.result.value) } } }],   // the real handler spreads the attack it was given
+      "attack.counterattack": [step9Answer],
+      "attack.damage":        [{ undoStep: 5 }, { cancelled: true }],
+    });
+    await runAttackFlow(m.deps, { attack: base4, diceRoll: null });
+    return m;
+  };
+  it("undo of Step 5 after a counterattack fired does not ask Step 9 again", async () => {
+    const { asked } = await run({ choice: "counter", result: { value: { ...used5, counterattackTriggered: true, counterattackCharm: "Reflex" } } });
+    expect(steps(asked).filter(s => s === "attack.counterattack")).toHaveLength(1);
+    const lastDamage = asked.filter(a => a.prompt.step === "attack.damage").at(-1);
+    const reasked = asked.filter(a => a.prompt.step === "attack.thirdDefender")[1];
+    expect(reasked.payload.stepInput.attack.counterattackTriggered).toBe(true);   // carried into the rewound attack
+    expect(reasked.payload.stepInput.attack.counterattackCharm).toBe("Reflex");
+    expect(lastDamage.payload.stepInput.attack.counterattackTriggered).toBe(true);
+    expect(lastDamage.payload.stepInput.attack.counterattackCharm).toBe("Reflex");
+    expect(lastDamage.payload.stepInput.attack.thirdExcUsedByDefender).toBeUndefined();   // still rewound
+  });
+  it("undo of Step 5 after Step 9 was passed keeps step9Passed", async () => {
+    const { asked } = await run({ choice: "pass", result: { value: { ...used5, step9Passed: true } } });
+    expect(steps(asked).filter(s => s === "attack.counterattack")).toHaveLength(1);
+    expect(asked.filter(a => a.prompt.step === "attack.thirdDefender")[1].payload.stepInput.attack.step9Passed).toBe(true);
+  });
+});
