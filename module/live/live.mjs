@@ -19,6 +19,7 @@ import { UndoTracker } from "./undo-tracker.mjs";
 import { FlowLock } from "./flow-lock.mjs";
 import { undoEvent, canUndo } from "./undo.mjs";
 import { fireHoming, canHoming } from "./homing.mjs";
+import { createHomingClaims } from "./homing-claim.mjs";
 import { recordClaim, clearClaim, handleUserLeft } from "./disconnect-wire.mjs";
 
 export const LIVE_SETTING = "ephemeralUi";
@@ -37,6 +38,8 @@ const flowUndoListeners = new Map();
 export { bus };
 
 let transport = null;
+// Single-fire guard for Homing: the active GM decides which click wins. Built in wireLive.
+let homingClaims = null;
 
 // ── Steps: work that must run on the client of whoever answered a prompt ────
 export const steps = new Map();
@@ -134,7 +137,7 @@ export function cancelFlow(flowId) {
 export function resetForTests() {
   let cur;
   while ((cur = modals.current())) { cancelFlow(cur.event.flowId); modals.remove(cur.id); }
-  toasts.clear(); log.clear(); undone.clear(); homingUsed.clear(); flowLock.clear(); flowUndoListeners.clear();
+  toasts.clear(); log.clear(); undone.clear(); homingUsed.clear(); homingClaims?.reset(); flowLock.clear(); flowUndoListeners.clear();
 }
 
 /** Called once from the ready hook. */
@@ -153,6 +156,13 @@ export function wireLive() {
     onClose: body => bus.emit({ type: "live.close", ...body }),
   });
   transport.listen();
+
+  homingClaims = createHomingClaims({
+    selfId: game.user.id,
+    activeGM: () => game.users.activeGM,
+    emit: (msg, opts) => game.socket.emit("system.exalted2e", msg, opts),
+  });
+  game.socket.on("system.exalted2e", msg => homingClaims.receive(msg));
 
   bus.on("*", async event => {
     if (event.type === "live.close") {
@@ -201,7 +211,7 @@ export function wireLive() {
     registerStep, runStepLocal, awaitResult, steps,
     setAttackReady: setAttackEphemeralReady,
     openLog: () => LiveSessionLog.toggle(),
-    flows, bus, log, toasts, modals, undone, homingUsed, flowLock,
+    flows, bus, log, toasts, modals, undone, homingUsed, homingClaims, flowLock,
     undo: entry => undoEvent(entry, { live: game.exalted2e.live }),
     homing: entry => fireHoming(entry, { live: game.exalted2e.live }),
   };

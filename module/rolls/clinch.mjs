@@ -1,8 +1,9 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
 import { clinchOutcome, clinchDamageDice, clinchFreezeInitiative } from "./clinch-math.mjs";
 import { isActorLive, isCombatantLive } from "../helpers/doc-liveness.mjs";
-import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
-import { clinchControlFields } from "../live/builders.mjs";
+import { presentOrLegacy, liveAudience, liveFormat, liveFacade } from "../live/gate.mjs";
+import { clinchControlFields, clinchActionFields } from "../live/builders.mjs";
+import { isAttackEphemeralReady } from "../live/attack-support.mjs";
 
 // ── Async Foundry functions ───────────────────────────────────────────
 
@@ -101,13 +102,23 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
   const str    = controllerActor.system.attributes?.strength?.value ?? 0;
   const damage = clinchDamageDice(str);
 
+  // The result is a chat card, or a toast and session log entry when the ephemeral UI is on.
+  const ephemeral = !!liveFacade()?.isEnabled?.() && isAttackEphemeralReady();
+  const report = async view => {
+    const postCard = async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/clinch-action.hbs", view);
+      return ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: controllerActor }) });
+    };
+    if (!ephemeral) return postCard();
+    return presentOrLegacy(
+      () => clinchActionFields(view, { audience: liveAudience([controllerActor, heldActor]), t: liveFormat }),
+      postCard);
+  };
+
   switch (subAction) {
     case "hold": {
-      const content = await foundry.applications.handlebars.renderTemplate(
-        "systems/exalted2e/templates/chat/clinch-action.hbs",
-        { subAction: "hold", controllerName: controllerActor.name, heldName: heldActor.name }
-      );
-      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: controllerActor }) });
+      await report({ subAction: "hold", controllerName: controllerActor.name, heldName: heldActor.name });
       // +4 (speed 3 + 1) so held lands one tick *behind* where the controller
       // will be after advanceCurrentByTicks(3), preventing a tick tie.
       const frozenTick = clinchFreezeInitiative(controllerCombatant.initiative ?? 0, 4);
@@ -121,11 +132,7 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
 
     case "crush": {
       await heldActor.applyDamage(damage, "bashing", { unsoakable: true });
-      const content = await foundry.applications.handlebars.renderTemplate(
-        "systems/exalted2e/templates/chat/clinch-action.hbs",
-        { subAction: "crush", controllerName: controllerActor.name, heldName: heldActor.name, damage }
-      );
-      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: controllerActor }) });
+      await report({ subAction: "crush", controllerName: controllerActor.name, heldName: heldActor.name, damage });
       const frozenTick = clinchFreezeInitiative(controllerCombatant.initiative ?? 0, 4);
       await heldCombatant.update({ initiative: frozenTick });
       await controllerCombatant.setFlag("exalted2e", "pendingAction", {
@@ -138,11 +145,7 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
     case "throw": {
       await heldActor.applyDamage(damage, "lethal");
       await heldActor.toggleStatusEffect("prone", { active: true });
-      const content = await foundry.applications.handlebars.renderTemplate(
-        "systems/exalted2e/templates/chat/clinch-action.hbs",
-        { subAction: "throw", controllerName: controllerActor.name, heldName: heldActor.name, damage, prone: true }
-      );
-      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: controllerActor }) });
+      await report({ subAction: "throw", controllerName: controllerActor.name, heldName: heldActor.name, damage, prone: true });
       await releaseClinch(controllerCombatant, heldCombatant);
       await controllerCombatant.setFlag("exalted2e", "pendingAction", {
         actionKey: "clinchThrow", label: game.i18n.localize("EX2E.ClinchThrow"),
@@ -152,11 +155,7 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
     }
 
     case "release": {
-      const content = await foundry.applications.handlebars.renderTemplate(
-        "systems/exalted2e/templates/chat/clinch-action.hbs",
-        { subAction: "release", controllerName: controllerActor.name, heldName: heldActor.name }
-      );
-      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: controllerActor }) });
+      await report({ subAction: "release", controllerName: controllerActor.name, heldName: heldActor.name });
       await releaseClinch(controllerCombatant, heldCombatant);
       await controllerCombatant.setFlag("exalted2e", "pendingAction", {
         actionKey: "clinchRelease", label: game.i18n.localize("EX2E.ClinchRelease"),

@@ -9,6 +9,7 @@ import { evaluateCharmFormula } from "../documents/item.mjs";
 import { ex2eCan }          from "../helpers/permissions.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
 import { isOathBotchEligible } from "../helpers/oath-botch.mjs";
+import { relayActorOp } from "../combat/foreign-writes-game.mjs";
 import { applyCardState, getCardState, setCardState, beginCardAction, endCardAction, cardActorKeyId, resolveCardActor } from "../helpers/card-state.mjs";
 import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
@@ -2281,7 +2282,10 @@ export function wireAttackSuccess() {
     const targetActor = (attack.targetKeyId ?? attack.targetId)
       ? resolveCardActor(attack.targetKeyId ?? attack.targetId)
       : null;
-    await actor._fireRecoveryEvent("onAttackSuccess", targetActor);
+    // This runs on the defender's client, which may not own the attacker: the GM applies the recovery then.
+    await relayActorOp(actor, "fireRecoveryEvent",
+      { event: "onAttackSuccess", targetKey: targetActor ? cardActorKeyId(targetActor) : "" },
+      () => actor._fireRecoveryEvent("onAttackSuccess", targetActor));
     if (targetActor) {
       const activatedItems = (attack.attackCharms ?? [])
         .map(n => actor.items.find(i => i.name === n))

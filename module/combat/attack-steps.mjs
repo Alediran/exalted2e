@@ -4,6 +4,7 @@
 // Moved out of chat-cards.mjs without behaviour change.
 
 import { evaluateCharmFormula } from "../documents/item.mjs";
+import { relayActorOp } from "./foreign-writes-game.mjs";
 import { computeAttackOutcome, computeDamageRollPool, tallyDamageDice, damageTypeLabelFor } from "../rolls/attack-math.mjs";
 import { countSuccesses }   from "../rolls/dice-math.mjs";
 import {
@@ -60,11 +61,12 @@ export async function applyDamageDealtMoteRecovery(attack, targetActor, rawDamag
     const base = evaluateCharmFormula(mr.formula, rollData, 0);
     const capped = computeMoteRecoveryAmount(mr, base, rawDamage);
     if (capped <= 0) continue;
+    // The defender's client applies the damage and may not own the attacker: the GM does this write then.
     if (mr.action === 'gainOverdrive') {
-      await attackerActor.addOverdriveMotes(capped);
+      await relayActorOp(attackerActor, "addOverdriveMotes", { amount: capped }, () => attackerActor.addOverdriveMotes(capped));
     } else {
       const pool = mr.action === 'recoverPersonal' ? 'personal' : 'peripheral';
-      await attackerActor.recoverMotes(capped, pool);
+      await relayActorOp(attackerActor, "recoverMotes", { amount: capped, pool }, () => attackerActor.recoverMotes(capped, pool));
     }
   }
 }

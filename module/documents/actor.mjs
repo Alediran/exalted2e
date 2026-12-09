@@ -9,6 +9,7 @@ import { isCharmPassivelyActive, aggregateMoveBonusFromCharms, aggregateDVBonusF
 import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtueRecoveryCharms } from "../rolls/charm-event-math.mjs";
 import { evaluateCharmFormula } from "./item.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { relayActorOp } from "../combat/foreign-writes-game.mjs";
 
 const ANIMA_ORDER = { none: 0, glowing: 1, burning: 2, bonfire: 3, totemic: 4 };
 function _animaLevel(key) { return ANIMA_ORDER[key] ?? 0; }
@@ -1066,7 +1067,10 @@ export class ExaltedActor extends Actor {
       const allies = game.combat.combatants
         .filter(c => c.actor && c.actor !== this && c.actor.type === "character")
         .map(c => c.actor);
-      await Promise.all(allies.map(a => a._fireRecoveryEvent("onAllyAttacked", null, amount)));
+      // The user applying the damage may not own an ally: the GM runs that ally's recovery.
+      await Promise.all(allies.map(a => relayActorOp(a, "fireRecoveryEvent",
+        { event: "onAllyAttacked", damageLevels: amount },
+        () => a._fireRecoveryEvent("onAllyAttacked", null, amount))));
     }
   }
 

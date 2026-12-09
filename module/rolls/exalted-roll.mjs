@@ -1294,12 +1294,15 @@ export class ExaltedRoll {
           const attackerCombatant = game.combat?.combatants.find(c => c.actorId === actor.id);
           const targetCombatant   = game.combat?.combatants.find(c => c.actorId === targetActor.id);
           if (attackerCombatant && targetCombatant) {
-            await stampClinchState(
-              game.combat,
-              attackerCombatant,
-              targetCombatant,
-              controlResult.controlMargin
-            );
+            // A player cannot write the held combatant: the active GM does it.
+            const { stampClinchOrRelay } = await import("./clinch-relay.mjs");
+            await stampClinchOrRelay({
+              user: game.user, activeGM: game.users.activeGM, combat: game.combat,
+              controller: attackerCombatant, held: targetCombatant, controlMargin: controlResult.controlMargin,
+              stamp: stampClinchState,
+              emit: payload => game.socket.emit("system.exalted2e", payload),
+              warn: () => ui.notifications.warn(game.i18n.localize("EX2E.ClinchNoGm")),
+            });
           }
         }
       } catch (err) {

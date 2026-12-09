@@ -340,6 +340,37 @@ export function clinchControlFields(r, { flowId, audience, t }) {
   };
 }
 
+const CLINCH_ACTION_ICON = {
+  hold: "fa-solid fa-hand", crush: "fa-solid fa-hand-fist", throw: "fa-solid fa-person-falling", release: "fa-solid fa-door-open",
+};
+const CLINCH_ACTION_TITLE = {
+  hold: "EX2E.LiveClinchHold", crush: "EX2E.LiveClinchCrush", throw: "EX2E.LiveClinchThrow", release: "EX2E.LiveClinchRelease",
+};
+
+/**
+ * Toast: a clinch sub-action (hold, crush, throw, release). Not a prompt; no flow is needed.
+ * @param {{ subAction: string, controllerName: string, heldName: string, damage?: number, prone?: boolean }} r
+ */
+export function clinchActionFields(r, { flowId, audience, t }) {
+  const lines = [];
+  if ((r.subAction === "crush" || r.subAction === "throw") && r.damage) lines.push(t("EX2E.LiveClinchDamage", { damage: r.damage }));
+  if (r.subAction === "throw" && r.prone) lines.push(t("EX2E.LiveClinchProne", { held: r.heldName }));
+  if (r.subAction === "throw" || r.subAction === "release") lines.push(t("EX2E.ClinchEnded"));
+  return {
+    ...(flowId ? { flowId } : {}),
+    family: "attack", type: "attack.clinchAction", audience,
+    display: {
+      title: t(CLINCH_ACTION_TITLE[r.subAction] ?? CLINCH_ACTION_TITLE.hold, { controller: r.controllerName, held: r.heldName }),
+      lines,
+      icon: CLINCH_ACTION_ICON[r.subAction] ?? CLINCH_ACTION_ICON.hold,
+    },
+    payload: {
+      subAction: r.subAction, controller: r.controllerName, held: r.heldName,
+      ...(r.damage ? { damage: r.damage } : {}),
+    },
+  };
+}
+
 /** A plain toast in the attack family. */
 export function noticeFields(key, data, { flowId, audience, t }) {
   return {

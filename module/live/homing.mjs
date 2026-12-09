@@ -1,6 +1,6 @@
 // module/live/homing.mjs
 // The "Homing re-attack" button on a missed attack. Same shape as undo.mjs. The first click on any
-// client marks the entry used, tells every client, and starts the second attack.
+// client (decided by the active GM, see homing-claim.mjs) marks the entry used, tells every client, and starts the second attack.
 // Vitest imports this file, so Foundry-only code is loaded inside the functions.
 
 /**
@@ -39,7 +39,14 @@ export async function fireHoming(entry, { live }) {
     ui.notifications.error(game.i18n.format("EX2E.LiveUndoFailed", { error: "actor not found" }));
     return false;
   }
-  // Mark first, so a second click on this client cannot start a second re-attack.
+  // Two clients can click at once. The active GM grants the entry to the first request only.
+  // With no GM, or no answer, the local tracker above is all there is.
+  const granted = live.homingClaims ? await live.homingClaims.claim(entry.id) : true;
+  if (!granted) {
+    ui.notifications.warn(game.i18n.localize("EX2E.LiveHomingUsed"));
+    return false;
+  }
+  // Mark before the re-attack starts, so a later click on this client is refused at once.
   live.homingUsed.mark(entry.id);
   const audience = live.audienceForActors([attacker, target]);
   await live.emit({

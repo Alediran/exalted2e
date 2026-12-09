@@ -5,6 +5,7 @@ import { computeFoiSurcharge } from "../helpers/foi-helpers.mjs";
 import { SCOPE_TO_TYPE } from "../rolls/charm-event-math.mjs";
 import { initialRemainingActions } from "../helpers/charm-deactivation.mjs";
 import { EX2E } from "../config.mjs";
+import { relayActorOp } from "../combat/foreign-writes-game.mjs";
 import { itemCardFamily } from "../helpers/chat-card.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
 import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
@@ -674,7 +675,7 @@ ${capWarning}`;
                 const cap = sys.moteLoan.maxReceive ?? 0;
                 const amt = cap > 0 ? Math.min(raw, cap) : raw;
                 if (amt > 0) {
-                  await targetAlly.recoverMotes(amt, "peripheral");
+                  await relayActorOp(targetAlly, "recoverMotes", { amount: amt, pool: "peripheral" }, () => targetAlly.recoverMotes(amt, "peripheral"));
                   ui.notifications.info(game.i18n.format("EX2E.MoteLoanSuccess", { amount: amt, name: targetAlly.name }));
                 }
               }
@@ -683,7 +684,7 @@ ${capWarning}`;
                 const cap = sys.willpowerGift.maxTarget ?? 0;
                 const amt = cap > 0 ? Math.min(raw, cap) : raw;
                 if (amt > 0) {
-                  await targetAlly.receiveWillpower(amt);
+                  await relayActorOp(targetAlly, "receiveWillpower", { amount: amt }, () => targetAlly.receiveWillpower(amt));
                   ui.notifications.info(game.i18n.format("EX2E.WillpowerGiftSuccess", { amount: amt, name: targetAlly.name }));
                 }
               }
@@ -955,7 +956,7 @@ ${capWarning}`;
     if (!turningOff && sys.targetEffect?.enabled && sys.targetEffect.trigger === "onActivate") {
       const targetActor = explicitTargetActor ?? game.user.targets.first()?.actor;
       if (targetActor) {
-        await targetActor.applyCharmTargetEffect(sys.targetEffect);
+        await relayActorOp(targetActor, "applyCharmTargetEffect", { effect: sys.targetEffect }, () => targetActor.applyCharmTargetEffect(sys.targetEffect));
       }
     }
 
@@ -971,13 +972,14 @@ ${capWarning}`;
           const type = SCOPE_TO_TYPE[sys.targetPenalty.scope] ?? "all";
           const _penaltyDuration = sys.targetPenalty.duration ?? "oneScene";
           const _raTP = initialRemainingActions(_penaltyDuration);
-          await targetActor.createEmbeddedDocuments("ActiveEffect", [{
+          const _penaltyEffects = [{
             name:     this.name,
             img:      this.img ?? "icons/svg/regen.svg",
             disabled: false,
             transfer: false,
             flags:    { exalted2e: { internalPenalty: { type, value: penaltyValue }, charmDuration: _penaltyDuration, ...(_raTP !== null ? { remainingActions: _raTP } : {}) } }
-          }]);
+          }];
+          await relayActorOp(targetActor, "createEffects", { effects: _penaltyEffects }, () => targetActor.createEmbeddedDocuments("ActiveEffect", _penaltyEffects));
         }
       }
     }
@@ -998,7 +1000,7 @@ ${capWarning}`;
       const healTarget = sys.healingRoll.target === "target"
         ? (explicitTargetActor ?? game.user.targets.first()?.actor ?? actor)
         : actor;
-      if (total > 0) await healTarget.healDamage(total);
+      if (total > 0) await relayActorOp(healTarget, "healDamage", { amount: total }, () => healTarget.healDamage(total));
     }
 
     // M48 — Virtue roll trigger: auto-roll a Virtue pool when this charm activates
