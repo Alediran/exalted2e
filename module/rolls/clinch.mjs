@@ -1,14 +1,18 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
 import { clinchOutcome, clinchDamageDice, clinchFreezeInitiative } from "./clinch-math.mjs";
 import { isActorLive, isCombatantLive } from "../helpers/doc-liveness.mjs";
+import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
+import { clinchControlFields } from "../live/builders.mjs";
 
 // ── Async Foundry functions ───────────────────────────────────────────
 
 /**
- * Roll control pools (Str + MA) for both parties, post a chat card,
- * and return the outcome.
+ * Roll control pools (Str + MA) for both parties, post the result, and return the outcome.
+ * The result is a chat card, or a toast and session log entry when `ephemeral` is true
+ * (the caller passes true when the attack that caused it runs as an ephemeral flow).
+ * @param {{ ephemeral?: boolean }} [options]
  */
-export async function rollClinchControl(attackerActor, targetActor) {
+export async function rollClinchControl(attackerActor, targetActor, { ephemeral = false } = {}) {
   const aStr = attackerActor.system.attributes?.strength?.value  ?? 0;
   const aMA  = attackerActor.system.abilities?.martialArts?.value ?? 0;
   const dStr = targetActor.system.attributes?.strength?.value    ?? 0;
@@ -29,18 +33,27 @@ export async function rollClinchControl(attackerActor, targetActor) {
 
   const outcome = clinchOutcome(aResult.successes, dResult.successes);
 
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/clinch-established.hbs",
-    {
-      established:       outcome.attackerWins,
-      controllerName:    attackerActor.name,
-      heldName:          targetActor.name,
-      attackerSuccesses: aResult.successes,
-      defenderSuccesses: dResult.successes,
-      controlMargin:     outcome.controlMargin,
-    }
-  );
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: attackerActor }) });
+  const view = {
+    established:       outcome.attackerWins,
+    controllerName:    attackerActor.name,
+    heldName:          targetActor.name,
+    attackerSuccesses: aResult.successes,
+    defenderSuccesses: dResult.successes,
+    controlMargin:     outcome.controlMargin,
+  };
+  const postCard = async () => {
+    const content = await foundry.applications.handlebars.renderTemplate(
+      "systems/exalted2e/templates/chat/clinch-established.hbs", view);
+    return ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: attackerActor }) });
+  };
+  if (ephemeral) {
+    // The dice already went out through rollPool. presentOrLegacy posts the card if the engine is off or the emit fails.
+    await presentOrLegacy(
+      () => clinchControlFields(view, { audience: liveAudience([attackerActor, targetActor]), t: liveFormat }),
+      postCard);
+  } else {
+    await postCard();
+  }
 
   return {
     attackerSuccesses: aResult.successes,

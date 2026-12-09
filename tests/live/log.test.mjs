@@ -31,7 +31,7 @@ describe("SessionLog", () => {
 describe("logEntryFromEvent", () => {
   it("keeps only display fields", () => {
     const e = { id: "e", ts: 9, flowId: "f", family: "roll", type: "roll.done", display: { title: "T", lines: ["a"], icon: "i" }, payload: { big: 1 } };
-    expect(logEntryFromEvent(e)).toEqual({ id: "e", ts: 9, flowId: "f", family: "roll", type: "roll.done", title: "T", lines: ["a"], icon: "i", undo: null });
+    expect(logEntryFromEvent(e)).toEqual({ id: "e", ts: 9, flowId: "f", family: "roll", type: "roll.done", title: "T", lines: ["a"], icon: "i", undo: null, homing: null });
   });
   it("a log entry from an event keeps its undo data", () => {
     const undo = { kind: "charm", record: { charmId: "c1" } };

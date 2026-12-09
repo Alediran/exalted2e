@@ -107,6 +107,10 @@ import { registerLiveRoll } from "./live/roll.mjs";
 import { registerLiveCharm } from "./live/charm.mjs";
 import { registerLiveAttack } from "./live/attack.mjs";
 import { registerLiveUndo } from "./live/undo.mjs";
+import { registerLiveThirdExcellency } from "./live/third-excellency.mjs";
+import { registerLiveHoming } from "./live/homing.mjs";
+import { registerLiveCounterattack } from "./live/counterattack.mjs";
+import { registerLiveClinch } from "./live/clinch.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -379,6 +383,10 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.charm",                    registerLiveCharm,                  { displayName: "Live › Charm activation" });
   registerBatch("exalted2e.live.attack",                   registerLiveAttack,                 { displayName: "Live › Attack flow" });
   registerBatch("exalted2e.live.undo",                     registerLiveUndo,                   { displayName: "Live › Undo and disconnect" });
+  registerBatch("exalted2e.live.third",                    registerLiveThirdExcellency,        { displayName: "Live › Third Excellency" });
+  registerBatch("exalted2e.live.homing",                   registerLiveHoming,                 { displayName: "Live › Homing re-attack" });
+  registerBatch("exalted2e.live.counter",                  registerLiveCounterattack,          { displayName: "Live › Counterattack" });
+  registerBatch("exalted2e.live.clinch",                   registerLiveClinch,                 { displayName: "Live › Clinch" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

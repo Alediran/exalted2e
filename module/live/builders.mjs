@@ -62,8 +62,22 @@ export function charmActivationFields(entry, { audience, t }) {
     payload: {
       charmId: entry.charmId,
       ledger: entry.ledger ?? {},
-      undo: { kind: "charm", record: { charmId: entry.charmId, actorId: entry.actorId, ledger: entry.ledger ?? {} } },
+      undo: {
+        kind: "charm",
+        record: { charmId: entry.charmId, actorId: entry.actorId, ledger: entry.ledger ?? {} },
+        // Set for a Third Excellency used inside an ephemeral attack flow: { flowId, step, ownerId }.
+        ...(entry.flow ? { flow: entry.flow } : {}),
+      },
     },
+  };
+}
+
+/** Tells every client that an attack flow reached damage, so its Third Excellency undo buttons go away. */
+export function flowLockFields({ flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "flow.lock", audience,
+    display: { title: t("EX2E.LiveThirdExcLocked"), lines: [], icon: "" },
+    payload: { flowId },
   };
 }
 
@@ -91,6 +105,8 @@ export function combinedActivationFields(entries, { audience, t, title, actorNam
 
 export const ATTACK_STEP = Object.freeze({
   DEFEND: "attack.defend", DAMAGE: "attack.damage", APPLY: "attack.apply", KNOCKDOWN: "attack.knockdown",
+  THIRD_ATTACKER: "attack.thirdAttacker", THIRD_DEFENDER: "attack.thirdDefender",
+  COUNTERATTACK: "attack.counterattack",
 });
 
 const diceFaces = dice => (dice ?? []).map(d => (typeof d === "object" ? d.face : d)).join(" ");
@@ -136,6 +152,69 @@ export function defensePromptFields(attack, { flowId, audience, t }) {
   };
 }
 
+/** Modal for the attacker side (Step 4): Third Excellency reroll or pass. The charm cost is shown by activateCharm. */
+export function thirdExcAttackerPromptFields(attack, { flowId, audience, t, stepInput }) {
+  return {
+    flowId, family: "attack", type: "attack.thirdAttacker", audience,
+    display: {
+      title: t("EX2E.ThirdExcellency"),
+      lines: [successLine(attack.successes, t)],
+      icon: ICON_ATTACK,
+    },
+    payload: { stepInput: stepInput ?? { attack, targetId: attack.targetId } },
+    prompt: {
+      header: t("EX2E.LiveThirdAttackerHeader", { actor: attack.actorName, successes: attack.successes }),
+      step: ATTACK_STEP.THIRD_ATTACKER,
+      choices: [
+        { id: "reroll", label: t("EX2E.LiveThirdAttackerReroll") },
+        { id: "pass",   label: t("EX2E.LiveThirdPass") },
+      ],
+    },
+  };
+}
+
+/** Modal for the defender side (Step 5): Third Excellency DV bump or pass. */
+export function thirdExcDefenderPromptFields(attack, { flowId, audience, t, stepInput }) {
+  return {
+    flowId, family: "attack", type: "attack.thirdDefender", audience,
+    display: {
+      title: t("EX2E.ThirdExcellency"),
+      lines: [t("EX2E.LiveDefenseVs", { successes: attack.successes, type: attack.defense?.type ?? "manual", dv: attack.defense?.dv ?? 0 })],
+      icon: ICON_ATTACK,
+    },
+    payload: { stepInput: stepInput ?? { attack, targetId: attack.targetId } },
+    prompt: {
+      header: t("EX2E.LiveThirdDefenderHeader", { actor: attack.targetName, dv: attack.defense?.dv ?? 0 }),
+      step: ATTACK_STEP.THIRD_DEFENDER,
+      choices: [
+        { id: "bump", label: t("EX2E.LiveThirdDefenderBump") },
+        { id: "pass", label: t("EX2E.LiveThirdPass") },
+      ],
+    },
+  };
+}
+
+/** Modal for the defender side (Step 9): Counterattack or pass. The dialog and the charm cost come from the handler. */
+export function counterattackPromptFields(attack, { flowId, audience, t, stepInput }) {
+  return {
+    flowId, family: "attack", type: "attack.counterattack", audience,
+    display: {
+      title: t("EX2E.LiveCounterattackTitle"),
+      lines: [t("EX2E.LiveDefenseVs", { successes: attack.successes, type: attack.defense?.type ?? "manual", dv: attack.defense?.dv ?? 0 })],
+      icon: ICON_ATTACK,
+    },
+    payload: { stepInput: stepInput ?? { attack, targetId: attack.targetId } },
+    prompt: {
+      header: t("EX2E.LiveCounterattackHeader", { defender: attack.targetName, attacker: attack.actorName }),
+      step: ATTACK_STEP.COUNTERATTACK,
+      choices: [
+        { id: "counter", label: t("EX2E.LiveCounterattackButton") },
+        { id: "pass",    label: t("EX2E.LiveCounterattackPass") },
+      ],
+    },
+  };
+}
+
 /** Toast: how the defense came out. `outcome` is computeAttackOutcome(attack). */
 export function defenseResultFields(attack, outcome, { flowId, audience, t }) {
   const dv = attack.defense?.dv ?? 0;
@@ -145,10 +224,15 @@ export function defenseResultFields(attack, outcome, { flowId, audience, t }) {
   const title = outcome.hit
     ? t("EX2E.LiveDefenseHit", { threshold: outcome.threshold })
     : t("EX2E.LiveDefenseMiss", { margin: Math.max(0, dv - attack.successes) });
+  const payload = { hit: !!outcome.hit, threshold: outcome.threshold ?? 0 };
+  // A missed homing attack may be fired again once (see homing.mjs).
+  if (outcome.showHomingReattack) {
+    payload.homing = { attackerId: attack.actorId, weaponId: attack.weaponId, modeIndex: attack.modeIndex ?? 0, targetId: attack.targetId };
+  }
   return {
     flowId, family: "attack", type: "attack.defense", audience,
     display: { title, lines, icon: ICON_ATTACK },
-    payload: { hit: !!outcome.hit, threshold: outcome.threshold ?? 0 },
+    payload,
   };
 }
 
@@ -230,6 +314,29 @@ export function knockdownPromptFields(targetName, { flowId, audience, t, stepInp
     display: { title: t("EX2E.LiveKnockdownPending", { target: targetName }), lines: [], icon: "fa-solid fa-person-falling" },
     payload: { stepInput },
     prompt: { step: ATTACK_STEP.KNOCKDOWN, choices: [{ id: "roll", label: t("EX2E.LiveKnockdownChoice") }] },
+  };
+}
+
+/**
+ * Toast: the clinch control roll after a Clinch hit. Not a prompt; no flow is needed.
+ * @param {{ controllerName: string, heldName: string, attackerSuccesses: number, defenderSuccesses: number,
+ *           established: boolean, controlMargin: number }} r
+ */
+export function clinchControlFields(r, { flowId, audience, t }) {
+  return {
+    ...(flowId ? { flowId } : {}),
+    family: "attack", type: "attack.clinchControl", audience,
+    display: {
+      title: r.established
+        ? t("EX2E.LiveClinchEstablished", { controller: r.controllerName, held: r.heldName, margin: r.controlMargin })
+        : t("EX2E.LiveClinchFailed", { controller: r.controllerName, held: r.heldName }),
+      lines: [
+        t("EX2E.LiveClinchSuccesses", { name: r.controllerName, count: r.attackerSuccesses }),
+        t("EX2E.LiveClinchSuccesses", { name: r.heldName, count: r.defenderSuccesses }),
+      ],
+      icon: r.established ? "fa-solid fa-hands-praying" : "fa-solid fa-xmark",
+    },
+    payload: { established: !!r.established, controlMargin: r.controlMargin ?? 0, controller: r.controllerName, held: r.heldName },
   };
 }
 

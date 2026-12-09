@@ -5,6 +5,8 @@
 
 import { runDefenseStep, rollDamageStep, applyDamageStep, tryFireAttackSuccess, applyOnHitSoakReduction } from "../combat/attack-steps.mjs";
 import { computeKnockbackResolution, resolveKnockdownResist } from "../combat/knockback.mjs";
+import { findThirdExcCharm, rerollAttackFailures, bumpDefenderDV } from "../combat/third-excellency.mjs";
+import { showDice } from "./gate.mjs";
 
 /** Dodge or Parry opens the Step-2 dialog. "hit" is a manual defense with DV 0. */
 export async function defendHandler({ event, choice }) {
@@ -18,6 +20,83 @@ export async function defendHandler({ event, choice }) {
   tryFireAttackSuccess(newAttack);
   await applyOnHitSoakReduction(newAttack, targetActor);
   return newAttack;
+}
+
+/**
+ * Step 4: the attacker's Third Excellency reroll, or pass. When the charm cannot be paid for,
+ * the attack comes back unchanged and the flow asks again.
+ */
+export async function thirdAttackerHandler({ event, choice }) {
+  const { attack } = event.payload.stepInput;
+  if (choice !== "reroll") {
+    // Step 4 runs before the defense, so there is no defense to resolve yet. The defense step fires the hook.
+    const passed = { ...attack, step4Passed: true };
+    if (passed.defense) tryFireAttackSuccess(passed);
+    return passed;
+  }
+  const attacker = game.actors.get(attack.actorId);
+  const charm = findThirdExcCharm(attacker, attack.attackerExcKey);
+  if (!charm) return attack;
+  if (!(await charm.activateCharm({ flow: { flowId: event.flowId, step: 4, ownerId: event.ownerId } }))) return attack;
+  const { newAttack, roll } = await rerollAttackFailures(attack);
+  if (roll) await showDice(roll, null);
+  if (newAttack.defense) tryFireAttackSuccess(newAttack);
+  return newAttack;
+}
+
+/** Step 5: the defender's Third Excellency DV bump, or pass. Same rules as Step 4. */
+export async function thirdDefenderHandler({ event, choice }) {
+  const { attack } = event.payload.stepInput;
+  if (choice !== "bump") {
+    const passed = { ...attack, step5Passed: true };
+    tryFireAttackSuccess(passed);
+    return passed;
+  }
+  const defender = game.actors.get(attack.targetId);
+  const charm = findThirdExcCharm(defender, attack.defenderExcKey);
+  if (!charm) return attack;
+  if (!(await charm.activateCharm({ flow: { flowId: event.flowId, step: 5, ownerId: event.ownerId } }))) return attack;
+  const newAttack = bumpDefenderDV(attack, defender);
+  tryFireAttackSuccess(newAttack);
+  return newAttack;
+}
+
+/**
+ * Step 9: the defender's Counterattack, or pass. Runs on the defender's client. The counterattack is a
+ * normal ephemeral attack with its own flow. The charm is activated WITHOUT a flow: undoing it refunds
+ * the cost but neither rewinds this flow nor cancels the fired counterattack.
+ * Cancelled dialog, failed payment or a missing actor give the attack back unchanged: the flow asks again.
+ */
+export async function counterattackHandler({ event, choice }) {
+  const { attack } = event.payload.stepInput;
+  if (choice !== "counter") return { ...attack, step9Passed: true };
+  const defender = game.actors.get(attack.targetId);
+  const originalAttacker = game.actors.get(attack.actorId);
+  if (!defender || !originalAttacker) return attack;
+
+  const charms = defender.items.filter(i => i.type === "charm" && (i.system.keywords ?? []).includes("Counterattack"));
+  const weaponModes = defender.items.filter(i => i.type === "weapon" && i.system.equipped).flatMap(w =>
+    (w.system.modes ?? []).map((mode, idx) => ({
+      weaponId: w.id, modeIndex: idx,
+      label: w.system.modes.length > 1 ? `${w.name} — ${mode.name}` : w.name,
+    })));
+
+  const { CounterattackDialog } = await import("../dialogs/counterattack-dialog.mjs");
+  const picked = await CounterattackDialog.prompt({ charms, weaponModes, targetName: originalAttacker.name });
+  if (!picked) return attack;
+  const charm = defender.items.get(picked.charmId);
+  if (!charm) return attack;
+  if (!(await charm.activateCharm())) return attack;
+
+  const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
+  await ExaltedRoll.rollAttack(defender, picked.weaponId, {
+    modeIndex: picked.modeIndex,
+    isCounterattack: true,
+    originalAttackMessageId: null,   // no card in ephemeral mode; nothing reads it back
+    explicitTargetActor: originalAttacker,
+    extraKeywords: charm.system?.counterattackUnblockableVariant ? ["Unblockable"] : [],
+  });
+  return { ...attack, counterattackTriggered: true, counterattackCharm: charm.name };
 }
 
 /** Roll damage. The apply setting only affects the card button, so pass false. */

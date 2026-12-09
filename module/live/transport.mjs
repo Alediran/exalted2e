@@ -70,6 +70,9 @@ export class LiveTransport {
   /** Owner side. Wait for the result of a step that another client runs. */
   awaitResult(flowId, step, opts) { return this.#results.await(flowId, step, opts); }
 
+  /** Close the open prompts of a flow and nothing else. The flow keeps running; its ask() returns cancelled. */
+  cancelPrompts(flowId) { return this.#prompts.cancelFlow(flowId); }
+
   cancelFlow(flowId) {
     this.#results.cancelFlow(flowId);
     return this.#prompts.cancelFlow(flowId);

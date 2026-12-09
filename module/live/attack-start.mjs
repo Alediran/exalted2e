@@ -2,7 +2,7 @@
 // Called by rollAttack right after the snapshot is built. Returns a handle when the attack runs
 // as an ephemeral flow, or null when the chat card must be posted instead.
 
-import { ephemeralAttackSupport, hasDefenseThirdExcellency } from "./attack-support.mjs";
+import { ephemeralAttackSupport } from "./attack-support.mjs";
 import { runAttackFlow } from "./attack-flow.mjs";
 import { showDice, liveFormat, liveAudience } from "./gate.mjs";
 
@@ -25,13 +25,8 @@ export async function startEphemeralAttack({ actor, targetActor, attack, result,
   };
   audiences.all = [...new Set([...audiences.attacker, ...audiences.defender])];
 
-  const items = targetActor?.items?.contents ?? [];
-  const charms = items.filter(i => i.type === "charm");
   const support = ephemeralAttackSupport(attack, {
     hasTarget:              !!targetActor,
-    isClinch:               Array.isArray(mode?.tags) && mode.tags.includes("Clinch"),
-    targetHasThirdExc:      hasDefenseThirdExcellency(charms),
-    targetHasCounterattack: charms.some(c => (c.system?.keywords ?? []).includes("Counterattack")),
     defenderResponders:     audiences.defender.length,
   });
   if (!support.supported) {

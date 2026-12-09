@@ -231,9 +231,12 @@ export class ExaltedItem extends Item {
    * @param {string}  [opts.via=null] Diagnostic tag stamped into the
    *     activation ledger (`ledger.via`). Currently only "combo" is used;
    *     reserved for a possible future consolidated-Reverse path.
+   * @param {{flowId:string, step:number, ownerId:string}|null} [opts.flow=null]
+   *     Ephemeral attack flow this activation belongs to (Third Excellency). Only the
+   *     ephemeral event carries it, so the flow can rewind when the activation is undone.
    * @returns {Promise<boolean>} true if activation succeeded.
    */
-  async activateCharm({ skipXpConfirm = false, skipChatCard = false, ledgerBucket = null, via = null, explicitTargetActor = null, explicitMotesOverride = null } = {}) {
+  async activateCharm({ skipXpConfirm = false, skipChatCard = false, ledgerBucket = null, via = null, explicitTargetActor = null, explicitMotesOverride = null, flow = null } = {}) {
     if (this.type !== "charm") return false;
     const actor = this.actor;
     if (!actor) return false;
@@ -1051,7 +1054,7 @@ ${capWarning}`;
       if (ledgerBucket !== null) {
         ledgerBucket.push({ charmId: this.id, charmName: this.name, charmImg: this.img, actorId: actor.id, ledger });
       } else if (!skipChatCard) {
-        await this.sendToChat({ activation: ledger });
+        await this.sendToChat({ activation: ledger, flow });
       }
     }
 
@@ -1674,12 +1677,12 @@ ${capWarning}`;
    *     { moteBreakdown, willpower, toggledOn, toggledOff,
    *       spawnedWeapon, rolledInstant }
    */
-  async sendToChat({ activation = null } = {}) {
+  async sendToChat({ activation = null, flow = null } = {}) {
     // Only a charm activation can go ephemeral. Posting an item to chat on purpose stays a chat card.
     if (!activation || this.type !== "charm" || !this.actor) return this._postItemCard({ activation });
     return presentOrLegacy(
       () => charmActivationFields(
-        { charmId: this.id, actorId: this.actor.id, charmName: this.name, actorName: this.actor.name, ledger: activation },
+        { charmId: this.id, actorId: this.actor.id, charmName: this.name, actorName: this.actor.name, ledger: activation, flow },
         { audience: liveAudience([this.actor]), t: liveFormat }),
       () => this._postItemCard({ activation })
     );

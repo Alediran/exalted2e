@@ -14,7 +14,7 @@ import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { buildOathBotchHtml, buildAreaResistHtml } from "../helpers/inline-cards.mjs";
 import { reverseCharmRecord } from "../documents/charm-reversal.mjs";
-import { countSuccesses }   from "../rolls/dice-math.mjs";
+import { findThirdExcCharm, rerollAttackFailures, bumpDefenderDV } from "../combat/third-excellency.mjs";
 import { hasShapingImmunityFromCharms, hasLimitBreakInfluenceImmunityFromCharms, getIntimacyProtectionFromCharms } from "../rolls/charm-passive-math.mjs";
 import {
   applySocialInfluenceEffects,
@@ -961,21 +961,6 @@ export function registerChatCardHooks() {
     // ── Step 4: Attacker Third-Excellency reroll ──────────────────────────
     // Attacker spends 4m to reroll the attack roll's failures (face < 7).
     // One-shot, and only when First/Second Excellency wasn't used.
-    const recomputeDiceStats = (dice) => {
-      const { rawSuccesses, ones, details } = countSuccesses(dice);
-      // Preserve object identity in caller's array by mutating each element
-      // with the fresh tally's succs/cls values.
-      dice.forEach((d, i) => {
-        d.succs = details[i].succs;
-        d.cls   = details[i].cls;
-      });
-      return {
-        dice,
-        successes: Math.max(0, rawSuccesses),
-        botch:     rawSuccesses <= 0 && ones > 0
-      };
-    };
-
     el.querySelector?.(".btn-attacker-reroll")?.addEventListener("click", async () => {
       const attack = message.flags?.exalted2e?.attack;
       if (!attack || !attack.defense) return;
@@ -987,40 +972,19 @@ export function registerChatCardHooks() {
 
       // Find the attacker's Third Excellency charm so we pay its actual cost
       // (motes + willpower) rather than a hard-coded value.
-      const thirdExcCharm = attacker.items.find(c =>
-        c.type === "charm" &&
-        c.system.excellency === "third" &&
-        c.system.ability === attack.attackerExcKey
-      );
+      const thirdExcCharm = findThirdExcCharm(attacker, attack.attackerExcKey);
       if (!thirdExcCharm) return;
       const ok = await thirdExcCharm.activateCharm();
       if (!ok) return;
 
-      const newDice = attack.dice.map(d => ({ ...d }));
-      const failIdxs = newDice
-        .map((d, i) => d.face < 7 ? i : -1)
-        .filter(i => i >= 0);
-
-      if (failIdxs.length > 0) {
-        const roll = new Roll(`${failIdxs.length}d10`);
-        await roll.evaluate();
-        const faces = roll.terms[0].results.map(r => r.result);
-        failIdxs.forEach((idx, i) => { newDice[idx].face = faces[i]; });
+      const { newAttack, roll } = await rerollAttackFailures(attack);
+      if (roll) {
         await roll.toMessage({
           speaker: ChatMessage.getSpeaker({ actor: attacker }),
           flavor:  `${game.i18n.localize("EX2E.ThirdExcellency")} — ${game.i18n.localize("EX2E.AttackRoll")}`,
           sound:   CONFIG.sounds.dice
         });
       }
-
-      const { dice: finalDice, successes, botch } = recomputeDiceStats(newDice);
-      const newAttack = {
-        ...attack,
-        dice:      finalDice,
-        successes,
-        botch,
-        thirdExcUsedByAttacker: true
-      };
       tryFireAttackSuccess(newAttack);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);
@@ -1044,28 +1008,12 @@ export function registerChatCardHooks() {
       }
       // Find the defender's Third Excellency charm so we pay its actual cost
       // (motes + willpower) rather than a hard-coded value.
-      const thirdExcCharm = defender.items.find(c =>
-        c.type === "charm" &&
-        c.system.excellency === "third" &&
-        c.system.ability === attack.defenderExcKey
-      );
+      const thirdExcCharm = findThirdExcCharm(defender, attack.defenderExcKey);
       if (!thirdExcCharm) return;
       const ok = await thirdExcCharm.activateCharm();
       if (!ok) return;
 
-      // Resolve the ability value from the key captured at defense-commit.
-      const sys = defender.system;
-      const key = attack.defenderExcKey;
-      const abilityValue = sys.attributes?.[key]?.value
-                        ?? sys.abilities?.[key]?.value
-                        ?? 0;
-      const dvBonus = Math.floor(abilityValue / 2);
-
-      const newAttack = {
-        ...attack,
-        defense: { ...attack.defense, dv: (attack.defense.dv ?? 0) + dvBonus },
-        thirdExcUsedByDefender: true
-      };
+      const newAttack = bumpDefenderDV(attack, defender);
       tryFireAttackSuccess(newAttack);
       const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
       const content = await renderAttackCardContent(newAttack);

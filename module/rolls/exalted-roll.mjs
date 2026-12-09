@@ -783,8 +783,9 @@ export class ExaltedRoll {
     // (attack declaration). Simple and Extra Action charms are standalone
     // actions and can't supplement an attack; Permanent charms are always
     // active; Reflexive charms without Step 1 fire elsewhere in the pipeline.
+    // Lunars and Alchemicals key their Excellencies to Dexterity, so charms keyed to it also apply.
     const attackCharms = allCharms.filter(c => {
-      if (c.system.ability !== ability) return false;
+      if (c.system.ability !== ability && !(isAttrBased && c.system.ability === excKey)) return false;
       if (c.system.excellency === "first"
        || c.system.excellency === "second"
        || c.system.excellency === "third") return false;
@@ -1288,7 +1289,7 @@ export class ExaltedRoll {
     if (isClinchMode && targetDodgeDV !== null && displaySuccesses >= targetDodgeDV) {
       try {
         const { rollClinchControl, stampClinchState } = await import("./clinch.mjs");
-        const controlResult = await rollClinchControl(actor, targetActor);
+        const controlResult = await rollClinchControl(actor, targetActor, { ephemeral: !!handle });
         if (controlResult.attackerWins) {
           const attackerCombatant = game.combat?.combatants.find(c => c.actorId === actor.id);
           const targetCombatant   = game.combat?.combatants.find(c => c.actorId === targetActor.id);
