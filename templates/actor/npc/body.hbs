@@ -284,7 +284,7 @@
     <img class="item-img" src="{{c.img}}" alt="{{c.name}}">
     <span class="item-name">{{c.name}}</span>
     <div class="item-controls">
-      <button data-action="activateCharm" title="{{localize 'EX2E.ActivateCharm'}}">⚡</button>
+      <button data-action="activateCharm" class="{{#if c.system.active}}charm-power-on{{/if}}" title="{{#if c.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}">{{#if c.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
       <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
       {{#if @root.isEditable}}
       <button data-action="editItem" title="Edit">✏️</button>

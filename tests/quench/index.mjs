@@ -18,6 +18,7 @@ import { registerCharmActivation } from "./charms/activation.mjs";
 import { registerComboImport } from "./charms/combo-import.mjs";
 import { registerCooperativeCharm } from "./charms/cooperative.mjs";
 import { registerCharmEconomics } from "./charms/economics.mjs";
+import { registerCharmCommitment } from "./charms/commitment.mjs";
 import { registerEssenceFlow } from "./charms/essence-flow.mjs";
 import { registerFormCharms } from "./charms/forms.mjs";
 import { registerKeywordGating } from "./charms/keyword-gating.mjs";
@@ -281,6 +282,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.combat.attack-pipeline",        registerAttackPipelineFocused,      { displayName: "Combat › Attack pipeline" });
   registerBatch("exalted2e.charms.activation",             registerCharmActivation,            { displayName: "Charms › Activation lifecycle" });
   registerBatch("exalted2e.charms.economics",              registerCharmEconomics,             { displayName: "Charms › Economics" });
+  registerBatch("exalted2e.charms.commit",                 registerCharmCommitment,            { displayName: "Charms › Commitment" });
   registerBatch("exalted2e.charms.weapon-artifacts",       registerCharmWeaponArtifacts,       { displayName: "Charms › Weapon artifacts" });
   registerBatch("exalted2e.combat.attack-charm-smoke",     registerAttackCharmSmoke,           { displayName: "Combat › Attack + charm (smoke)" });
   registerBatch("exalted2e.social.attack",                 registerSocialAttackFocused,        { displayName: "Social › Attack" });

@@ -5,7 +5,8 @@ import { computeFoiSurcharge } from "../helpers/foi-helpers.mjs";
 import { SCOPE_TO_TYPE } from "../rolls/charm-event-math.mjs";
 import { initialRemainingActions } from "../helpers/charm-deactivation.mjs";
 import { EX2E } from "../config.mjs";
-import { relayActorOp, relayCreateItems } from "../combat/foreign-writes-game.mjs";
+import { planCommitmentOnActivate, commitmentFlagUpdate } from "../helpers/charm-commitment.mjs";
+import { relayActorOp, relayCreateItems, relayDeleteItems } from "../combat/foreign-writes-game.mjs";
 import { itemCardFamily } from "../helpers/chat-card.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
 import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
@@ -654,14 +655,14 @@ ${capWarning}`;
           ui.notifications.warn(game.i18n.localize("EX2E.NoCircleAlliesFound"));
         } else {
           const radioHtml = allies.map(a =>
-            `<label style="display:block"><input type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
+            `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
           ).join("");
           const pickedId = await foundry.applications.api.DialogV2.prompt({
             window:  { title: game.i18n.localize("EX2E.SelectAllyTitle") },
             content: `<p>${game.i18n.localize("EX2E.SelectAllyPrompt")}</p><form>${radioHtml}</form>`,
             ok: {
               callback: (_event, _button, dialog) => {
-                const checked = dialog.querySelector("input[name='allyId']:checked");
+                const checked = dialog.element.querySelector("input[name='allyId']:checked");
                 return checked?.value ?? null;
               }
             }
@@ -711,8 +712,8 @@ ${capWarning}`;
         content: html,
         ok: {
           callback: (_event, _button, dialog) => ({
-            spiritName:   dialog.querySelector("[name='spiritName']")?.value?.trim() ?? "",
-            essenceRating: Number(dialog.querySelector("[name='essenceRating']")?.value ?? 1),
+            spiritName:   dialog.element.querySelector("[name='spiritName']")?.value?.trim() ?? "",
+            essenceRating: Number(dialog.element.querySelector("[name='essenceRating']")?.value ?? 1),
           })
         }
       });
@@ -740,10 +741,10 @@ ${capWarning}`;
           ui.notifications.warn(game.i18n.localize("EX2E.NoCircleAlliesFound"));
         } else {
           const maladosRadio = maladosItems.map(m =>
-            `<label style="display:block"><input type="radio" name="maladosId" value="${m.id}"> ${m.name} (Ess ${m.system.essenceRating})</label>`
+            `<label style="display:block"><input class="ex2e-radio" type="radio" name="maladosId" value="${m.id}"> ${m.name} (Ess ${m.system.essenceRating})</label>`
           ).join("");
           const allyRadio = allies.map(a =>
-            `<label style="display:block"><input type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
+            `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
           ).join("");
           const result = await foundry.applications.api.DialogV2.prompt({
             window:  { title: game.i18n.localize("EX2E.TransfersMaladosTitle") },
@@ -754,8 +755,8 @@ ${capWarning}`;
               <form>${allyRadio}</form>`,
             ok: {
               callback: (_event, _button, dialog) => ({
-                maladosId: dialog.querySelector("input[name='maladosId']:checked")?.value ?? null,
-                allyId:    dialog.querySelector("input[name='allyId']:checked")?.value ?? null,
+                maladosId: dialog.element.querySelector("input[name='maladosId']:checked")?.value ?? null,
+                allyId:    dialog.element.querySelector("input[name='allyId']:checked")?.value ?? null,
               })
             }
           });
@@ -786,7 +787,7 @@ ${capWarning}`;
         ui.notifications.warn(game.i18n.localize("EX2E.NoCircleAlliesFound"));
       } else {
         const allyRadio = allies.map(a =>
-          `<label style="display:block"><input type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
+          `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
         ).join("");
         const result = await foundry.applications.api.DialogV2.prompt({
           window:  { title: game.i18n.localize("EX2E.GrantBackgroundTitle") },
@@ -803,9 +804,9 @@ ${capWarning}`;
             </div>`,
           ok: {
             callback: (_event, _button, dialog) => ({
-              allyId: dialog.querySelector("input[name='allyId']:checked")?.value ?? null,
-              bgName: dialog.querySelector("[name='bgName']")?.value?.trim() ?? "",
-              rating: Number(dialog.querySelector("[name='rating']")?.value ?? 1),
+              allyId: dialog.element.querySelector("input[name='allyId']:checked")?.value ?? null,
+              bgName: dialog.element.querySelector("[name='bgName']")?.value?.trim() ?? "",
+              rating: Number(dialog.element.querySelector("[name='rating']")?.value ?? 1),
             })
           }
         });
@@ -851,7 +852,7 @@ ${capWarning}`;
             <select name="npcId" style="width:100%">${opts}</select>`,
           ok: {
             callback: (_event, _button, dialog) =>
-              dialog.querySelector("select[name='npcId']")?.value ?? null
+              dialog.element.querySelector("select[name='npcId']")?.value ?? null
           }
         });
         if (pickedId) {
@@ -933,16 +934,25 @@ ${capWarning}`;
 
     // Toggle active state for sustained Charms
     if (isToggleable) {
+      // Long-duration charms commit the motes they cost until they turn off.
+      const _commitPlan = planCommitmentOnActivate({
+        duration: sys.duration, marker: !!(_costParsed?.committed || _costParsed?.moteVar?.committed),
+        breakdown: ledger.moteBreakdown, turningOff, stackable: isStackable,
+        wasActive: !!sys.active, current: this.flags?.exalted2e?.committedMotes ?? null
+      });
+      const _commitUpdate = commitmentFlagUpdate(_commitPlan);
+      if (_commitPlan.committed) ledger.committed = _commitPlan.committed;
+      if (_commitPlan.released)  ledger.releasedCommitted = _commitPlan.released;
       if (isStackable) {
         const newCount = (sys.stackCount ?? 0) + 1;
-        const updates  = { "system.stackCount": newCount };
+        const updates  = { "system.stackCount": newCount, ..._commitUpdate };
         if (!sys.active) updates["system.active"] = true;
         await this.update(updates);
         ledger.toggledOn  = !sys.active;  // true only on the first stack
         ledger.stackedOn  = !!sys.active; // true when adding to an existing stack
         ledger.toggledOff = false;
       } else {
-        await this.update({ "system.active": !sys.active });
+        await this.update({ "system.active": !sys.active, ..._commitUpdate });
         ledger.toggledOn  = !turningOff;
         ledger.toggledOff = turningOff;
         ledger.stackedOn  = false;
@@ -1343,7 +1353,7 @@ ${capWarning}`;
           const prefix = o.relative ? "+" : "";
           const label  = o.label ?? moteCostString(o.cost);
           return `<label style="display:block;margin:4px 0;cursor:pointer">
-            <input type="radio" name="surcharge" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(prefix + label)}
+            <input class="ex2e-radio" type="radio" name="surcharge" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(prefix + label)}
           </label>`;
         }).join("");
         const optIdx = await foundry.applications.api.DialogV2.wait({
@@ -1370,7 +1380,7 @@ ${capWarning}`;
     if (moteVar.type === "tiered") {
       const tierRows = moteVar.tiers.map((t, i) =>
         `<label style="display:block;margin:4px 0;cursor:pointer">
-          <input type="radio" name="tier" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(t.label || String(t.moteCost) + "m")} (${t.moteCost}m)
+          <input class="ex2e-radio" type="radio" name="tier" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(t.label || String(t.moteCost) + "m")} (${t.moteCost}m)
         </label>`
       ).join("");
       const tierId = await foundry.applications.api.DialogV2.wait({
@@ -1495,7 +1505,7 @@ ${capWarning}`;
       if (ref?.targetActorId && ref?.backgroundItemId) {
         const targetActor = game.actors?.get(ref.targetActorId);
         const bgItem = targetActor?.items?.get(ref.backgroundItemId);
-        if (bgItem) await bgItem.delete();
+        if (bgItem) await relayDeleteItems(targetActor, [bgItem.id]);
       }
     }
     // M75 — Dismiss NPC companion tokens from the active scene.

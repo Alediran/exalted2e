@@ -26,3 +26,21 @@ describe("charm reversal", () => {
     expect(src.slice(start, end)).not.toContain("planLedgerRefund");
   });
 });
+
+import { needsArtifactTeardown } from "../../module/documents/charm-reversal.mjs";
+
+describe("needsArtifactTeardown", () => {
+  it("is true for a spawned weapon, a toggled-on charm, a Grant Background charm and a bound companion", () => {
+    expect(needsArtifactTeardown({ spawnedWeapon: true }, {})).toBe(true);
+    expect(needsArtifactTeardown({ toggledOn: true }, {})).toBe(true);
+    expect(needsArtifactTeardown({}, { grantsBackground: true })).toBe(true);
+    expect(needsArtifactTeardown({}, { linksNpcCompanion: true })).toBe(true);
+  });
+  it("is false for a plain instant charm", () => {
+    expect(needsArtifactTeardown({}, {})).toBe(false);
+    expect(needsArtifactTeardown(undefined, undefined)).toBe(false);
+  });
+  it("reverseEntry calls the teardown through it", () => {
+    expect(read("module/documents/charm-reversal.mjs")).toContain("needsArtifactTeardown(ledger, charm.system)");
+  });
+});

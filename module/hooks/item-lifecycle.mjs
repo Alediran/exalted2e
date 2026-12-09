@@ -7,6 +7,7 @@
  */
 
 import { ex2eCan } from "../helpers/permissions.mjs";
+import { defaultNewCharmAbility } from "../helpers/charm-defaults.mjs";
 import { canLearnCelestialMA, canLearnSiderealMA } from "../helpers/ma-validation.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 
@@ -155,6 +156,11 @@ export function registerItemLifecycleHooks() {
     // what we want — prereqs stay linked across the copy.
     if (item.type === "charm" && !data.system?.charmUid) {
       item.updateSource({ "system.charmUid": foundry.utils.randomID() });
+    }
+    // A brand-new charm on a Lunar or Alchemical starts on Strength, not the schema's Melee.
+    if (item.type === "charm" && item.parent instanceof Actor) {
+      const ability = defaultNewCharmAbility(item.parent.system?.exaltType, data);
+      if (ability) item.updateSource({ "system.ability": ability });
     }
     // Same treatment for spells so prereq / cross-reference plumbing we add
     // later can rely on a stable id.

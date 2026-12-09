@@ -57,6 +57,14 @@ export const ACTOR_OPS = {
     await actor.createEmbeddedDocuments("Item", a.items, { keepId: true });
     return true;
   },
+  // Removing a Background or Malados the same charm gave to an ally (teardown of the charm).
+  deleteItems: async (actor, a) => {
+    if (!Array.isArray(a.ids) || !a.ids.length || !a.ids.every(id => typeof id === "string" && /^[A-Za-z0-9]{16}$/.test(id))) return false;
+    const ids = a.ids.filter(id => ITEM_TYPES.has(actor.items?.get(id)?.type));
+    if (!ids.length) return false;
+    await actor.deleteEmbeddedDocuments("Item", ids);
+    return true;
+  },
   // Clinch Crush and Throw.
   applyDamage: async (actor, a) => {
     if (!amountOk(a.amount) || !DAMAGE_TYPES.has(a.type)) return false;

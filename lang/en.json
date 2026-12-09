@@ -939,6 +939,7 @@
     "DamageSuccessMultiplierHint": "Counts each damage roll success N times when tallying (Step 8).",
     "DamageType": "Damage Type",
     "Dash": "Dash",
+    "DeactivateCharm": "Deactivate Charm",
     "Deathlord": "Deathlord",
     "DeathlordPlaceholder": "Deathlord's name...",
     "DeclareAction": "Declare Action",

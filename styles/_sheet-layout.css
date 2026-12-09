@@ -1028,3 +1028,11 @@ body.ex2e-light-mode .item-name-input {
   color:        var(--ex2e-gold-main) !important;
   border-bottom: 1px solid var(--ex2e-gold-dark) !important;
 }
+
+/* A charm that is on: the activate button turns into a lit power icon, easier to see than the row edge. */
+.charm-row .item-controls button.charm-power-on {
+  color:       var(--ex2e-gold-main, gold);
+  background:  rgba(201, 162, 39, 0.2);
+  border:      1px solid var(--ex2e-gold-main, gold);
+  box-shadow:  0 0 6px rgba(201, 162, 39, 0.65);
+}

@@ -1,6 +1,6 @@
 // relayCreateItems: spirit capture and binding give an ally an item. A player who does not own the ally goes through the GM.
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
-import { relayCreateItems } from "../../module/combat/foreign-writes-game.mjs";
+import { relayCreateItems, relayDeleteItems } from "../../module/combat/foreign-writes-game.mjs";
 
 const items = [{ _id: "abcdefghij123456", name: "Gift", type: "background", system: { value: 2 } }];
 const origUsers = game.users, origSocket = game.socket;
@@ -20,5 +20,21 @@ describe("relayCreateItems", () => {
     expect(ally.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(game.socket.emit).toHaveBeenCalledWith("system.exalted2e",
       { action: "actorOp", op: "createItems", actorKey: "a2", args: { items }, targetGmId: "gm1" });
+  });
+});
+
+describe("relayDeleteItems", () => {
+  const ids = ["abcdefghij123456"];
+  it("deletes here when the user owns the ally", async () => {
+    const ally = { id: "a1", isOwner: true, deleteEmbeddedDocuments: vi.fn().mockResolvedValue(["gone"]) };
+    expect(await relayDeleteItems(ally, ids)).toEqual(["gone"]);
+    expect(game.socket.emit).not.toHaveBeenCalled();
+  });
+  it("asks the active GM when the user does not own the ally", async () => {
+    const ally = { id: "a2", isOwner: false, deleteEmbeddedDocuments: vi.fn() };
+    expect(await relayDeleteItems(ally, ids)).toBeNull();
+    expect(ally.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(game.socket.emit).toHaveBeenCalledWith("system.exalted2e",
+      { action: "actorOp", op: "deleteItems", actorKey: "a2", args: { ids }, targetGmId: "gm1" });
   });
 });
