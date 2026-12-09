@@ -131,7 +131,7 @@
                 {{/if}}
                 {{/if}}
               {{/if}}
-              <button type="button" data-action="activateCharm" title="{{localize 'EX2E.ActivateCharm'}}">⚡</button>
+              <button type="button" data-action="activateCharm" class="{{#if inst.item.system.active}}charm-power-on{{/if}}" title="{{#if inst.item.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}">{{#if inst.item.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
               <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
               {{#if @root.isEditable}}
               <button data-action="editItem"   title="Edit">✏️</button>
@@ -162,8 +162,7 @@
               </span>
               <div class="item-controls">
                 {{#unless (eq sub.system.charmType "permanent")}}
-                <button data-action="activateCharm" title="{{localize 'EX2E.ActivateCharm'}}"
-                        {{#unless sub.system.effectivelyActive}}disabled{{/unless}}>⚡</button>
+                <button data-action="activateCharm" class="{{#if sub.system.active}}charm-power-on{{/if}}" title="{{#if sub.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}" {{#unless sub.system.effectivelyActive}}disabled{{/unless}}>{{#if sub.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
                 {{/unless}}
                 <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
                 {{#if @root.isEditable}}
@@ -257,7 +256,7 @@
           </button>
           {{/if}}
           {{/if}}
-          <button type="button" data-action="activateCharm" title="{{localize 'EX2E.ActivateCharm'}}">⚡</button>
+          <button type="button" data-action="activateCharm" class="{{#if charm.system.active}}charm-power-on{{/if}}" title="{{#if charm.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}">{{#if charm.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
           <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
           {{#if @root.isEditable}}
           <button data-action="editItem"   title="Edit">✏️</button>
@@ -289,8 +288,7 @@
           </span>
           <div class="item-controls">
             {{#unless (eq sub.system.charmType "permanent")}}
-            <button data-action="activateCharm" title="{{localize 'EX2E.ActivateCharm'}}"
-                    {{#unless sub.system.effectivelyActive}}disabled{{/unless}}>⚡</button>
+            <button data-action="activateCharm" class="{{#if sub.system.active}}charm-power-on{{/if}}" title="{{#if sub.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}" {{#unless sub.system.effectivelyActive}}disabled{{/unless}}>{{#if sub.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
             {{/unless}}
             <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
             {{#if @root.isEditable}}

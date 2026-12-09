@@ -27,6 +27,7 @@ export const TAG_AREAS = {
   "ATTACK-ROLLABILITY": { folder: "combat", file: "roll-attribute-ability.mjs", meaning: "rollAttributeAbility and ExaltedRoll: Third Excellency, Ride cap, Clarity, exalt caps, social multiplier, WP resist" },
   "CHARM-ACTIVATION": { folder: "charms", file: "activation.mjs", meaning: "Charm activation costs, ledger, reverse, stacking and combined cards" },
   "CHARM-COMBO": { folder: "charms", file: "combo-import.mjs", meaning: "Combo charm UID remap by name on import" },
+  "CHARM-COMMIT": { folder: "charms", file: "commitment.mjs", meaning: "Long-duration charms commit motes while active: effectiveMax, recovery cap, release on toggle off" },
   "CHARM-COOP": { folder: "charms", file: "cooperative.mjs", meaning: "Cooperative charms: supporters, bonus dice, motes" },
   "CHARM-ECONOMICS": { folder: "charms", file: "economics.mjs", meaning: "Permanent essence and willpower costs, mastery commitment" },
   "CHARM-EFFECT": { folder: "charms", file: "activation-effects.mjs", meaning: "Activation side effects: surcharge, gossamer, overdrive, Circle transfers, mastery, FoI, Blasphemy, active tiers" },

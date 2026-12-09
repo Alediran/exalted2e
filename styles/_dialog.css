@@ -1553,3 +1553,19 @@
 }
 .dialog-section[open] > summary::before { content: "\25be"; }
 .dialog-section > .dialog-section-body { padding: 2px 8px 6px; }
+
+/* Radio choices in the charm pickers (spirit capture, binding, Grant Background): draw them
+   as normal radio buttons, whatever the theme does to bare radio inputs. */
+.ex2e-radio {
+  -webkit-appearance: radio;
+  appearance:         auto;
+  opacity:            1;
+  position:           static;
+  display:            inline-block;
+  flex:               none;
+  width:              1rem;
+  height:             1rem;
+  margin:             0 0.4rem 0 0;
+  vertical-align:     middle;
+  cursor:             pointer;
+}

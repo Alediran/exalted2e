@@ -82,7 +82,7 @@ describe("handleActorOpRequest", () => {
     expect(a._fireRecoveryEvent).not.toHaveBeenCalled();
   });
   it("exposes the op names", () => {
-    expect(Object.keys(ACTOR_OPS).sort()).toEqual(["addOverdriveMotes", "applyCharmTargetEffect", "applyDamage", "createEffects", "createItems", "fireRecoveryEvent", "healDamage", "receiveWillpower", "recoverMotes", "toggleStatus"]);
+    expect(Object.keys(ACTOR_OPS).sort()).toEqual(["addOverdriveMotes", "applyCharmTargetEffect", "applyDamage", "createEffects", "createItems", "deleteItems", "fireRecoveryEvent", "healDamage", "receiveWillpower", "recoverMotes", "toggleStatus"]);
   });
 });
 
@@ -108,6 +108,20 @@ describe("createItems, applyDamage and toggleStatus ops", () => {
       expect(await run({ op: "createItems", actorKey: "a2", args: { items } }, a)).toBe(false);
     }
     expect(a.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("deleteItems deletes only whitelisted item types that the actor holds", async () => {
+    const held = { [id16]: { type: "background" }, zzzzzzzzzz999999: { type: "weapon" } };
+    const a = { items: { get: id => held[id] }, deleteEmbeddedDocuments: vi.fn() };
+    expect(await run({ op: "deleteItems", actorKey: "a2", args: { ids: [id16, "zzzzzzzzzz999999"] } }, a)).toBe(true);
+    expect(a.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", [id16]);
+    expect(await run({ op: "deleteItems", actorKey: "a2", args: { ids: ["zzzzzzzzzz999999"] } }, a)).toBe(false);
+  });
+  it("deleteItems rejects bad ids and empty lists", async () => {
+    const a = { items: { get: () => ({ type: "background" }) }, deleteEmbeddedDocuments: vi.fn() };
+    for (const ids of [[], "no", ["short"], [null], undefined]) {
+      expect(await run({ op: "deleteItems", actorKey: "a2", args: { ids } }, a)).toBe(false);
+    }
+    expect(a.deleteEmbeddedDocuments).not.toHaveBeenCalled();
   });
   it("applyDamage passes amount, type and the unsoakable flag", async () => {
     const a = actor();

@@ -113,8 +113,8 @@ async function _onCircleRest() {
 
   for (const actor of chars) {
     const wpMax  = actor.system.willpower?.max ?? 0;
-    const perMax = actor.system.motes?.peripheral?.max ?? 0;
-    const persMax = actor.system.motes?.personal?.max  ?? 0;
+    const perMax = actor.system.motes?.peripheral?.effectiveMax ?? actor.system.motes?.peripheral?.max ?? 0;
+    const persMax = actor.system.motes?.personal?.effectiveMax ?? actor.system.motes?.personal?.max ?? 0;
     await actor.update({
       "system.willpower.value":         wpMax,
       "system.motes.peripheral.value":  perMax,

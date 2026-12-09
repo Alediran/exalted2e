@@ -27,6 +27,10 @@ export function relayActorOp(actor, op, args, local) {
  * @param {Actor} actor
  * @param {object[]} items
  */
+export function relayDeleteItems(actor, ids) {
+  return relayActorOp(actor, "deleteItems", { ids }, () => actor.deleteEmbeddedDocuments("Item", ids));
+}
+
 export function relayCreateItems(actor, items) {
   return relayActorOp(actor, "createItems", { items }, () => actor.createEmbeddedDocuments("Item", items, { keepId: true }));
 }

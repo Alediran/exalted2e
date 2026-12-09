@@ -10,6 +10,7 @@ import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtu
 import { evaluateCharmFormula } from "./item.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { relayActorOp } from "../combat/foreign-writes-game.mjs";
+import { sumCharmCommitments } from "../helpers/charm-commitment.mjs";
 
 const ANIMA_ORDER = { none: 0, glowing: 1, burning: 2, bonfire: 3, totemic: 4 };
 function _animaLevel(key) { return ANIMA_ORDER[key] ?? 0; }
@@ -898,6 +899,7 @@ export class ExaltedActor extends Actor {
    *   motes.personal.committed, motes.peripheral.committed
    * Derived:
    *   motes.personal.artifactCommitted, motes.peripheral.artifactCommitted
+   *   motes.personal.charmCommitted,    motes.peripheral.charmCommitted
    *   motes.personal.totalCommitted,    motes.peripheral.totalCommitted
    */
   _applyArtifactCommitment(systemData) {
@@ -916,8 +918,13 @@ export class ExaltedActor extends Actor {
     systemData.motes.personal.artifactCommitted   = 0;
     systemData.motes.peripheral.artifactCommitted = artifactPeripheral;
 
-    systemData.motes.personal.totalCommitted   = (systemData.motes.personal.committed   ?? 0);
-    systemData.motes.peripheral.totalCommitted = (systemData.motes.peripheral.committed ?? 0) + artifactPeripheral;
+    // Motes committed by active long-duration charms (flag on the charm item).
+    const charmCommit = sumCharmCommitments(this.items);
+    systemData.motes.personal.charmCommitted   = charmCommit.personal;
+    systemData.motes.peripheral.charmCommitted = charmCommit.peripheral;
+
+    systemData.motes.personal.totalCommitted   = (systemData.motes.personal.committed   ?? 0) + charmCommit.personal;
+    systemData.motes.peripheral.totalCommitted = (systemData.motes.peripheral.committed ?? 0) + artifactPeripheral + charmCommit.peripheral;
 
     // Effective maximum = total max reduced by what's locked in commitments.
     // Displayed in the UI and enforced by spendMotes.
@@ -1196,7 +1203,7 @@ export class ExaltedActor extends Actor {
   async recoverMotes(amount, pool = "peripheral") {
     if (this.type !== "character") return;
     const moteData = this.system.motes[pool];
-    const newVal   = Math.min(moteData.max, moteData.value + amount);
+    const newVal   = Math.min(moteData.effectiveMax ?? moteData.max, moteData.value + amount);
     return this.update({ [`system.motes.${pool}.value`]: newVal });
   }
 

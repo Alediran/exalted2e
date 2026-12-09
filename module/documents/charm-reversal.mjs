@@ -3,6 +3,16 @@
 // ephemeral Undo button. The caller checks permission and marks its own record as reversed.
 
 import { planLedgerRefund } from "../rolls/activation-ledger.mjs";
+import { planCommitmentOnReverse, commitmentFlagUpdate } from "../helpers/charm-commitment.mjs";
+
+/**
+ * True when undoing this activation must also remove what the charm left behind: a spawned weapon, or
+ * anything tracked by an effect flagged charmSource (a Background granted to an ally, a bound NPC companion,
+ * effects of a toggled charm). A charm that grants one of these can be instant, so it is not only the toggle.
+ */
+export function needsArtifactTeardown(ledger, charmSystem) {
+  return !!(ledger?.spawnedWeapon || ledger?.toggledOn || charmSystem?.grantsBackground || charmSystem?.linksNpcCompanion);
+}
 
 /** Undo one entry: refund the ledger, undo the toggle, remove spawned weapon artifacts. */
 async function reverseEntry(entry, actor) {
@@ -17,17 +27,21 @@ async function reverseEntry(entry, actor) {
     const newCount = Math.max(0, (charm.system.stackCount ?? 1) - 1);
     const upd = { "system.stackCount": newCount };
     if (newCount === 0) upd["system.active"] = false;
+    Object.assign(upd, commitmentFlagUpdate(planCommitmentOnReverse({
+      ledger, current: charm.flags?.exalted2e?.committedMotes ?? null, stacksLeft: newCount
+    })));
     await charm.update(upd);
     return;
   }
   if (ledger.toggledOn && charm.system.active) {
     const upd = { "system.active": false };
     if (charm.system.keywords?.includes("Stackable")) upd["system.stackCount"] = 0;
+    Object.assign(upd, commitmentFlagUpdate(planCommitmentOnReverse({ ledger })));
     await charm.update(upd);
   } else if (ledger.toggledOff && !charm.system.active) {
-    await charm.update({ "system.active": true });
+    await charm.update({ "system.active": true, ...commitmentFlagUpdate(planCommitmentOnReverse({ ledger })) });
   }
-  if (ledger.spawnedWeapon) await charm._removeCharmWeaponArtifacts();
+  if (needsArtifactTeardown(ledger, charm.system)) await charm._removeCharmWeaponArtifacts();
 }
 
 /**
