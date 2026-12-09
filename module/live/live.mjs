@@ -16,7 +16,9 @@ import { ModalHost } from "./ui/modal-host.mjs";
 import { LiveSessionLog } from "./ui/session-log.mjs";
 import { setAttackEphemeralReady } from "./attack-support.mjs";
 import { UndoTracker } from "./undo-tracker.mjs";
+import { FlowLock } from "./flow-lock.mjs";
 import { undoEvent, canUndo } from "./undo.mjs";
+import { fireHoming, canHoming } from "./homing.mjs";
 import { recordClaim, clearClaim, handleUserLeft } from "./disconnect-wire.mjs";
 
 export const LIVE_SETTING = "ephemeralUi";
@@ -26,6 +28,12 @@ export const log    = new SessionLog();
 export const toasts = new ToastQueue();
 export const modals = new ModalQueue();
 export const undone = new UndoTracker();
+// Which missed attacks already used their homing re-attack. Same tracker class as undo.
+export const homingUsed = new UndoTracker();
+// Third Excellency activations whose attack flow reached damage. Their Undo button is gone.
+export const flowLock = new FlowLock();
+// Flow owner side: flowId -> fn({ step, eventId }) called when a Third Excellency of that flow is undone.
+const flowUndoListeners = new Map();
 export { bus };
 
 let transport = null;
@@ -106,6 +114,17 @@ export function answerPrompt(promptId, choice, ownerId) {
   return transport.answer(promptId, choice, ownerId);
 }
 
+/** Owner side. Close only the open prompts of a flow. The flow itself keeps running. */
+export function cancelPrompt(flowId) {
+  return transport?.cancelPrompts(flowId) ?? [];
+}
+
+/** Owner side. Watch undo events of a flow's Third Excellency. @returns {() => void} unsubscribe */
+export function onFlowUndo(flowId, fn) {
+  flowUndoListeners.set(flowId, fn);
+  return () => { if (flowUndoListeners.get(flowId) === fn) flowUndoListeners.delete(flowId); };
+}
+
 export function cancelFlow(flowId) {
   flows.cancel(flowId);
   return transport?.cancelFlow(flowId) ?? [];
@@ -115,7 +134,7 @@ export function cancelFlow(flowId) {
 export function resetForTests() {
   let cur;
   while ((cur = modals.current())) { cancelFlow(cur.event.flowId); modals.remove(cur.id); }
-  toasts.clear(); log.clear(); undone.clear();
+  toasts.clear(); log.clear(); undone.clear(); homingUsed.clear(); flowLock.clear(); flowUndoListeners.clear();
 }
 
 /** Called once from the ready hook. */
@@ -145,15 +164,28 @@ export function wireLive() {
       else claims.delete(event.promptId);
     } else if (event.type === "undo.done") {
       undone.mark(event.payload?.eventId);
+      const undoneFlow = event.payload?.flow;
+      if (undoneFlow?.flowId) flowUndoListeners.get(undoneFlow.flowId)?.({ step: undoneFlow.step, eventId: event.payload.eventId });
+      if (isEnabled()) await ephemeral.present(event);
+    } else if (event.type === "flow.lock") {
+      flowLock.lock(event.payload?.flowId);
+    } else if (event.type === "homing.done") {
+      homingUsed.mark(event.payload?.eventId);
       if (isEnabled()) await ephemeral.present(event);
     } else if (isEnabled()) {
+      flowLock.track(event);
       await ephemeral.present(event);
     }
   });
 
   const doUndo = entry => undoEvent(entry, { live: game.exalted2e.live });
-  LiveSessionLog.bind(log, { tracker: undone, onUndo: doUndo, canUndo });
-  new ToastHost({ queue: toasts, onOpen: () => LiveSessionLog.toggle(), onUndo: doUndo, canUndo, tracker: undone }).mount();
+  const doHoming = entry => fireHoming(entry, { live: game.exalted2e.live });
+  const canHome = entry => canHoming(entry, { user: game.user, actors: game.actors, tracker: homingUsed });
+  LiveSessionLog.bind(log, { tracker: undone, lockTracker: flowLock, onUndo: doUndo, canUndo, homingTracker: homingUsed, onHoming: doHoming, canHoming: canHome });
+  new ToastHost({
+    queue: toasts, onOpen: () => LiveSessionLog.toggle(), onUndo: doUndo, canUndo, tracker: undone, lockTracker: flowLock,
+    homingTracker: homingUsed, onHoming: doHoming, canHoming: canHome,
+  }).mount();
   new ModalHost({
     queue: modals,
     onChoice: (promptId, choice, event) => {
@@ -165,12 +197,13 @@ export function wireLive() {
   game.exalted2e.live = {
     handleUserLeft: user => handleUserLeft(game.exalted2e.live, user),
     clearClaim,
-    isEnabled, emit, ask, answerPrompt, cancelFlow, audienceForActors, resetForTests,
+    isEnabled, emit, ask, answerPrompt, cancelFlow, cancelPrompt, onFlowUndo, audienceForActors, resetForTests,
     registerStep, runStepLocal, awaitResult, steps,
     setAttackReady: setAttackEphemeralReady,
     openLog: () => LiveSessionLog.toggle(),
-    flows, bus, log, toasts, modals, undone,
+    flows, bus, log, toasts, modals, undone, homingUsed, flowLock,
     undo: entry => undoEvent(entry, { live: game.exalted2e.live }),
+    homing: entry => fireHoming(entry, { live: game.exalted2e.live }),
   };
 
   Hooks.on("userConnected", (user, connected) => {

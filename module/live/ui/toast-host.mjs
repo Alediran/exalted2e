@@ -4,11 +4,13 @@
 const HOVER_GRACE_MS = 2000;
 
 export class ToastHost {
-  #queue; #onOpen; #onUndo; #canUndo; #tracker; #root = null; #unsub = null; #unsubTracker = null; #timers = new Map();
+  #queue; #onOpen; #onUndo; #canUndo; #tracker; #onHoming; #canHoming; #homingTracker; #lockTracker; #unsubLock = null; #unsubHoming = null; #root = null; #unsub = null; #unsubTracker = null; #timers = new Map();
 
   /** @param {{ queue: import("../toast-queue.mjs").ToastQueue, onOpen?: (toast) => void, onUndo?: (entry) => void, canUndo?: (undo) => boolean, tracker?: import("../undo-tracker.mjs").UndoTracker|null }} deps */
-  constructor({ queue, onOpen = () => {}, onUndo = () => {}, canUndo = () => false, tracker = null }) {
+  constructor({ queue, onOpen = () => {}, onUndo = () => {}, canUndo = () => false, tracker = null, onHoming = () => {}, canHoming = () => false, homingTracker = null, lockTracker = null }) {
+    this.#lockTracker = lockTracker;
     this.#queue = queue; this.#onOpen = onOpen; this.#onUndo = onUndo; this.#canUndo = canUndo; this.#tracker = tracker;
+    this.#onHoming = onHoming; this.#canHoming = canHoming; this.#homingTracker = homingTracker;
   }
 
   mount() {
@@ -19,10 +21,16 @@ export class ToastHost {
     document.body.append(this.#root);
     this.#unsub = this.#queue.subscribe(() => this.#render());
     this.#unsubTracker = this.#tracker?.subscribe(() => this.#refreshUndo()) ?? null;
+    this.#unsubHoming = this.#homingTracker?.subscribe(() => this.#refreshHoming()) ?? null;
+    this.#unsubLock = this.#lockTracker?.subscribe(() => this.#refreshUndo()) ?? null;
     this.#render();
   }
 
   unmount() {
+    this.#unsubHoming?.();
+    this.#unsubHoming = null;
+    this.#unsubLock?.();
+    this.#unsubLock = null;
     this.#unsub?.();
     this.#unsubTracker?.();
     this.#unsubTracker = null;
@@ -67,10 +75,25 @@ export class ToastHost {
       btn.className = "ex2e-live-toast-undo";
       btn.dataset.undoFor = toast.event.id;
       btn.textContent = game.i18n.localize("EX2E.LiveUndo");
-      btn.hidden = !!this.#tracker?.isUndone(toast.event.id);
+      btn.hidden = this.#undoHidden(toast.event.id);
       btn.addEventListener("click", ev => {
         ev.stopPropagation();
         this.#onUndo({ id: toast.event.id, title: toast.title, undo });
+      });
+      el.append(btn);
+    }
+    const homing = toast.event?.payload?.homing;
+    const homingEntry = homing ? { id: toast.event.id, title: toast.title, homing } : null;
+    if (homingEntry && this.#canHoming(homingEntry)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ex2e-live-toast-homing";
+      btn.dataset.homingFor = toast.event.id;
+      btn.textContent = game.i18n.localize("EX2E.LiveHomingButton");
+      btn.hidden = !!this.#homingTracker?.isUndone(toast.event.id);
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        this.#onHoming(homingEntry);
       });
       el.append(btn);
     }
@@ -90,7 +113,19 @@ export class ToastHost {
   #refreshUndo() {
     if (!this.#root) return;
     for (const btn of this.#root.querySelectorAll("[data-undo-for]")) {
-      btn.hidden = !!this.#tracker?.isUndone(btn.dataset.undoFor);
+      btn.hidden = this.#undoHidden(btn.dataset.undoFor);
+    }
+  }
+
+  /** Hidden once undone, or once the attack flow reached damage. */
+  #undoHidden(eventId) {
+    return !!this.#tracker?.isUndone(eventId) || !!this.#lockTracker?.isUndone(eventId);
+  }
+
+  #refreshHoming() {
+    if (!this.#root) return;
+    for (const btn of this.#root.querySelectorAll("[data-homing-for]")) {
+      btn.hidden = !!this.#homingTracker?.isUndone(btn.dataset.homingFor);
     }
   }
 

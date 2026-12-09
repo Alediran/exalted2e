@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   attackRolledFields, defensePromptFields, defenseResultFields, damagePromptFields,
   damageResultFields, applyPromptFields, appliedFields, knockbackFields, noticeFields, ATTACK_STEP,
+  thirdExcAttackerPromptFields, thirdExcDefenderPromptFields, counterattackPromptFields,
 } from "../../module/live/builders.mjs";
 
 const t = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
@@ -14,7 +15,11 @@ const attack = {
 
 describe("attack builders", () => {
   it("names the step keys", () => {
-    expect(ATTACK_STEP).toEqual({ DEFEND: "attack.defend", DAMAGE: "attack.damage", APPLY: "attack.apply", KNOCKDOWN: "attack.knockdown" });
+    expect(ATTACK_STEP).toEqual({
+      DEFEND: "attack.defend", DAMAGE: "attack.damage", APPLY: "attack.apply", KNOCKDOWN: "attack.knockdown",
+      THIRD_ATTACKER: "attack.thirdAttacker", THIRD_DEFENDER: "attack.thirdDefender",
+      COUNTERATTACK: "attack.counterattack",
+    });
   });
   it("attackRolledFields is a toast in the attack family", () => {
     const f = attackRolledFields(attack, { flowId: "f1", audience: AUD, t });
@@ -49,6 +54,15 @@ describe("attack builders", () => {
 
     const hard = defenseResultFields({ ...attack, targetHardness: 5, defense: { type: "dodge", dv: 3 } }, { hit: true, threshold: 2, perfectDefense: false, hardnessStops: true, rawDamagePool: 4 }, { flowId: "f1", audience: AUD, t });
     expect(hard.display.lines).toContain('EX2E.LiveHardnessStops|{"pool":4,"hardness":5}');
+  });
+  it("defenseResultFields adds homing data only on a miss that can still home", () => {
+    const base = { ...attack, actorId: "a1", weaponId: "w1", modeIndex: 2, homingAttack: true, defense: { type: "dodge", dv: 9 } };
+    const miss = defenseResultFields(base, { hit: false, threshold: 0, perfectDefense: false, hardnessStops: false, showHomingReattack: true }, { flowId: "f1", audience: AUD, t });
+    expect(miss.payload.homing).toEqual({ attackerId: "a1", weaponId: "w1", modeIndex: 2, targetId: "t1" });
+    const noFlag = defenseResultFields(base, { hit: false, threshold: 0, perfectDefense: false, hardnessStops: false, showHomingReattack: false }, { flowId: "f1", audience: AUD, t });
+    expect(noFlag.payload.homing).toBeUndefined();
+    const hit = defenseResultFields(base, { hit: true, threshold: 1, perfectDefense: false, hardnessStops: false }, { flowId: "f1", audience: AUD, t });
+    expect(hit.payload.homing).toBeUndefined();
   });
   it("damagePromptFields has one choice and carries the step input", () => {
     const input = { attack, targetId: "t1", inputs: { damagePool: 9 } };
@@ -101,5 +115,29 @@ describe("applied event carries undo data", () => {
   it("has no undo data when the snapshot is missing", () => {
     const f = appliedFields({ rawDamage: 4, targetName: "Bob", targetId: "t1" }, "L", { flowId: "f1", audience: ["u1"], t });
     expect(f.payload.undo).toBeUndefined();
+  });
+});
+
+describe("Third Excellency prompts", () => {
+  const defended = { ...attack, defense: { type: "dodge", dv: 4 } };
+  it("attacker prompt offers reroll and pass with the step input", () => {
+    const f = thirdExcAttackerPromptFields(attack, { flowId: "f1", audience: AUD, t, stepInput: { attack, targetId: "t1" } });
+    expect(f).toMatchObject({ flowId: "f1", family: "attack", type: "attack.thirdAttacker", audience: AUD });
+    expect(f.prompt.step).toBe("attack.thirdAttacker");
+    expect(f.prompt.header).toBe('EX2E.LiveThirdAttackerHeader|{"actor":"Ana","successes":5}');
+    expect(f.prompt.choices.map(c => c.id)).toEqual(["reroll", "pass"]);
+    expect(f.payload.stepInput).toEqual({ attack, targetId: "t1" });
+  });
+  it("defender prompt offers bump and pass and names the target and DV", () => {
+    const f = thirdExcDefenderPromptFields(defended, { flowId: "f1", audience: AUD, t });
+    expect(f).toMatchObject({ family: "attack", type: "attack.thirdDefender" });
+    expect(f.prompt.step).toBe("attack.thirdDefender");
+    expect(f.prompt.header).toBe('EX2E.LiveThirdDefenderHeader|{"actor":"Bob","dv":4}');
+    expect(f.prompt.choices.map(c => c.id)).toEqual(["bump", "pass"]);
+    expect(f.payload.stepInput).toEqual({ attack: defended, targetId: "t1" });
+  });
+  it("does not show the charm cost", () => {
+    const a = thirdExcAttackerPromptFields(attack, { flowId: "f1", audience: AUD, t });
+    expect(JSON.stringify(a)).not.toMatch(/Cost|mote/i);
   });
 });

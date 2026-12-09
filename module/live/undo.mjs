@@ -53,11 +53,13 @@ export async function undoEvent(entry, { live }) {
   }
   const audience = live.audienceForActors(
     [game.actors.get(entry.undo.kind === "damage" ? entry.undo.targetId : entry.undo.record.actorId)]);
+  // A Third Excellency undo must also reach the client that owns the attack flow, so the flow can rewind.
+  const flow = entry.undo.flow ?? null;
   await live.emit({
     family: "undo", type: "undo.done",
-    audience: [...new Set([...audience, game.user.id])],
+    audience: [...new Set([...audience, game.user.id, ...(flow?.ownerId ? [flow.ownerId] : [])])],
     display: { title: game.i18n.format("EX2E.LiveUndone", { title: entry.title }), lines: [game.i18n.format(done.key, done.data)], icon: "fa-solid fa-rotate-left" },
-    payload: { eventId: entry.id },
+    payload: { eventId: entry.id, ...(flow ? { flow } : {}) },
   });
   return true;
 }

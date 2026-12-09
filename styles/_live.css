@@ -38,7 +38,7 @@
   color: var(--ex2e-text-muted);
 }
 
-.ex2e-live-toast-undo, .ex2e-live-log-undo { margin-top: 4px; cursor: pointer; }
+.ex2e-live-toast-undo, .ex2e-live-log-undo, .ex2e-live-toast-homing, .ex2e-live-log-homing { margin-top: 4px; cursor: pointer; }
 .ex2e-live-log-undone { opacity: 0.6; font-style: italic; margin-left: 6px; }
 
 .ex2e-live-toast-close {

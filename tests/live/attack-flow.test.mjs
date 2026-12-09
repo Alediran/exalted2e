@@ -1,6 +1,6 @@
 // tests/live/attack-flow.test.mjs
 import { describe, it, expect } from "vitest";
-import { runAttackFlow } from "../../module/live/attack-flow.mjs";
+import { runAttackFlow, attackerThirdEligible } from "../../module/live/attack-flow.mjs";
 
 const t = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
 
@@ -49,7 +49,7 @@ describe("runAttackFlow", () => {
     } });
     await runAttackFlow(deps, { attack, diceRoll: { id: "r" } });
     expect(asked.map(a => a.prompt.step)).toEqual(["attack.defend", "attack.damage", "attack.apply"]);
-    expect(types(emitted)).toEqual(["attack.rolled", "attack.defense", "attack.damageRolled", "attack.applied"]);
+    expect(types(emitted)).toEqual(["attack.rolled", "attack.defense", "flow.lock", "attack.damageRolled", "attack.applied"]);
     expect(asked[0].audience).toEqual(["d1", "gm"]);
     expect(asked[1].audience).toEqual(["u1", "gm"]);
     expect(asked[2].audience).toEqual(["d1", "gm"]);
@@ -152,5 +152,124 @@ describe("runAttackFlow", () => {
     } });
     await runAttackFlow(deps, { attack, diceRoll: null });
     expect(emitted.at(-1).display.title).toBe("EX2E.LiveDamageNone");
+  });
+});
+
+describe("attackerThirdEligible (Step 4 gate before any defense)", () => {
+  const ok = { attackerHasThirdExc: true };
+  it("needs the charm and no Excellency dice or successes", () => {
+    expect(attackerThirdEligible(ok)).toBe(true);
+    expect(attackerThirdEligible({})).toBe(false);
+    expect(attackerThirdEligible(null)).toBe(false);
+    expect(attackerThirdEligible({ ...ok, firstExcDice: 2 })).toBe(false);
+    expect(attackerThirdEligible({ ...ok, secondExcSuccesses: 1 })).toBe(false);
+  });
+  it("is done once the attacker used it or passed", () => {
+    expect(attackerThirdEligible({ ...ok, thirdExcUsedByAttacker: true })).toBe(false);
+    expect(attackerThirdEligible({ ...ok, step4Passed: true })).toBe(false);
+  });
+});
+
+describe("runAttackFlow: Third Excellency steps (Step 4 before the defense, Step 5 after)", () => {
+  const steps = asked => asked.map(a => a.prompt.step);
+  const atkExc = { ...attack, attackerHasThirdExc: true, attackerExcKey: "melee" };
+  const bothExc = { ...atkExc, defenderHasThirdExc: true, defenderExcKey: "dodge" };
+  const defExc = { ...attack, defenderHasThirdExc: true, defenderExcKey: "dodge" };
+  const dodge = a => ({ ...a, defense: { type: "dodge", dv: 3 } });
+
+  it("asks the attacker side first, then the defender sees the rerolled attack", async () => {
+    const rerolled = { ...atkExc, thirdExcUsedByAttacker: true, successes: 6 };
+    const { deps, asked, emitted } = makeDeps({ script: {
+      "attack.thirdAttacker": [{ choice: "reroll", result: { value: rerolled } }],
+      "attack.defend":        [{ result: { value: dodge(rerolled) } }],
+      "attack.damage":        [{ cancelled: true }],
+    } });
+    await runAttackFlow(deps, { attack: atkExc, diceRoll: null });
+    expect(steps(asked)).toEqual(["attack.thirdAttacker", "attack.defend", "attack.damage"]);
+    expect(asked[0].audience).toEqual(["u1", "gm"]);
+    expect(asked[0].payload.stepInput.attack).toBe(atkExc);
+    expect(asked[1].payload.stepInput.attack).toBe(rerolled);      // the defender sees the new successes
+    expect(types(emitted)).toEqual(["attack.rolled", "attack.defense", "attack.notice"]);
+    expect(emitted[1].display.lines[0]).toContain('"successes":6');
+  });
+
+  it("goes on to the defense after the attacker passes", async () => {
+    const passed = { ...atkExc, step4Passed: true };
+    const { deps, asked, emitted } = makeDeps({ script: {
+      "attack.thirdAttacker": [{ choice: "pass", result: { value: passed } }],
+      "attack.defend":        [{ result: { value: dodge(passed) } }],
+      "attack.damage":        [{ cancelled: true }],
+    } });
+    await runAttackFlow(deps, { attack: atkExc, diceRoll: null });
+    expect(steps(asked)).toEqual(["attack.thirdAttacker", "attack.defend", "attack.damage"]);
+    expect(types(emitted)).toContain("attack.defense");
+  });
+
+  it("skips Step 4 when the attacker is not eligible", async () => {
+    const { deps, asked } = makeDeps({ script: {
+      "attack.defend": [{ result: { value: dodge(attack) } }],
+      "attack.damage": [{ cancelled: true }],
+    } });
+    await runAttackFlow(deps, { attack: { ...atkExc, firstExcDice: 2 }, diceRoll: null });
+    expect(steps(asked)).toEqual(["attack.defend", "attack.damage"]);
+  });
+
+  it("runs Step 4, defense, Step 5 in that order, with the bumped DV in the result", async () => {
+    const attackerDone = { ...bothExc, step4Passed: true };
+    const bumped = { ...dodge(attackerDone), thirdExcUsedByDefender: true, defense: { type: "dodge", dv: 9 } };
+    const { deps, asked, emitted } = makeDeps({ script: {
+      "attack.thirdAttacker": [{ choice: "pass", result: { value: attackerDone } }],
+      "attack.defend":        [{ result: { value: dodge(attackerDone) } }],
+      "attack.thirdDefender": [{ choice: "bump", result: { value: bumped } }],
+    } });
+    await runAttackFlow(deps, { attack: bothExc, diceRoll: null });
+    expect(steps(asked)).toEqual(["attack.thirdAttacker", "attack.defend", "attack.thirdDefender"]);
+    expect(asked[2].audience).toEqual(["d1", "gm"]);
+    expect(types(emitted)).toEqual(["attack.rolled", "attack.defense"]);
+    expect(emitted[1].payload.hit).toBe(false);
+    expect(emitted[1].display.lines[0]).toContain('"dv":9');
+  });
+
+  it("asks only the defender when only the defender has a Third Excellency", async () => {
+    const passed = { ...dodge(defExc), step5Passed: true };
+    const { deps, asked } = makeDeps({ script: {
+      "attack.defend":        [{ result: { value: dodge(defExc) } }],
+      "attack.thirdDefender": [{ choice: "pass", result: { value: passed } }],
+      "attack.damage":        [{ cancelled: true }],
+    } });
+    await runAttackFlow(deps, { attack: defExc, diceRoll: null });
+    expect(steps(asked)).toEqual(["attack.defend", "attack.thirdDefender", "attack.damage"]);
+  });
+
+  it("asks again when the charm could not be paid for (attack comes back unchanged)", async () => {
+    const used = { ...atkExc, thirdExcUsedByAttacker: true };
+    const { deps, asked } = makeDeps({ script: {
+      "attack.thirdAttacker": [
+        { choice: "reroll", result: { value: atkExc } },
+        { choice: "reroll", result: { value: used } },
+      ],
+      "attack.defend": [{ result: { value: dodge(used) } }],
+      "attack.damage": [{ cancelled: true }],
+    } });
+    await runAttackFlow(deps, { attack: atkExc, diceRoll: null });
+    expect(steps(asked)).toEqual(["attack.thirdAttacker", "attack.thirdAttacker", "attack.defend", "attack.damage"]);
+  });
+
+  it("ends with the cancelled notice when the Step 4 prompt is cancelled", async () => {
+    const { deps, emitted, flows } = makeDeps({ script: { "attack.thirdAttacker": [{ cancelled: true }] } });
+    await runAttackFlow(deps, { attack: atkExc, diceRoll: null });
+    expect(types(emitted)).toEqual(["attack.rolled", "attack.notice"]);
+    expect(emitted[1].display.title).toBe("EX2E.LiveAttackCancelled");
+    expect(flows.ended).toBe(true);
+  });
+
+  it("ends with a notice when the Step 5 step fails", async () => {
+    const { deps, emitted } = makeDeps({ script: {
+      "attack.defend":        [{ result: { value: dodge(defExc) } }],
+      "attack.thirdDefender": [{ choice: "bump", result: { value: null, error: "boom" } }],
+    } });
+    await runAttackFlow(deps, { attack: defExc, diceRoll: null });
+    expect(emitted.at(-1).display.title).toBe('EX2E.LiveStepFailed|{"error":"boom"}');
+    expect(types(emitted)).not.toContain("attack.defense");
   });
 });

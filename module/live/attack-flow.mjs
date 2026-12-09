@@ -5,8 +5,8 @@
 
 import { computeAttackOutcome } from "../rolls/attack-math.mjs";
 import {
-  ATTACK_STEP, attackRolledFields, defensePromptFields, defenseResultFields, damagePromptFields,
-  damageResultFields, applyPromptFields, appliedFields, knockbackFields, knockdownPromptFields, noticeFields,
+  ATTACK_STEP, attackRolledFields, defensePromptFields, thirdExcAttackerPromptFields, thirdExcDefenderPromptFields, counterattackPromptFields, defenseResultFields, damagePromptFields,
+  damageResultFields, applyPromptFields, appliedFields, knockbackFields, knockdownPromptFields, noticeFields, flowLockFields,
 } from "./builders.mjs";
 
 /** The inputs rollDamageStep needs, read from the snapshot and the outcome (same as the card's data-*). */
@@ -32,6 +32,18 @@ export function damageInputFor(attack, outcome) {
 }
 
 /**
+ * Step 4 gate, before any defense exists (computeAttackOutcome needs a defense, so it cannot be used here).
+ * The attacker cannot know about a perfect defense yet; computeAttackOutcome ignores Step 4 for one later.
+ */
+export function attackerThirdEligible(attack) {
+  return !!attack?.attackerHasThirdExc
+    && (attack.firstExcDice ?? 0) === 0
+    && (attack.secondExcSuccesses ?? 0) === 0
+    && !attack.thirdExcUsedByAttacker
+    && !attack.step4Passed;
+}
+
+/**
  * @param {object} deps  { live, t, selfId, showDice, audiences:{all,attacker,defender}, autoApply(), canWrite(targetId) }
  * @param {{ attack: object, diceRoll: object|null }} input
  */
@@ -52,29 +64,136 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
     return { value: res.value ?? null };
   };
 
+  // Third Excellency undo. history keeps the attack as it was BEFORE each Third step (4 or 5).
+  // An undo of an activation of this flow rewinds to that point, until the damage step starts.
+  const history = [];
+  let pendingRewind = null;
+  let damageStarted = false;
+  let current = null;
+  const offUndo = live.onFlowUndo?.(flowId, ({ step }) => {
+    if (damageStarted) return;
+    const idx = history.findIndex(h => h.step === step);
+    if (idx < 0) return;
+    if (pendingRewind && pendingRewind.idx <= idx) return;
+    pendingRewind = { idx };
+    // Close only the open prompt. The flow keeps running and asks the same question again.
+    live.cancelPrompt?.(flowId);
+  });
+  // Returns true when a rewind was waiting: the attack is back to the state before that Third step.
+  const rewindIfPending = async () => {
+    if (!pendingRewind) return false;
+    const { idx } = pendingRewind;
+    pendingRewind = null;
+    current = history[idx].before;
+    history.length = idx;
+    live.flows.update(flowId, { attack: current });
+    await notice("EX2E.LiveThirdExcUndone");
+    return true;
+  };
+
   try {
     await deps.showDice(diceRoll, audiences.all);
     await live.emit(attackRolledFields(attack, base(audiences.all)));
 
-    // 1. Defense. Ask again when the answerer backs out of the Step-2 dialog.
-    let current = null;
-    while (!current) {
-      const answer = await live.ask(defensePromptFields(attack, base(audiences.defender)));
-      if (answer.cancelled) { await notice("EX2E.LiveAttackCancelled"); return; }
+    // Order (RAW): Step 4 attacker Third Excellency, defense, Step 5 defender Third Excellency, damage.
+    // The loop repeats when an undo rewinds the flow to an earlier point.
+    //   Undo of Step 4 -> current is the attack before Step 4 (no defense yet): Step 4 is asked again.
+    //   Undo of Step 5 -> current is the defended attack before Step 5: Step 5 is asked again.
+    current = attack;
+    let damageInput, dAnswer, outcome;
+    for (;;) {
+    // 1. Step 4. Asked before any defense exists, so the defender sees the rerolled successes.
+    // A null answer asks again.
+    while (attackerThirdEligible(current)) {
+      const before = current;
+      const answer = await live.ask(thirdExcAttackerPromptFields(current,
+        { ...base(audiences.attacker), stepInput: { attack: current, targetId: current.targetId } }));
+      if (answer.cancelled) {
+        if (await rewindIfPending()) break;
+        await notice("EX2E.LiveAttackCancelled"); return;
+      }
+      const r = await stepResult(ATTACK_STEP.THIRD_ATTACKER);
+      if (r.stop) return;
+      if (r.value) {
+        history.push({ step: 4, before });
+        current = r.value;
+        live.flows.update(flowId, { attack: current });
+      }
+      if (await rewindIfPending()) break;
+    }
+    if (await rewindIfPending()) continue;
+
+    // 2. Defense. Ask again when the answerer backs out of the Step-2 dialog.
+    let rewound = false;
+    while (!current.defense) {
+      const answer = await live.ask(defensePromptFields(current, base(audiences.defender)));
+      if (answer.cancelled) {
+        if (await rewindIfPending()) { rewound = true; break; }
+        await notice("EX2E.LiveAttackCancelled"); return;
+      }
       const r = await stepResult(ATTACK_STEP.DEFEND);
       if (r.stop) return;
-      current = r.value;
-      if (!current) await notice("EX2E.LiveDefenseCancelled");
+      if (await rewindIfPending()) { rewound = true; break; }
+      if (r.value) { current = r.value; live.flows.update(flowId, { attack: current }); }
+      else await notice("EX2E.LiveDefenseCancelled");
     }
-    live.flows.update(flowId, { attack: current });
-    const outcome = computeAttackOutcome(current);
+    if (rewound) continue;
+
+    // 3. Step 5: the defender's Third Excellency. A null answer asks again.
+    outcome = computeAttackOutcome(current);
+    while (outcome.showDefenderReroll) {
+      const before = current;
+      const answer = await live.ask(thirdExcDefenderPromptFields(current,
+        { ...base(audiences.defender), stepInput: { attack: current, targetId: current.targetId } }));
+      if (answer.cancelled) {
+        if (await rewindIfPending()) { rewound = true; break; }
+        await notice("EX2E.LiveAttackCancelled"); return;
+      }
+      const r = await stepResult(ATTACK_STEP.THIRD_DEFENDER);
+      if (r.stop) return;
+      if (r.value) {
+        history.push({ step: 5, before });
+        current = r.value;
+        live.flows.update(flowId, { attack: current });
+      }
+      if (await rewindIfPending()) { rewound = true; break; }
+      outcome = computeAttackOutcome(current);
+    }
+    if (rewound) continue;
+
+    // 3b. Step 9: the defender's Counterattack. The counterattack is its own flow, so this cannot loop.
+    // A null answer (dialog cancelled, charm not paid for) asks again.
+    while (outcome.showCounterattack) {
+      const answer = await live.ask(counterattackPromptFields(current,
+        { ...base(audiences.defender), stepInput: { attack: current, targetId: current.targetId } }));
+      if (answer.cancelled) {
+        if (await rewindIfPending()) { rewound = true; break; }
+        await notice("EX2E.LiveAttackCancelled"); return;
+      }
+      const r = await stepResult(ATTACK_STEP.COUNTERATTACK);
+      if (r.stop) return;
+      if (r.value) { current = r.value; live.flows.update(flowId, { attack: current }); }
+      if (await rewindIfPending()) { rewound = true; break; }
+      outcome = computeAttackOutcome(current);
+    }
+    if (rewound) continue;
     await live.emit(defenseResultFields(current, outcome, base(audiences.all)));
+    if (await rewindIfPending()) continue;
     if (!outcome.showRollDamage) return;
 
-    // 2. Damage roll. The attacker side answers.
-    const damageInput = damageInputFor(current, outcome);
-    const dAnswer = await live.ask(damagePromptFields(current, outcome, { ...base(audiences.attacker), stepInput: damageInput }));
-    if (dAnswer.cancelled) { await notice("EX2E.LiveAttackCancelled"); return; }
+    // 4. Damage roll. The attacker side answers.
+    damageInput = damageInputFor(current, outcome);
+    dAnswer = await live.ask(damagePromptFields(current, outcome, { ...base(audiences.attacker), stepInput: damageInput }));
+    if (dAnswer.cancelled) {
+      if (await rewindIfPending()) continue;
+      await notice("EX2E.LiveAttackCancelled"); return;
+    }
+    if (await rewindIfPending()) continue;
+    break;
+    }
+    // From here the damage depends on the Step 4 and 5 results: no more undo of those.
+    damageStarted = true;
+    await live.emit(flowLockFields({ flowId, audience: audiences.all, t }));
     const dRes = await stepResult(ATTACK_STEP.DAMAGE);
     if (dRes.stop) return;
     const dmg = dRes.value;
@@ -121,6 +240,7 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
     console.error("exalted2e | ephemeral attack flow failed", err);
     try { await notice("EX2E.LiveStepFailed", { error: String(err?.message ?? err) }); } catch { /* ignore */ }
   } finally {
+    offUndo?.();
     live.flows.end(flowId);
   }
 }

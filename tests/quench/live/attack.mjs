@@ -84,17 +84,19 @@ export function registerLiveAttack(context) {
       });
     });
 
-    // Fails if: an attack that needs an unported step (here: the attacker owns a Third Excellency) runs ephemeral.
-    it("[LIVE-ATTACK-02] switch on: a Third Excellency attacker falls back to the card", async function () {
+    // Fails if: a defender with a Counterattack charm still sends the attack to the card (Step 9 is ported), or the defense prompt is missing.
+    it("[LIVE-ATTACK-02] switch on: a Counterattack defender runs ephemeral with no attack card", async function () {
       await withSettings({ ephemeral: true, autoApply: false }, async () => {
         setAttackEphemeralReady(true);
         const { attacker, defender, weapon } = await setup("LiveA2");
-        await createTempCharm(attacker, { name: "Quench Third", excellency: "third", ability: "melee", charmType: "supplemental", cost: { formula: "—" } });
-        const before = game.messages.size;
+        await createTempCharm(defender, { name: "Quench Counter", keywords: ["Counterattack"], charmType: "reflexive", cost: { formula: "—" } });
+        const cardsBefore = new Set(Array.from(game.messages.values()).filter(m => m.flags?.exalted2e?.attack).map(m => m.id));
         const out = await attackThroughDialog(attacker, weapon, defender);
-        assert.ok(out?.flags?.exalted2e?.attack, "card path returns the ChatMessage");
-        assert.ok(game.messages.size > before, "a card was posted");
-        assert.equal(live().log.entries().filter(e => e.type === "attack.rolled").length, 0, "no ephemeral flow");
+        assert.equal(out?.ephemeral, true, "rollAttack returns the ephemeral handle");
+        await waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='dodge']"));
+        assert.ok(logHas("attack.rolled"), "the ephemeral flow started");
+        const newCards = Array.from(game.messages.values()).filter(m => m.flags?.exalted2e?.attack && !cardsBefore.has(m.id));
+        assert.equal(newCards.length, 0, "this attack posted no attack card");
       });
     });
 

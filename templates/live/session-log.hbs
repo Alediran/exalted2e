@@ -6,6 +6,8 @@
       <span class="ex2e-live-log-time">{{time}}</span>{{title}}
       {{#each lines}}<div class="ex2e-live-toast-line">{{this}}</div>{{/each}}
       {{#if canUndo}}<button type="button" class="ex2e-live-log-undo" data-action="undoEvent" data-event-id="{{id}}">{{localize "EX2E.LiveUndo"}}</button>{{/if}}
+      {{#if canHoming}}<button type="button" class="ex2e-live-log-homing" data-action="homingEvent" data-event-id="{{id}}">{{localize "EX2E.LiveHomingButton"}}</button>{{/if}}
+      {{#if homingUsed}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveHomingUsed"}}</span>{{/if}}
       {{#if undone}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveUndoneLabel"}}</span>{{/if}}
     </li>
     {{/each}}
