@@ -43,9 +43,19 @@ async function setup(name) {
 
 async function attackThroughDialog(attacker, weapon, defender) {
   const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
+  // A dialog from an earlier attack can still be closing on a slow runner: wait until it is gone,
+  // or the click below would hit the old dialog and the new attack would wait forever.
+  await waitFor(() => !findAttackDialog()).catch(() => {});
   const p = ExaltedRoll.rollAttack(attacker, weapon.id, { modeIndex: 0, explicitTargetActor: defender });
+  let settled = false;
+  p.then(() => { settled = true; }, () => { settled = true; });
   await waitFor(() => !!findAttackDialog());
-  findAttackDialog().querySelector('button[data-action="confirmAttack"]').click();
+  // Click until the dialog closes: a click before the dialog has bound its handlers is lost.
+  await waitFor(() => {
+    if (settled || !findAttackDialog()) return true;
+    findAttackDialog().querySelector('button[data-action="confirmAttack"]')?.click();
+    return false;
+  }, { timeoutMs: 12000, intervalMs: 300 });
   return p;
 }
 
