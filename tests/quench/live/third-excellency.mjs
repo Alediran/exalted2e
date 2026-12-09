@@ -55,6 +55,23 @@ async function answerCurrent(choice) {
   btn.click();
 }
 
+/**
+ * Run one test step with a deadline. A hang then names the step and the live state
+ * (log entry types, the open prompt) instead of a bare mocha timeout.
+ */
+async function stage(label, fn, ms = 15000) {
+  let timer;
+  const stuck = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const types = live().log.entries().map(e => e.type).join(",");
+      const prompt = document.querySelector(".ex2e-live-prompt")?.textContent?.replace(/s+/g, " ").trim().slice(0, 200) ?? "none";
+      reject(new Error(`stuck at "${label}" after ${ms}ms. log=[${types}] prompt=[${prompt}]`));
+    }, ms);
+  });
+  try { return await Promise.race([Promise.resolve().then(fn), stuck]); }
+  finally { clearTimeout(timer); }
+}
+
 /** Read the DV out of a defense log entry (its first line is the localized "vs DV" line). */
 function dvFromEntry(entry) {
   const tpl = game.i18n.format("EX2E.LiveDefenseVs", { successes: "__S__", type: "dodge", dv: "__DV__" });
@@ -66,14 +83,14 @@ function dvFromEntry(entry) {
 
 /** One dodged attack by a defender who owns a dodge Third Excellency. Returns the DV the defense shows. */
 async function dodgedDv(name, choice) {
-  const { attacker, defender, weapon } = await setup(name);
-  await createTempCharm(defender, { name: `${name} Third Dodge`, excellency: "third", ability: "dodge", charmType: "supplemental", cost: { formula: "—" } });
+  const { attacker, defender, weapon } = await stage(`${name}: setup`, () => setup(name), 30000);
+  await stage(`${name}: create charm`, () => createTempCharm(defender, { name: `${name} Third Dodge`, excellency: "third", ability: "dodge", charmType: "supplemental", cost: { formula: "—" } }));
   stubRollSuccesses([1]);
-  await stubStep2Defense([{ charmIds: [], firstExcDice: 0, secondExcSucc: 0, moteType: "peripheral" }]);
-  await attackThroughDialog(attacker, weapon, defender);
-  await answerCurrent("dodge");
-  await answerCurrent(choice);           // the defender's Step 5 prompt
-  await waitFor(() => logHas("attack.defense"));
+  await stage(`${name}: stub defense dialog`, () => stubStep2Defense([{ charmIds: [], firstExcDice: 0, secondExcSucc: 0, moteType: "peripheral" }]));
+  await stage(`${name}: attack`, () => attackThroughDialog(attacker, weapon, defender));
+  await stage(`${name}: answer dodge`, () => answerCurrent("dodge"));
+  await stage(`${name}: answer ${choice} (Step 5 prompt)`, () => answerCurrent(choice));
+  await stage(`${name}: defense entry`, () => waitFor(() => logHas("attack.defense")));
   return dvFromEntry(live().log.entries().find(e => e.type === "attack.defense"));
 }
 
@@ -133,24 +150,24 @@ export function registerLiveThirdExcellency(context) {
         stubRollSuccesses([10], { fallback: 3 });
         await stubStep2Defense([{ charmIds: [], firstExcDice: 0, secondExcSucc: 0, moteType: "peripheral" }]);
         const motesBefore = defender.system.motes.peripheral.value;
-        await attackThroughDialog(attacker, weapon, defender);
-        await answerCurrent("dodge");
-        await answerCurrent("bump");                         // spends the 2 motes
-        await waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='roll']"));   // damage prompt is open
+        await stage("T3: attack", () => attackThroughDialog(attacker, weapon, defender));
+        await stage("T3: answer dodge", () => answerCurrent("dodge"));
+        await stage("T3: answer bump (spends 2 motes)", () => answerCurrent("bump"));
+        await stage("T3: damage prompt open", () => waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='roll']")));
         assert.equal(defender.system.motes.peripheral.value, motesBefore - 2, "the Bump spent 2 motes");
 
         const entry = live().log.entries().find(e => e.type === "charm.activated" && e.undo?.flow);
         assert.ok(entry, "the activation entry carries its flow");
         assert.equal(entry.undo.flow.step, 5, "it is a Step 5 activation");
         assert.equal(live().flowLock.isUndone(entry.id), false, "not locked before damage");
-        await live().undo({ id: entry.id, title: entry.title, undo: entry.undo });
+        await stage("T3: undo", () => live().undo({ id: entry.id, title: entry.title, undo: entry.undo }));
 
-        await waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='bump']"));   // asked again
+        await stage("T3: Third Excellency asked again", () => waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='bump']")));
         assert.ok(document.querySelector(".ex2e-live-prompt [data-choice='pass']"), "the Third Excellency prompt is back");
         assert.equal(document.querySelector(".ex2e-live-prompt [data-choice='roll']"), null, "the damage prompt is gone");
         assert.equal(defender.system.motes.peripheral.value, motesBefore, "the motes were refunded");
-        await answerCurrent("pass");
-        await waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='roll']"));
+        await stage("T3: answer pass", () => answerCurrent("pass"));
+        await stage("T3: damage prompt again", () => waitFor(() => !!document.querySelector(".ex2e-live-prompt [data-choice='roll']")));
         assert.ok(true, "after Pass the flow reaches the damage prompt again");
       });
     });
