@@ -168,6 +168,54 @@ describe("applyClinchSubAction", () => {
   });
 });
 
+describe("applyClinchSubAction on a held actor the user does not own", () => {
+  const origUser = game.user, origUsers = game.users, origSocket = game.socket;
+  beforeEach(() => { game.user = { id: "u1", isGM: false }; game.users = { activeGM: { id: "gm1" } }; game.socket = { emit: vi.fn() }; });
+  afterEach(() => { game.user = origUser; game.users = origUsers; game.socket = origSocket; });
+  function foreign(str = 4) {
+    const heldActor = makeActor("Foe", 3, 2, { isOwner: false });
+    const hero = makeCombatant("c1", makeActor("Hero", str), { initiative: 10, flags: { clinch: { role: "controller", heldCombatantId: "c2" } } });
+    const held = makeCombatant("c2", heldActor);
+    held.canUserModify = vi.fn(() => false);
+    return { hero, held, combat: { combatants: { get: id => (id === "c2" ? held : undefined) } } };
+  }
+  const emitted = () => game.socket.emit.mock.calls.map(c => c[1]);
+
+  it("crush asks the GM for the damage and the initiative freeze", async () => {
+    const { combat, hero, held } = foreign();
+    await applyClinchSubAction(combat, hero, "crush");
+    expect(held.actor.applyDamage).not.toHaveBeenCalled();
+    expect(held.update).not.toHaveBeenCalled();
+    expect(emitted()).toEqual([
+      { action: "actorOp", op: "applyDamage", actorKey: "foe", args: { amount: 6, type: "bashing", unsoakable: true }, targetGmId: "gm1" },
+      { action: "combatantOp", combatantId: "c2", op: "setInitiative", args: { value: 14 }, targetGmId: "gm1" },
+    ]);
+    expect(hero.setFlag).toHaveBeenCalledWith("exalted2e", "pendingAction", expect.objectContaining({ actionKey: "clinchCrush" }));
+  });
+
+  it("throw asks the GM for damage, prone and the release of the held side", async () => {
+    const { combat, hero, held } = foreign();
+    await applyClinchSubAction(combat, hero, "throw");
+    expect(held.actor.applyDamage).not.toHaveBeenCalled();
+    expect(held.actor.toggleStatusEffect).not.toHaveBeenCalled();
+    expect(held.unsetFlag).not.toHaveBeenCalled();
+    const e = emitted();
+    expect(e).toContainEqual({ action: "actorOp", op: "applyDamage", actorKey: "foe", args: { amount: 6, type: "lethal", unsoakable: false }, targetGmId: "gm1" });
+    expect(e).toContainEqual({ action: "actorOp", op: "toggleStatus", actorKey: "foe", args: { status: "prone", active: true }, targetGmId: "gm1" });
+    expect(e).toContainEqual({ action: "actorOp", op: "toggleStatus", actorKey: "foe", args: { status: "restrain", active: false }, targetGmId: "gm1" });
+    expect(e).toContainEqual({ action: "combatantOp", combatantId: "c2", op: "clearClinch", args: {}, targetGmId: "gm1" });
+    expect(hero.unsetFlag).toHaveBeenCalledWith("exalted2e", "clinch");
+    expect(render().mock.calls.at(-1)[1]).toMatchObject({ subAction: "throw", damage: 6, prone: true });
+  });
+
+  it("hold asks the GM for the initiative freeze", async () => {
+    const { combat, hero, held } = foreign();
+    await applyClinchSubAction(combat, hero, "hold");
+    expect(held.update).not.toHaveBeenCalled();
+    expect(emitted()).toEqual([{ action: "combatantOp", combatantId: "c2", op: "setInitiative", args: { value: 14 }, targetGmId: "gm1" }]);
+  });
+});
+
 describe("releaseClinch", () => {
   it("clears flags on live combatants and lifts the restraint on a live actor", async () => {
     const heldActor = makeActor("Foe");

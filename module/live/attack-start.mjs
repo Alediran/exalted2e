@@ -4,6 +4,7 @@
 
 import { ephemeralAttackSupport } from "./attack-support.mjs";
 import { runAttackFlow } from "./attack-flow.mjs";
+import { postSoakOfferFor } from "../combat/attack-steps.mjs";
 import { showDice, liveFormat, liveAudience } from "./gate.mjs";
 
 /**
@@ -37,6 +38,8 @@ export async function startEphemeralAttack({ actor, targetActor, attack, result,
   const deps = {
     live, t: liveFormat, selfId: game.user.id, showDice, audiences,
     autoApply: () => game.settings.get("exalted2e", "autoApplyDamage") === true,
+    // The defender's per-mote post-soak spend: an offer, or null when the defender has nothing to spend.
+    postSoakOffer: ({ attack: a, targetId, inputs }) => postSoakOfferFor({ attack: a, targetActor: game.actors.get(targetId), inputs }),
     canWrite: targetId => {
       const target = game.actors.get(targetId);
       return !!target && (game.user.isGM || target.testUserPermission(game.user, "OWNER"));

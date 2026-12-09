@@ -5,6 +5,12 @@
 
 const POOLS = new Set(["personal", "peripheral"]);
 const EVENTS = new Set(["onAttackSuccess", "onDamageReceived", "onKill", "onAllyAttacked"]);
+const ITEM_TYPES = new Set(["malados", "background"]);
+const DAMAGE_TYPES = new Set(["bashing", "lethal", "aggravated"]);
+const STATUSES = new Set(["prone", "restrain"]);
+const itemOk = i => !!i && typeof i === "object" && ITEM_TYPES.has(i.type)
+  && typeof i.name === "string" && i.name.length > 0
+  && (i._id === undefined || (typeof i._id === "string" && /^[A-Za-z0-9]{16}$/.test(i._id)));
 const amountOk = n => Number.isFinite(n) && n >= 0;
 
 /** Ops the GM runs on request. Each returns false (not run) when the arguments are bad. */
@@ -43,6 +49,23 @@ export const ACTOR_OPS = {
   createEffects: async (actor, a) => {
     if (!Array.isArray(a.effects) || !a.effects.length) return false;
     await actor.createEmbeddedDocuments("ActiveEffect", a.effects);
+    return true;
+  },
+  // Spirit capture and binding give an ally a Malados or a Background. A given _id is kept so the caller can link to it.
+  createItems: async (actor, a) => {
+    if (!Array.isArray(a.items) || !a.items.length || !a.items.every(itemOk)) return false;
+    await actor.createEmbeddedDocuments("Item", a.items, { keepId: true });
+    return true;
+  },
+  // Clinch Crush and Throw.
+  applyDamage: async (actor, a) => {
+    if (!amountOk(a.amount) || !DAMAGE_TYPES.has(a.type)) return false;
+    await actor.applyDamage(a.amount, a.type, { unsoakable: a.unsoakable === true });
+    return true;
+  },
+  toggleStatus: async (actor, a) => {
+    if (!STATUSES.has(a.status)) return false;
+    await actor.toggleStatusEffect(a.status, { active: a.active === true });
     return true;
   },
 };

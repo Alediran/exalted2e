@@ -7,6 +7,7 @@ import { evaluateCharmFormula } from "../documents/item.mjs";
 import { relayActorOp } from "./foreign-writes-game.mjs";
 import { computeAttackOutcome, computeDamageRollPool, tallyDamageDice, damageTypeLabelFor } from "../rolls/attack-math.mjs";
 import { countSuccesses }   from "../rolls/dice-math.mjs";
+import { postSoakMoteOffer, splitMoteSpend } from "./post-soak-math.mjs";
 import {
   isCharmPassivelyActive,
   aggregateCoDRawDamageReductionFromCharms,
@@ -374,6 +375,72 @@ export async function runDefenseStep({ attack, defenseType, targetActor }) {
 }
 
 // ── Damage roll step ───────────────────────────────────────────────────────
+/** The damage pools for a damage roll. Shared by rollDamageStep and the mote-spend offer. */
+function damagePoolsFor({ attack, targetActor, inputs }) {
+  const { damagePool, overwhelming, minimumDamage, rawDamageBonus, postSoakDamageMultiplier, ignoreSoak, soak } = inputs;
+  const attackerActor = game.actors.get(attack?.actorId);
+  const attackerIsCoD = attackerActor?.effects.some(e => !e.disabled && e.flags?.exalted2e?.creatureOfDarkness);
+  const applyCoD      = !!(attackerIsCoD && targetActor);
+  const codReduction  = applyCoD
+    ? aggregateCoDRawDamageReductionFromCharms(targetActor, targetActor.getRollData?.() ?? {})
+    : 0;
+  const defenderPostSoakReduction  = targetActor ? aggregatePostSoakDamageReductionFromCharms(targetActor) : 0;
+  const defenderMinDamageReduction = targetActor ? aggregateMinimumDamageReductionFromCharms(targetActor) : 0;
+  return computeDamageRollPool({
+    damagePool, rawDamageBonus, applyCoD, codReduction, soak, overwhelming, minimumDamage,
+    defenderMinDamageReduction, ignoreSoak, postSoakDamageMultiplier, defenderPostSoakReduction,
+  });
+}
+
+/**
+ * What the defender may spend in motes to cut the post-soak pool, or null when nothing is offered.
+ * Same conditions as the card path dialog, minus the permission check (the caller decides who is asked).
+ */
+export function postSoakOfferFor({ attack, targetActor, inputs }) {
+  if (!targetActor) return null;
+  const rate = getPostSoakDamageReductionPerMoteFromCharms(targetActor);
+  if (!(rate > 0)) return null;
+  const pools = damagePoolsFor({ attack, targetActor, inputs });
+  if (pools.damagePool <= 0 && inputs.postSoakDice <= 0) return null;
+  return postSoakMoteOffer({
+    rate, scaledPostSoakPool: pools.scaledPostSoakPool,
+    peripheral: targetActor.system?.motes?.peripheral?.value, personal: targetActor.system?.motes?.personal?.value,
+  });
+}
+
+/**
+ * Ask the owner how many motes to spend, then spend them (peripheral first).
+ * @returns {Promise<number>} the motes spent, 0 when the dialog is cancelled
+ */
+export async function askAndSpendPostSoakMotes(targetActor, offer) {
+  const { rate, available, damage, maxSpend, periAvail } = offer;
+  const spent = await foundry.applications.api.DialogV2.wait({
+    window:  { title: game.i18n.format("EX2E.PostSoakMoteSpendTitle", { name: targetActor.name }) },
+    content: `<div style="padding:8px">
+      <p>${game.i18n.format("EX2E.PostSoakMoteSpendBody", { rate, available, damage })}</p>
+      <div class="form-group">
+        <label>${game.i18n.localize("EX2E.MotesToSpend")}</label>
+        <input type="number" name="motes" value="0" min="0" max="${maxSpend}" style="width:60px">
+      </div>
+    </div>`,
+    buttons: [
+      { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
+        callback: (_ev, _btn, dialog) => {
+          const v = parseInt(dialog.element.querySelector("input[name=motes]")?.value ?? "0", 10);
+          return Math.max(0, Math.min(isNaN(v) ? 0 : v, maxSpend));
+        }
+      },
+      { action: "cancel", label: game.i18n.localize("EX2E.Cancel") }
+    ],
+    rejectClose: false
+  });
+  if (!(spent > 0)) return 0;
+  const split = splitMoteSpend(spent, periAvail);
+  if (split.peripheral > 0) await targetActor.spendMotes(split.peripheral, "peripheral");
+  if (split.personal > 0)   await targetActor.spendMotes(split.personal, "personal");
+  return spent;
+}
+
 /**
  * Roll damage for a hit. Applies Spirit-Cutting, Creature of Darkness and defender post-soak
  * reductions, offers the defender's per-mote reduction (a dialog on this client when the user
@@ -402,19 +469,7 @@ export async function rollDamageStep({ attack, targetActor, inputs, autoApply })
     && SPIRIT_NPC_TYPES.has(targetActor.system?.npcType ?? "");
   const effectiveDamageType = (spiritAggravatedDamage && targetIsSpirit) ? "aggravated" : damageType;
 
-  const attackerActor = game.actors.get(attack?.actorId);
-  const attackerIsCoD = attackerActor?.effects.some(e => !e.disabled && e.flags?.exalted2e?.creatureOfDarkness);
-  const applyCoD      = !!(attackerIsCoD && targetActor);
-  const codReduction  = applyCoD
-    ? aggregateCoDRawDamageReductionFromCharms(targetActor, targetActor.getRollData?.() ?? {})
-    : 0;
-  const defenderPostSoakReduction  = targetActor ? aggregatePostSoakDamageReductionFromCharms(targetActor) : 0;
-  const defenderMinDamageReduction = targetActor ? aggregateMinimumDamageReductionFromCharms(targetActor) : 0;
-
-  const pools = computeDamageRollPool({
-    damagePool, rawDamageBonus, applyCoD, codReduction, soak, overwhelming, minimumDamage,
-    defenderMinDamageReduction, ignoreSoak, postSoakDamageMultiplier, defenderPostSoakReduction,
-  });
+  const pools = damagePoolsFor({ attack, targetActor, inputs });
   damagePool = pools.damagePool;
   const scaledPostSoakPool = pools.scaledPostSoakPool;
 
@@ -422,44 +477,19 @@ export async function rollDamageStep({ attack, targetActor, inputs, autoApply })
 
   // postSoakDamageReductionPerMote: defender spends motes to reduce post-soak pool.
   // Rate = damage reduction per mote spent (additive across all passively-active charms).
+  // The ephemeral flow asks the defender first and passes the amount in as inputs.postSoakMotesSpent
+  // (already spent), so this dialog is skipped. Without it the card path runs as before.
   let perMoteReduction = 0;
   const perMoteRate = targetActor ? getPostSoakDamageReductionPerMoteFromCharms(targetActor) : 0;
-  if (perMoteRate > 0 && scaledPostSoakPool > 0
+  if (inputs.postSoakMotesSpent !== undefined) {
+    perMoteReduction = (Number(inputs.postSoakMotesSpent) || 0) * perMoteRate;
+  } else if (perMoteRate > 0 && scaledPostSoakPool > 0
       && (game.user.isGM || targetActor.testUserPermission(game.user, "OWNER"))) {
-    const periAvail = targetActor.system?.motes?.peripheral?.value ?? 0;
-    const persAvail = targetActor.system?.motes?.personal?.value   ?? 0;
-    const available = periAvail + persAvail;
-    if (available > 0) {
-      const maxSpend = Math.min(available, scaledPostSoakPool);
-      const spent = await foundry.applications.api.DialogV2.wait({
-        window:  { title: game.i18n.format("EX2E.PostSoakMoteSpendTitle", { name: targetActor.name }) },
-        content: `<div style="padding:8px">
-          <p>${game.i18n.format("EX2E.PostSoakMoteSpendBody", { rate: perMoteRate, available, damage: scaledPostSoakPool })}</p>
-          <div class="form-group">
-            <label>${game.i18n.localize("EX2E.MotesToSpend")}</label>
-            <input type="number" name="motes" value="0" min="0" max="${maxSpend}" style="width:60px">
-          </div>
-        </div>`,
-        buttons: [
-          { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
-            callback: (_ev, _btn, dialog) => {
-              const v = parseInt(dialog.element.querySelector("input[name=motes]")?.value ?? "0", 10);
-              return Math.max(0, Math.min(isNaN(v) ? 0 : v, maxSpend));
-            }
-          },
-          { action: "cancel", label: game.i18n.localize("EX2E.Cancel") }
-        ],
-        rejectClose: false
-      });
-      if (spent && spent > 0) {
-        perMoteReduction = spent * perMoteRate;
-        // Spend from peripheral first, then personal.
-        const periSpend = Math.min(spent, periAvail);
-        const persSpend = spent - periSpend;
-        if (periSpend > 0) await targetActor.spendMotes(periSpend, "peripheral");
-        if (persSpend > 0) await targetActor.spendMotes(persSpend, "personal");
-      }
-    }
+    const offer = postSoakMoteOffer({
+      rate: perMoteRate, scaledPostSoakPool,
+      peripheral: targetActor.system?.motes?.peripheral?.value, personal: targetActor.system?.motes?.personal?.value,
+    });
+    if (offer) perMoteReduction = (await askAndSpendPostSoakMotes(targetActor, offer)) * perMoteRate;
   }
 
   const effectivePool = Math.max(0, scaledPostSoakPool - perMoteReduction) + postSoakDice;

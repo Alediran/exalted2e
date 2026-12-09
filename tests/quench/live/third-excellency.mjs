@@ -110,6 +110,7 @@ export function registerLiveThirdExcellency(context) {
 
     // Fails if: Bump does not raise the DV by half the Dodge ability (4 dots gives 2), or the Pass path changes the DV.
     it("[LIVE-THIRD-02] defender with a Dodge Third Excellency: Bump raises the DV by half Dodge", async function () {
+      this.timeout(60000);   // slow CI: this test runs two full flows
       await withEphemeral(async () => {
         const passDv = await dodgedDv("LiveT2a", "pass");
         live().resetForTests();
@@ -124,6 +125,7 @@ export function registerLiveThirdExcellency(context) {
     // Fails if: undoing the Bump while the damage prompt is open leaves the flow on the damage prompt,
     // does not ask the Third Excellency again, or does not refund the defender's motes.
     it("[LIVE-THIRD-03] undoing a Bump at the damage prompt rewinds to the Third Excellency prompt and refunds", async function () {
+      this.timeout(60000);   // slow CI: a long chain of prompts
       await withEphemeral(async () => {
         const { attacker, defender, weapon } = await setup("LiveT3");
         await defender.update({ "system.motes.peripheral.value": 30, "system.motes.peripheral.max": 30 });

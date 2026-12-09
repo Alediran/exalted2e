@@ -112,6 +112,7 @@ import { registerLiveHoming } from "./live/homing.mjs";
 import { registerLiveCounterattack } from "./live/counterattack.mjs";
 import { registerLiveClinch } from "./live/clinch.mjs";
 import { registerLiveClinchActions } from "./live/clinch-actions.mjs";
+import { registerLivePostSoak } from "./live/post-soak.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -389,6 +390,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.counter",                  registerLiveCounterattack,          { displayName: "Live › Counterattack" });
   registerBatch("exalted2e.live.clinch",                   registerLiveClinch,                 { displayName: "Live › Clinch" });
   registerBatch("exalted2e.live.clinchact",                registerLiveClinchActions,          { displayName: "Live › Clinch sub-actions" });
+  registerBatch("exalted2e.live.postsoak",                registerLivePostSoak,               { displayName: "Live › Post-soak mote spend" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });
