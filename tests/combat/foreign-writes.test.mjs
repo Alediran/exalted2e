@@ -82,6 +82,53 @@ describe("handleActorOpRequest", () => {
     expect(a._fireRecoveryEvent).not.toHaveBeenCalled();
   });
   it("exposes the op names", () => {
-    expect(Object.keys(ACTOR_OPS).sort()).toEqual(["addOverdriveMotes", "applyCharmTargetEffect", "createEffects", "fireRecoveryEvent", "healDamage", "receiveWillpower", "recoverMotes"]);
+    expect(Object.keys(ACTOR_OPS).sort()).toEqual(["addOverdriveMotes", "applyCharmTargetEffect", "applyDamage", "createEffects", "createItems", "fireRecoveryEvent", "healDamage", "receiveWillpower", "recoverMotes", "toggleStatus"]);
+  });
+});
+
+describe("createItems, applyDamage and toggleStatus ops", () => {
+  const actor = () => ({ createEmbeddedDocuments: vi.fn(), applyDamage: vi.fn(), toggleStatusEffect: vi.fn() });
+  const run = (payload, a) => handleActorOpRequest(payload, { resolveActor: k => (k === "a2" ? a : null) });
+  const id16 = "abcdefghij123456";
+
+  it("createItems creates whitelisted item types and keeps a given _id", async () => {
+    const a = actor();
+    const items = [{ _id: id16, name: "Gift", type: "background", system: { value: 2 }, flags: { exalted2e: { charmGranted: true } } }];
+    expect(await run({ op: "createItems", actorKey: "a2", args: { items } }, a)).toBe(true);
+    expect(a.createEmbeddedDocuments).toHaveBeenCalledWith("Item", items, { keepId: true });
+    await run({ op: "createItems", actorKey: "a2", args: { items: [{ name: "M", type: "malados", system: {} }] } }, a);
+    expect(a.createEmbeddedDocuments).toHaveBeenLastCalledWith("Item", [{ name: "M", type: "malados", system: {} }], { keepId: true });
+  });
+  it("createItems rejects other types, bad names, bad ids and empty lists", async () => {
+    const a = actor();
+    for (const items of [
+      [{ name: "X", type: "weapon" }], [{ name: "", type: "background" }], [{ type: "background" }],
+      [{ name: "X", type: "background", _id: "short" }], [], "no", [null],
+    ]) {
+      expect(await run({ op: "createItems", actorKey: "a2", args: { items } }, a)).toBe(false);
+    }
+    expect(a.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("applyDamage passes amount, type and the unsoakable flag", async () => {
+    const a = actor();
+    expect(await run({ op: "applyDamage", actorKey: "a2", args: { amount: 4, type: "lethal" } }, a)).toBe(true);
+    expect(a.applyDamage).toHaveBeenLastCalledWith(4, "lethal", { unsoakable: false });
+    await run({ op: "applyDamage", actorKey: "a2", args: { amount: 6, type: "bashing", unsoakable: true } }, a);
+    expect(a.applyDamage).toHaveBeenLastCalledWith(6, "bashing", { unsoakable: true });
+  });
+  it("applyDamage rejects a bad amount or type", async () => {
+    const a = actor();
+    expect(await run({ op: "applyDamage", actorKey: "a2", args: { amount: -1, type: "lethal" } }, a)).toBe(false);
+    expect(await run({ op: "applyDamage", actorKey: "a2", args: { amount: 2, type: "fire" } }, a)).toBe(false);
+    expect(a.applyDamage).not.toHaveBeenCalled();
+  });
+  it("toggleStatus flips only prone and restrain", async () => {
+    const a = actor();
+    expect(await run({ op: "toggleStatus", actorKey: "a2", args: { status: "prone", active: true } }, a)).toBe(true);
+    expect(a.toggleStatusEffect).toHaveBeenLastCalledWith("prone", { active: true });
+    await run({ op: "toggleStatus", actorKey: "a2", args: { status: "restrain", active: false } }, a);
+    expect(a.toggleStatusEffect).toHaveBeenLastCalledWith("restrain", { active: false });
+    expect(await run({ op: "toggleStatus", actorKey: "a2", args: { status: "dead", active: true } }, a)).toBe(false);
+    expect(a.toggleStatusEffect).toHaveBeenCalledTimes(2);
   });
 });

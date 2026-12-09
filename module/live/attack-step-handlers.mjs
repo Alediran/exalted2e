@@ -3,7 +3,7 @@
 // answered the prompt (an owner of the actor, or the GM), so the writes are allowed.
 // Every handler returns a JSON-safe value for the flow owner, or null.
 
-import { runDefenseStep, rollDamageStep, applyDamageStep, tryFireAttackSuccess, applyOnHitSoakReduction } from "../combat/attack-steps.mjs";
+import { runDefenseStep, rollDamageStep, applyDamageStep, tryFireAttackSuccess, applyOnHitSoakReduction, postSoakOfferFor, askAndSpendPostSoakMotes } from "../combat/attack-steps.mjs";
 import { computeKnockbackResolution, resolveKnockdownResist } from "../combat/knockback.mjs";
 import { findThirdExcCharm, rerollAttackFailures, bumpDefenderDV } from "../combat/third-excellency.mjs";
 import { showDice } from "./gate.mjs";
@@ -97,6 +97,20 @@ export async function counterattackHandler({ event, choice }) {
     extraKeywords: charm.system?.counterattackUnblockableVariant ? ["Unblockable"] : [],
   });
   return { ...attack, counterattackTriggered: true, counterattackCharm: charm.name };
+}
+
+/**
+ * The defender's per-mote post-soak spend. Runs on the defender's client, so the dialog and the mote
+ * spend are made by the owner. Returns the motes spent; a closed dialog or a gone offer is 0.
+ */
+export async function postSoakHandler({ event, choice }) {
+  if (choice !== "spend") return { spent: 0 };
+  const { attack, targetId, inputs } = event.payload.stepInput;
+  const targetActor = targetId ? game.actors.get(targetId) : null;
+  if (!targetActor) return { spent: 0 };
+  const offer = postSoakOfferFor({ attack, targetActor, inputs });
+  if (!offer) return { spent: 0 };
+  return { spent: await askAndSpendPostSoakMotes(targetActor, offer) };
 }
 
 /** Roll damage. The apply setting only affects the card button, so pass false. */

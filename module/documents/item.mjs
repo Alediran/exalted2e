@@ -5,7 +5,7 @@ import { computeFoiSurcharge } from "../helpers/foi-helpers.mjs";
 import { SCOPE_TO_TYPE } from "../rolls/charm-event-math.mjs";
 import { initialRemainingActions } from "../helpers/charm-deactivation.mjs";
 import { EX2E } from "../config.mjs";
-import { relayActorOp } from "../combat/foreign-writes-game.mjs";
+import { relayActorOp, relayCreateItems } from "../combat/foreign-writes-game.mjs";
 import { itemCardFamily } from "../helpers/chat-card.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
 import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
@@ -763,7 +763,7 @@ ${capWarning}`;
             const malados = actor.items.get(result.maladosId);
             const targetAlly = game.actors.get(result.allyId);
             if (malados && targetAlly) {
-              await targetAlly.createEmbeddedDocuments("Item", [{
+              await relayCreateItems(targetAlly, [{
                 name:   malados.name,
                 type:   "malados",
                 system: foundry.utils.deepClone(malados.system),
@@ -812,7 +812,10 @@ ${capWarning}`;
         if (result?.allyId && result?.bgName) {
           const targetAlly = game.actors.get(result.allyId);
           if (targetAlly) {
-            const [bgItem] = await targetAlly.createEmbeddedDocuments("Item", [{
+            // The id is chosen here: a create relayed to the GM returns nothing to read it from.
+            const bgItemId = foundry.utils.randomID();
+            await relayCreateItems(targetAlly, [{
+              _id:    bgItemId,
               name:   result.bgName,
               type:   "background",
               system: { value: result.rating },
@@ -825,7 +828,7 @@ ${capWarning}`;
               flags:  {
                 exalted2e: {
                   charmSource: this.id,
-                  grantedBackgroundRef: { targetActorId: targetAlly.id, backgroundItemId: bgItem.id }
+                  grantedBackgroundRef: { targetActorId: targetAlly.id, backgroundItemId: bgItemId }
                 }
               }
             }]);

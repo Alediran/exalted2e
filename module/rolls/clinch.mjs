@@ -4,6 +4,17 @@ import { isActorLive, isCombatantLive } from "../helpers/doc-liveness.mjs";
 import { presentOrLegacy, liveAudience, liveFormat, liveFacade } from "../live/gate.mjs";
 import { clinchControlFields, clinchActionFields } from "../live/builders.mjs";
 import { isAttackEphemeralReady } from "../live/attack-support.mjs";
+import { relayActorOp } from "../combat/foreign-writes-game.mjs";
+import { runCombatantOp } from "./clinch-relay.mjs";
+
+// The held side may belong to another player. Writes the controller cannot make go through the active GM.
+const relayCombatantOp = (combatant, op, args, local) => runCombatantOp({
+  user: game.user, activeGM: game.users?.activeGM ?? null, combatant, op, args, local,
+  emit: payload => game.socket.emit("system.exalted2e", payload),
+  warn: () => ui.notifications?.warn(game.i18n.localize("EX2E.ForeignWriteNoGm")),
+});
+const freezeHeld = (heldCombatant, value) =>
+  relayCombatantOp(heldCombatant, "setInitiative", { value }, () => heldCombatant.update({ initiative: value }));
 
 // ── Async Foundry functions ───────────────────────────────────────────
 
@@ -122,7 +133,7 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
       // +4 (speed 3 + 1) so held lands one tick *behind* where the controller
       // will be after advanceCurrentByTicks(3), preventing a tick tie.
       const frozenTick = clinchFreezeInitiative(controllerCombatant.initiative ?? 0, 4);
-      await heldCombatant.update({ initiative: frozenTick });
+      await freezeHeld(heldCombatant, frozenTick);
       await controllerCombatant.setFlag("exalted2e", "pendingAction", {
         actionKey: "clinchHold", label: game.i18n.localize("EX2E.ClinchHold"),
         speed: 3, dvPenalty: 0, dvEffectId: null, abortable: false
@@ -131,10 +142,11 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
     }
 
     case "crush": {
-      await heldActor.applyDamage(damage, "bashing", { unsoakable: true });
+      await relayActorOp(heldActor, "applyDamage", { amount: damage, type: "bashing", unsoakable: true },
+        () => heldActor.applyDamage(damage, "bashing", { unsoakable: true }));
       await report({ subAction: "crush", controllerName: controllerActor.name, heldName: heldActor.name, damage });
       const frozenTick = clinchFreezeInitiative(controllerCombatant.initiative ?? 0, 4);
-      await heldCombatant.update({ initiative: frozenTick });
+      await freezeHeld(heldCombatant, frozenTick);
       await controllerCombatant.setFlag("exalted2e", "pendingAction", {
         actionKey: "clinchCrush", label: game.i18n.localize("EX2E.ClinchCrush"),
         speed: 3, dvPenalty: 0, dvEffectId: null, abortable: false
@@ -143,8 +155,10 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
     }
 
     case "throw": {
-      await heldActor.applyDamage(damage, "lethal");
-      await heldActor.toggleStatusEffect("prone", { active: true });
+      await relayActorOp(heldActor, "applyDamage", { amount: damage, type: "lethal", unsoakable: false },
+        () => heldActor.applyDamage(damage, "lethal"));
+      await relayActorOp(heldActor, "toggleStatus", { status: "prone", active: true },
+        () => heldActor.toggleStatusEffect("prone", { active: true }));
       await report({ subAction: "throw", controllerName: controllerActor.name, heldName: heldActor.name, damage, prone: true });
       await releaseClinch(controllerCombatant, heldCombatant);
       await controllerCombatant.setFlag("exalted2e", "pendingAction", {
@@ -177,14 +191,15 @@ export async function applyClinchSubAction(combat, controllerCombatant, subActio
  */
 export async function releaseClinch(controllerCombatant, heldCombatant) {
   const flagWrite = c => (isCombatantLive(c, game.combats)
-    ? c.unsetFlag("exalted2e", "clinch").catch(() => {})
+    ? relayCombatantOp(c, "clearClinch", {}, () => c.unsetFlag("exalted2e", "clinch")).catch(() => {})
     : null);
   const heldActor = heldCombatant?.actor;
   await Promise.all([
     flagWrite(controllerCombatant),
     flagWrite(heldCombatant),
     isActorLive(heldActor, game.actors)
-      ? heldActor.toggleStatusEffect("restrain", { active: false }).catch(() => {})
+      ? relayActorOp(heldActor, "toggleStatus", { status: "restrain", active: false },
+          () => heldActor.toggleStatusEffect("restrain", { active: false })).catch(() => {})
       : null,
   ]);
 }

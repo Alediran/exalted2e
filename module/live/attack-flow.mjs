@@ -6,7 +6,7 @@
 import { computeAttackOutcome } from "../rolls/attack-math.mjs";
 import {
   ATTACK_STEP, attackRolledFields, defensePromptFields, thirdExcAttackerPromptFields, thirdExcDefenderPromptFields, counterattackPromptFields, defenseResultFields, damagePromptFields,
-  damageResultFields, applyPromptFields, appliedFields, knockbackFields, knockdownPromptFields, noticeFields, flowLockFields,
+  damageResultFields, applyPromptFields, postSoakPromptFields, appliedFields, knockbackFields, knockdownPromptFields, noticeFields, flowLockFields,
 } from "./builders.mjs";
 
 // Step 9 results that survive a Third Excellency rewind.
@@ -78,6 +78,12 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
   let pendingRewind = null;
   let damageStarted = false;
   let current = null;
+  // Locks the Third Excellency undo and tells every client. Runs once.
+  const lockDamage = async () => {
+    if (damageStarted) return;
+    damageStarted = true;
+    await live.emit(flowLockFields({ flowId, audience: audiences.all, t }));
+  };
   const offUndo = live.onFlowUndo?.(flowId, ({ step }) => {
     if (damageStarted) return;
     const idx = history.findIndex(h => h.step === step);
@@ -215,6 +221,21 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
 
     // 4. Damage roll. The attacker side answers.
     damageInput = damageInputFor(current, outcome);
+    // 4a. The defender's per-mote post-soak spend. Motes cannot be handed back, so the flow locks first:
+    // a Third Excellency undo can no longer rewind to a point before the spend.
+    const offer = deps.postSoakOffer?.(damageInput) ?? null;
+    if (offer) {
+      await lockDamage();
+      const answer = await live.ask(postSoakPromptFields(current, offer,
+        { ...base(audiences.defender), stepInput: damageInput }));
+      let spent = 0;
+      if (!answer.cancelled) {
+        const r = await stepResult(ATTACK_STEP.POST_SOAK);
+        if (r.stop) return;
+        spent = Math.max(0, Number(r.value?.spent) || 0);
+      }
+      damageInput = { ...damageInput, inputs: { ...damageInput.inputs, postSoakMotesSpent: spent } };
+    }
     dAnswer = await live.ask(damagePromptFields(current, outcome, { ...base(audiences.attacker), stepInput: damageInput }));
     if (dAnswer.cancelled) {
       if (await rewindIfPending()) continue;
@@ -224,8 +245,7 @@ export async function runAttackFlow(deps, { attack, diceRoll }) {
     break;
     }
     // From here the damage depends on the Step 4 and 5 results: no more undo of those.
-    damageStarted = true;
-    await live.emit(flowLockFields({ flowId, audience: audiences.all, t }));
+    await lockDamage();
     const dRes = await stepResult(ATTACK_STEP.DAMAGE);
     if (dRes.stop) return;
     const dmg = dRes.value;

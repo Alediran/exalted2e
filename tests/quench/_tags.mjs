@@ -83,6 +83,7 @@ export const TAG_AREAS = {
   "LIVE-COUNTER": { folder: "live", file: "counterattack.mjs", meaning: "Ephemeral UI Counterattack (Step 9): prompt after the defense, Pass continues to damage, Counter starts a second attack flow" },
   "LIVE-ENGINE": { folder: "live", file: "engine.mjs", meaning: "Ephemeral UI engine: setting, socket flag, emit when off and on, ask and answer, cancel" },
   "LIVE-HOMING": { folder: "live", file: "homing.mjs", meaning: "Ephemeral UI homing: a missed homing attack shows a log button that starts one re-attack flow" },
+  "LIVE-POSTSOAK": { folder: "live", file: "post-soak.mjs", meaning: "Ephemeral UI per-mote post-soak spend: the defender is asked before damage, Spend takes the motes, Pass spends nothing" },
   "LIVE-ROLL": { folder: "live", file: "roll.mjs", meaning: "Ephemeral UI plain rolls: toast and log when on, chat card when off" },
   "LIVE-THIRD": { folder: "live", file: "third-excellency.mjs", meaning: "Ephemeral UI Third Excellency: attacker Pass runs ephemeral, defender Bump raises the DV, undo rewinds" },
   "LIVE-UI": { folder: "live", file: "ui.mjs", meaning: "Ephemeral UI shell: toasts, prompt modal, modal queue, session log" },

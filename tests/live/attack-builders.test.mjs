@@ -18,7 +18,7 @@ describe("attack builders", () => {
     expect(ATTACK_STEP).toEqual({
       DEFEND: "attack.defend", DAMAGE: "attack.damage", APPLY: "attack.apply", KNOCKDOWN: "attack.knockdown",
       THIRD_ATTACKER: "attack.thirdAttacker", THIRD_DEFENDER: "attack.thirdDefender",
-      COUNTERATTACK: "attack.counterattack",
+      COUNTERATTACK: "attack.counterattack", POST_SOAK: "attack.postSoak",
     });
   });
   it("attackRolledFields is a toast in the attack family", () => {

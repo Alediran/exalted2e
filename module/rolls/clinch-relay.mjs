@@ -38,3 +38,38 @@ export async function handleStampClinchRequest(payload, { findCombatant, stamp }
   await stamp(controller.parent, controller, held, Number.isFinite(margin) ? margin : 0);
   return true;
 }
+
+/** Writes the controller may ask the GM to make on the held combatant. */
+export const COMBATANT_OPS = {
+  setInitiative: async (combatant, a) => {
+    if (!Number.isFinite(a.value)) return false;
+    await combatant.update({ initiative: a.value });
+    return true;
+  },
+  clearClinch: async combatant => {
+    await combatant.unsetFlag("exalted2e", "clinch");
+    return true;
+  },
+};
+
+/**
+ * Run `local()` when the user may update the combatant, else ask the active GM to run `op`.
+ * A stand-in without canUserModify counts as local.
+ * @returns the result of local(), or null when relayed or skipped
+ */
+export async function runCombatantOp({ user, activeGM, combatant, op, args, local, emit, warn }) {
+  const foreign = typeof combatant?.canUserModify === "function" && !combatant.canUserModify(user, "update");
+  if (!foreign) return local();
+  if (!activeGM) { warn?.(); return null; }
+  emit({ action: "combatantOp", combatantId: combatant.id, op, args, targetGmId: activeGM.id });
+  return null;
+}
+
+/** GM side. `findCombatant(id)` looks the combatant up across combats. */
+export async function handleCombatantOpRequest(payload, { findCombatant }) {
+  const fn = Object.hasOwn(COMBATANT_OPS, payload?.op) ? COMBATANT_OPS[payload.op] : null;
+  if (!fn) return false;
+  const combatant = findCombatant(payload.combatantId);
+  if (!combatant) return false;
+  return fn(combatant, payload.args ?? {});
+}

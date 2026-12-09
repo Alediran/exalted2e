@@ -20,3 +20,13 @@ export function relayActorOp(actor, op, args, local) {
     warn: () => globalThis.ui?.notifications?.warn(g.i18n.localize("EX2E.ForeignWriteNoGm")),
   });
 }
+
+/**
+ * Create items on an ally. The caller gives each item an `_id` (foundry.utils.randomID()) when it
+ * needs to point at the new item, because a relayed create returns nothing.
+ * @param {Actor} actor
+ * @param {object[]} items
+ */
+export function relayCreateItems(actor, items) {
+  return relayActorOp(actor, "createItems", { items }, () => actor.createEmbeddedDocuments("Item", items, { keepId: true }));
+}

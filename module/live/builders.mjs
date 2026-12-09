@@ -106,7 +106,7 @@ export function combinedActivationFields(entries, { audience, t, title, actorNam
 export const ATTACK_STEP = Object.freeze({
   DEFEND: "attack.defend", DAMAGE: "attack.damage", APPLY: "attack.apply", KNOCKDOWN: "attack.knockdown",
   THIRD_ATTACKER: "attack.thirdAttacker", THIRD_DEFENDER: "attack.thirdDefender",
-  COUNTERATTACK: "attack.counterattack",
+  COUNTERATTACK: "attack.counterattack", POST_SOAK: "attack.postSoak",
 });
 
 const diceFaces = dice => (dice ?? []).map(d => (typeof d === "object" ? d.face : d)).join(" ");
@@ -210,6 +210,30 @@ export function counterattackPromptFields(attack, { flowId, audience, t, stepInp
       choices: [
         { id: "counter", label: t("EX2E.LiveCounterattackButton") },
         { id: "pass",    label: t("EX2E.LiveCounterattackPass") },
+      ],
+    },
+  };
+}
+
+/**
+ * Modal for the defender side: spend motes to cut the post-soak damage pool, or pass.
+ * The dialog that asks how many motes comes from the handler. `offer` is postSoakMoteOffer().
+ */
+export function postSoakPromptFields(attack, offer, { flowId, audience, t, stepInput }) {
+  return {
+    flowId, family: "attack", type: "attack.postSoak", audience,
+    display: {
+      title: t("EX2E.PostSoakMoteSpendTitle", { name: attack.targetName }),
+      lines: [t("EX2E.LivePostSoakLine", { rate: offer.rate, available: offer.available, damage: offer.damage })],
+      icon: ICON_ATTACK,
+    },
+    payload: { stepInput },
+    prompt: {
+      header: t("EX2E.LivePostSoakHeader", { defender: attack.targetName, attacker: attack.actorName }),
+      step: ATTACK_STEP.POST_SOAK,
+      choices: [
+        { id: "spend", label: t("EX2E.LivePostSoakSpend") },
+        { id: "pass",  label: t("EX2E.LivePostSoakPass") },
       ],
     },
   };

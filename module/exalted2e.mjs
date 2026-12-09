@@ -111,6 +111,13 @@ Hooks.once("ready", async function () {
       return;
     }
 
+    if (payload?.action === "combatantOp") {
+      const { handleCombatantOpRequest } = await import("./rolls/clinch-relay.mjs");
+      const findCombatant = id => game.combats?.contents.flatMap(c => c.combatants?.contents ?? []).find(c => c.id === id);
+      await handleCombatantOpRequest(payload, { findCombatant });
+      return;
+    }
+
     if (payload?.action === "actorOp") {
       const { handleActorOpRequest } = await import("./combat/foreign-writes.mjs");
       const { resolveCardActor } = await import("./helpers/card-state.mjs");
