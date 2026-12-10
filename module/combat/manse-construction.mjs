@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { presentCard, titledLinesSpec } from "../live/declarations.mjs";
 import { mansePowerDesignReqs, canDesignPower, simulateManseDamage, manseCardSubtitle } from "../helpers/manse-geomancy.mjs";
 
 function _rating(manse) {
@@ -17,16 +18,22 @@ function _traits(actor) {
 /** Post a manse card. Takes the manse item so the card can name it. */
 async function _card(manse, title, lines, warning = "") {
   const actor = manse?.parent ?? null;
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/manse-construction-card.hbs",
-    {
-      actorName: actor?.name ?? "",
-      manseName: manse?.name ?? "",
-      subtitle:  manseCardSubtitle(manse?.name, actor?.name),
-      title, lines, warning,
+  const subtitle = manseCardSubtitle(manse?.name, actor?.name);
+  await presentCard(
+    () => titledLinesSpec("declaration.manse", { title, subtitle: subtitle || actor?.name || "", lines, warning, icon: "fa-solid fa-landmark" }),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/manse-construction-card.hbs",
+        {
+          actorName: actor?.name ?? "",
+          manseName: manse?.name ?? "",
+          subtitle,
+          title, lines, warning,
+        }
+      );
+      await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
     }
   );
-  await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
 }
 
 /** Capping roll: Perception + Lore, difficulty 1; botch -> Essence buildup at full rating. */
@@ -38,7 +45,7 @@ export async function rollManseCapping(manse) {
     pool: Math.max(1, t.perception + t.lore), actorName: actor.name,
     flavor: game.i18n.localize("EX2E.ManseCappingFlavor")
   }).evaluate();
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+  await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
   const lines = []; let warning = "";
   if (roll.botch) {
     warning = game.i18n.localize("EX2E.ManseCappingBotch");
@@ -68,7 +75,7 @@ export async function rollDesignPower(manse, index) {
     pool: Math.max(1, t.intelligence + Math.min(t.occult, t.lore)), actorName: actor.name,
     flavor: game.i18n.format("EX2E.ManseDesignFlavor", { name: power.name })
   }).evaluate();
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+  await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
   const next = foundry.utils.deepClone(powers);
   let line;
   if (roll.botch) { next[index].status = "damaged"; line = game.i18n.localize("EX2E.MansePowerDesignBotch"); }
@@ -114,7 +121,7 @@ export async function rollManseRepair(manse) {
     pool: Math.max(1, t.intelligence + Math.min(t.occult, t.lore)), actorName: actor.name,
     flavor: game.i18n.localize("EX2E.ManseRepairFlavor")
   }).evaluate();
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+  await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
   let line;
   if (roll.successes >= 3) {
     await manse.update({ "system.powerFailures": Math.max(0, manse.system.powerFailures - 1) });

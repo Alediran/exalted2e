@@ -9,6 +9,18 @@ import {
   computeExhaustionDifficulty,
   applyRelayBonus,
 } from "./mass-combat-math.mjs";
+import { presentUnitAction } from "../live/mass-results.mjs";
+
+/** Unit action result: toast when ephemeralUi is on, otherwise the chat card. */
+function postUnitActionCard(unitActor, state) {
+  return presentUnitAction(state, async () => ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
+    content: await foundry.applications.handlebars.renderTemplate(
+      "systems/exalted2e/templates/chat/unit-action-result.hbs",
+      state
+    ),
+  }));
+}
 
 function getCommanderStats(unitActor) {
   const cmd = unitActor.system.commanderActor;
@@ -30,13 +42,7 @@ async function disbandUnit(unitActor) {
     if (combatant) await game.combat.deleteEmbeddedDocuments("Combatant", [combatant.id]);
   }
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      { actionKey: "disband", attackerName: unitActor.name }
-    ),
-  });
+  await postUnitActionCard(unitActor, { actionKey: "disband", attackerName: unitActor.name });
 }
 
 export async function checkAndDisband(unitActor, newMagnitude) {
@@ -112,13 +118,7 @@ export async function rollRally(unitActor, {
     hesitationCleared,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   return state;
 }
@@ -160,13 +160,7 @@ export async function rollExhaustion(unitActor, { charged = false } = {}) {
     nowFatigued:     !success && enduranceBefore > 0 && enduranceAfter <= 0,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   return state;
 }
@@ -200,13 +194,7 @@ export async function rollCharge(unitActor) {
     enduranceAfter,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   if (success && enduranceCost > 0) {
     await unitActor.update({ "system.endurance": enduranceAfter });
@@ -240,13 +228,7 @@ export async function rollTurnUnit(unitActor) {
     success,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   return state;
 }
@@ -270,13 +252,7 @@ export async function rollChangeFormation(unitActor, {
     newFormation: success ? newFormation : unitActor.system.formation,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   if (success) {
     await unitActor.update({ "system.formation": newFormation });
@@ -313,13 +289,7 @@ export async function rollDisengage(unitActor) {
     success,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   if (success) {
     await Promise.all([
@@ -385,13 +355,7 @@ export async function rollSplitUnit(unitActor, { newUnitMagnitude }) {
     newUnitName,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   if (success) {
     await checkAndDisband(unitActor, parentMagAfter);
@@ -441,13 +405,7 @@ export async function rollMergeUnits(unitActor, targetActor, { resultMagnitude }
     resultMagnitude,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   if (success) {
     await checkAndDisband(survivingActor, resultMagnitude);
@@ -479,13 +437,7 @@ export async function performSignalUnits(unitActor) {
     signalText,
   };
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: unitActor }),
-    content: await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/unit-action-result.hbs",
-      state
-    ),
-  });
+  await postUnitActionCard(unitActor, state);
 
   return state;
 }

@@ -23,6 +23,8 @@ import { CraftingRollDialog }     from "../../dialogs/crafting-roll-dialog.mjs";
 import { ArtifactCraftingDialog } from "../../dialogs/artifact-crafting-dialog.mjs";
 import { ResplendentParadoxDialog } from "../../dialogs/resplendent-paradox-dialog.mjs";
 import { postNotice } from "../../helpers/notice-cards.mjs";
+import { presentCard } from "../../live/declarations.mjs";
+import { greaterSignSpec } from "../../live/sorcery-cards.mjs";
 import { exceedsCraftCap, artifactSuccessTarget, effectiveArtifactAbilityReqs, meetsArtifactAbilityReqs, workshopDiceMod, assistantBonusSuccesses, actorHasWordsAsWorkshop } from "../../helpers/crafting-helpers.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -74,12 +76,21 @@ export async function _activateGreaterSign(actor, item) {
   }]);
   await item.update({ "system.active": true });
 
-  const content = await _renderGreaterSignCard(item, { reversed: false });
-  await ChatMessage.create({
-    content,
-    speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { exalted2e: { signActivation: { actorId: actor.id, itemId: item.id, reversed: false } } },
-  });
+  // Ephemeral UI on: a toast with Undo (the same reversal as the card's Reverse button) and a log entry.
+  await presentCard(
+    t => {
+      const ctx = greaterSignCardContext(item);
+      return greaterSignSpec({ name: ctx.name, icon: ctx.icon, actorName: actor.name, actorId: actor.id, itemId: item.id }, t);
+    },
+    async () => {
+      const content = await _renderGreaterSignCard(item, { reversed: false });
+      await ChatMessage.create({
+        content,
+        speaker: ChatMessage.getSpeaker({ actor }),
+        flags: { exalted2e: { signActivation: { actorId: actor.id, itemId: item.id, reversed: false } } },
+      });
+    }
+  );
   return true;
 }
 
@@ -1506,7 +1517,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (pool <= 0) return;
     const roll   = new ExaltedRoll({ pool, flavor: `${item.name} — ${game.i18n.localize("EX2E.RollHeal")}` });
     const result = await roll.evaluate();
-    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }) });
+    await result.present({ actor: this.document, speaker: ChatMessage.getSpeaker({ actor: this.document }) });
     const healAmount = result.successes;
     if (healAmount > 0) {
       await this.document.healDamage(healAmount);
@@ -2091,7 +2102,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       actorName: actor.name,
     });
     const result = await roll.evaluate();
-    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
 
     if (result.successes < 1) return;
 

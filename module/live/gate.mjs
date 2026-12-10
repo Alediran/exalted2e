@@ -11,6 +11,19 @@ export function liveAudience(actors) {
   return [...new Set(me ? [...ids, me] : ids)];
 }
 
+/** Every connected user, plus the current user. */
+export function liveAudienceAll() {
+  const ids = liveFacade()?.audienceAll?.() ?? [];
+  const me = globalThis.game?.user?.id;
+  return [...new Set(me ? [...ids, me] : ids)];
+}
+
+/** Connected GMs, plus any extra user ids. The current user is NOT added unless listed. */
+export function liveAudienceGMs(extraIds = []) {
+  const ids = liveFacade()?.audienceGMs?.() ?? [];
+  return [...new Set([...ids, ...extraIds])];
+}
+
 /**
  * Play the 3D dice with Dice So Nice, if it is installed. Needs no ChatMessage.
  * Resolves when the animation ends. Never throws: a failed animation must not block the result.

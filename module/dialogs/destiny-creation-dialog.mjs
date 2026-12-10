@@ -99,7 +99,7 @@ export class DestinyCreationDialog extends HandlebarsApplicationMixin(Applicatio
 
     const roll   = new ExaltedRoll({ pool: Math.max(1, pool), flavor: game.i18n.localize("EX2E.EffectRoll"), actorName: actor.name });
     const result = await roll.evaluate();
-    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
     this._effectPoints   = result.successes;
     this._effectRollDone = true;
     this.render();

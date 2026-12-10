@@ -1,4 +1,5 @@
 import { buildOathSanctifiedHtml } from "./inline-cards.mjs";
+import { presentCard, oathSanctifiedSpec } from "../live/declarations.mjs";
 
 export async function sanctifyOathBinding(actor, targets, description) {
   if (actor.system.motes.peripheral.value < 10) {
@@ -27,21 +28,24 @@ export async function sanctifyOathBinding(actor, targets, description) {
   }
 
   const targetNames = targets.map(t => t.name).join(", ");
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    content: buildOathSanctifiedHtml(
-      { actorName: actor.name, targetNames, description: description ?? "" }, game.i18n),
-    flags: {
-      exalted2e: {
-        oathBinding: {
-          eclipseId:   actor.id,
-          targetIds:   targets.map(t => t.id),
-          essence,
-          description: description ?? ""
+  const card = { actorName: actor.name, targetNames, description: description ?? "" };
+  await presentCard(
+    t => oathSanctifiedSpec(card, t),
+    () => ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      content: buildOathSanctifiedHtml(card, game.i18n),
+      flags: {
+        exalted2e: {
+          oathBinding: {
+            eclipseId:   actor.id,
+            targetIds:   targets.map(t => t.id),
+            essence,
+            description: description ?? ""
+          }
         }
       }
-    }
-  });
+    })
+  );
 
   return true;
 }

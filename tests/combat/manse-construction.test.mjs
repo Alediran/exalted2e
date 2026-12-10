@@ -7,7 +7,7 @@ vi.mock("../../module/rolls/exalted-roll.mjs", () => ({
     constructor(opts) { rollerCalls.push(opts); }
     async evaluate() {
       const r = rollResults.shift() ?? {};
-      return { successes: 0, botch: false, toMessage: async () => {}, ...r };
+      return { successes: 0, botch: false, toMessage: async () => {}, present: async () => {}, ...r };
     }
   },
 }));

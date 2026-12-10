@@ -15,6 +15,7 @@ import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { buildOathBotchHtml, buildAreaResistHtml } from "../helpers/inline-cards.mjs";
 import { reverseCharmRecord } from "../documents/charm-reversal.mjs";
+import { reverseSpellCast } from "../documents/spell-reversal.mjs";
 import { findThirdExcCharm, rerollAttackFailures, bumpDefenderDV } from "../combat/third-excellency.mjs";
 import { hasShapingImmunityFromCharms, hasLimitBreakInfluenceImmunityFromCharms, getIntimacyProtectionFromCharms } from "../rolls/charm-passive-math.mjs";
 import {
@@ -834,27 +835,8 @@ export function registerChatCardHooks() {
             return;
           }
 
-          if (typeof actor.recoverMotes === "function") {
-            if ((record.motesFromPrimary ?? 0) > 0) {
-              await actor.recoverMotes(record.motesFromPrimary, record.primaryPool ?? "peripheral");
-            }
-            if ((record.motesFromSecondary ?? 0) > 0) {
-              await actor.recoverMotes(record.motesFromSecondary, record.secondaryPool ?? "personal");
-            }
-          }
-
-          if ((record.wpCommitted ?? 0) > 0) {
-            const currentWp = actor.system?.willpower?.value ?? 0;
-            const maxWp     = actor.system?.willpower?.max  ?? 0;
-            await actor.update({
-              "system.willpower.value": Math.min(maxWp, currentWp + record.wpCommitted)
-            });
-          }
-
-          // Delete any AEs this spell cast created (tagged by payload system).
-          for (const ae of [...actor.effects]) {
-            if (ae.flags?.exalted2e?.spellCastSource === message.id) await ae.delete();
-          }
+          // Refund motes and willpower, delete effects tagged to this cast.
+          await reverseSpellCast(record, actor, { sourceId: message.id });
 
           await message.update({
             flags: { exalted2e: { spellCast: { ...record, reversed: true } } }
@@ -1401,7 +1383,7 @@ export function registerChatCardHooks() {
           const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
           const roll   = new ExaltedRoll({ pool, flavor: `${status} ${game.i18n.localize("EX2E.ResistRoll")}` });
           const result = await roll.evaluate();
-          await result.toMessage({ speaker });
+          await result.present({ actor: target, speaker });
           successes = result.successes ?? 0;
         }
 
@@ -1819,7 +1801,7 @@ export function registerChatCardHooks() {
         name: defender.name, diff
       }) });
       const result = await roll.evaluate();
-      await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor: defender }) });
+      await result.present({ actor: defender, speaker: ChatMessage.getSpeaker({ actor: defender }) });
 
       const successes = result.successes ?? 0;
       if (successes >= diff) {
@@ -1964,7 +1946,7 @@ export function registerChatCardHooks() {
                 flavor:    game.i18n.localize("EX2E.SplatActOfVillainy")
               });
               const result = await roll.evaluate();
-              await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+              await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
               rolled = true;
               const sent = await requestActOfVillainyResult(message, { successes: result.successes ?? 0 });
               if (!sent) ui.notifications.warn(game.i18n.localize("EX2E.GmRollNotRecorded"));
@@ -2209,7 +2191,7 @@ export function registerChatCardHooks() {
           const poolSize  = Math.max(1, evaluateCharmFormula(damagePool, rollData, 5));
           const dmgRoll   = new ExaltedRoll({ pool: poolSize, flavor: regionName, actorName: actor.name, cardFamily: "combat" });
           const dmgResult = await dmgRoll.evaluate();
-          await dmgResult.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+          await dmgResult.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
           if (dmgResult.successes > 0) {
             await actor.applyDamage(dmgResult.successes, traumaType);
           }

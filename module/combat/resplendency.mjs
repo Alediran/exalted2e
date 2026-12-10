@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { presentCard, resplendencyActivationSpec, resplendentParadoxSpec } from "../live/declarations.mjs";
 import { enrichedItemDescription } from "../helpers/localize-description.mjs";
 
 /**
@@ -37,7 +38,7 @@ export async function activateResplendency(resplendency, destiny) {
       actorName: actor.name,
       flavor: game.i18n.localize("EX2E.ResplendencyParadoxFlavor")
     }).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
     // Paradox is a straight consequence of the dice rolled — count raw successes,
     // never penalty-adjusted (no external penalty applies to a Paradox roll).
     paradoxGained = roll.rawSuccesses ?? roll.successes;
@@ -63,25 +64,31 @@ export async function activateResplendency(resplendency, destiny) {
     }]);
   }
 
-  // Chat card. The description is trusted HTML for the template block body.
-  const description = await enrichedItemDescription(resplendency);
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/resplendency-activation.hbs",
-    {
-      actorName: actor.name,
-      name: resplendency.name,
-      college: game.i18n.localize(
-        game.exalted2e.EX2E.siderealColleges?.[resplendency.system.college]?.labelKey
-          ?? resplendency.system.college
-      ),
-      enduranceSpent: cost,
-      enduranceLeft: have - cost,
-      paradoxGained,
-      keyword: resplendency.system.keyword,
-      description
+  // Chat card (or toast with ephemeralUi). The description is trusted HTML for the template block body.
+  const college = game.i18n.localize(
+    game.exalted2e.EX2E.siderealColleges?.[resplendency.system.college]?.labelKey
+      ?? resplendency.system.college
+  );
+  const card = {
+    actorName: actor.name,
+    name: resplendency.name,
+    college,
+    enduranceSpent: cost,
+    enduranceLeft: have - cost,
+    paradoxGained,
+    keyword: resplendency.system.keyword,
+  };
+  await presentCard(
+    t => resplendencyActivationSpec(card, t),
+    async () => {
+      const description = await enrichedItemDescription(resplendency);
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/resplendency-activation.hbs",
+        { ...card, description }
+      );
+      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });
     }
   );
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });
   return true;
 }
 
@@ -107,7 +114,7 @@ export async function applyResplendentParadox(actor, { dice, triggerLabels = [],
     actorName: actor.name,
     flavor: game.i18n.localize("EX2E.ResplendentParadoxFlavor")
   }).evaluate();
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+  await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
 
   // Paradox counts raw successes (straight roll consequence; same as activation).
   const gained = roll.rawSuccesses ?? roll.successes;
@@ -115,18 +122,23 @@ export async function applyResplendentParadox(actor, { dice, triggerLabels = [],
   const total  = Math.min(10, cur + gained);
   if (gained > 0) await actor.update({ "system.splat.sidereal.paradox": total });
 
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/resplendent-paradox.hbs",
-    {
-      actorName:  actor.name,
-      identity,
-      triggerLabels,
-      dice,
-      gained,
-      total,
-      patternBite: total >= 10,
+  const card = {
+    actorName:  actor.name,
+    identity,
+    triggerLabels,
+    dice,
+    gained,
+    total,
+    patternBite: total >= 10,
+  };
+  await presentCard(
+    t => resplendentParadoxSpec(card, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/resplendent-paradox.hbs", card
+      );
+      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });
     }
   );
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });
   return gained;
 }

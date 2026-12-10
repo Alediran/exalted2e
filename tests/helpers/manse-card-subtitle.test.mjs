@@ -7,7 +7,7 @@ import { manseCardSubtitle } from "../../module/helpers/manse-geomancy.mjs";
 vi.mock("../../module/rolls/exalted-roll.mjs", () => ({
   ExaltedRoll: class MockExaltedRoll {
     constructor(opts) { this._opts = opts; }
-    async evaluate() { return { successes: 1, botch: false, toMessage: vi.fn() }; }
+    async evaluate() { return { successes: 1, botch: false, toMessage: vi.fn(), present: vi.fn() }; }
   }
 }));
 

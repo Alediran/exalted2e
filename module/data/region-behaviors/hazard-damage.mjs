@@ -72,7 +72,7 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
       cardFamily: "combat",
     });
     const result = await roll.evaluate();
-    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
     if (result.successes > 0) {
       await actor.applyDamage(result.successes, this.traumaType);
     }

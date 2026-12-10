@@ -4,7 +4,7 @@ const rollState = { successes: 3, botch: false, last: null };
 vi.mock("../../module/rolls/exalted-roll.mjs", () => ({
   ExaltedRoll: class {
     constructor(opts) { this.opts = opts; rollState.last = this; }
-    async evaluate() { this.successes = rollState.successes; this.botch = rollState.botch; this.toMessage = vi.fn().mockResolvedValue(null); return this; }
+    async evaluate() { this.successes = rollState.successes; this.botch = rollState.botch; this.toMessage = vi.fn().mockResolvedValue(null); this.present = vi.fn().mockResolvedValue(null); return this; }
   },
 }));
 

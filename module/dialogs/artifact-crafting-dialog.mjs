@@ -213,7 +213,8 @@ export class ArtifactCraftingDialog extends HandlebarsApplicationMixin(Applicati
         actorName: this._actor.name,
       });
       this._rollResult = await roll.evaluate();
-      await this._rollResult.toMessage({
+      await this._rollResult.present({
+        actor: this._actor,
         speaker: ChatMessage.getSpeaker({ actor: this._actor }),
       });
 

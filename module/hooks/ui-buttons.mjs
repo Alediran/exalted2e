@@ -57,7 +57,7 @@ async function _onCirclePartyRoll() {
     const abilVal  = actor.system.abilities?.[result.ability]?.value    ?? 0;
     const pool     = Math.max(1, attrVal + abilVal);
     const roll     = await new ExaltedRoll({ pool, actorName: actor.name, flavor: `${result.attribute} + ${result.ability}` }).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
   }
 }
 

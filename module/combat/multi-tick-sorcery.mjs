@@ -2,6 +2,8 @@ import { planSorceryCommit } from "./sorcery-math.mjs";
 import { itemDescription } from "../helpers/localize-description.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { shapingTeardownPlan, isActorLive } from "./shaping-teardown.mjs";
+import { presentCard } from "../live/declarations.mjs";
+import { spellCastSpec } from "../live/sorcery-cards.mjs";
 
 /**
  * Sorcery's multi-tick action handler. Registered into
@@ -131,41 +133,48 @@ export async function postCastChatCard(actor, spell, ledger) {
   );
   const motesSpent = (ledger.motesFromPrimary ?? 0) + (ledger.motesFromSecondary ?? 0);
 
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/spell-cast.hbs",
-    {
-      actorName:      actor.name,
-      spellName:      spell.name,
-      traditionLabel: game.i18n.localize(traditionKey),
-      circleLabel:    game.i18n.localize(circleKey),
-      description:    itemDescription(spell),
-      motesSpent,
-      motePoolLabel,
-      wpSpent:        ledger.wpCommitted ?? 0
+  const traditionLabel = game.i18n.localize(traditionKey);
+  const circleLabel    = game.i18n.localize(circleKey);
+  const wpSpent        = ledger.wpCommitted ?? 0;
+  const record = {
+    actorId:           actor.id,
+    spellId:           spell.id,
+    spellName:         spell.name,
+    tradition,
+    circle,
+    motesFromPrimary:  ledger.motesFromPrimary  ?? 0,
+    motesFromSecondary:ledger.motesFromSecondary ?? 0,
+    primaryPool:       ledger.primaryPool  ?? "peripheral",
+    secondaryPool:     ledger.secondaryPool ?? "personal",
+    wpCommitted:       wpSpent,
+    reversed:          false
+  };
+
+  // Nothing reads the returned message, so the card can go ephemeral: a toast with Undo (the same
+  // reversal as the card's Reverse button) and a log entry.
+  await presentCard(
+    t => spellCastSpec({ actorName: actor.name, traditionLabel, circleLabel, motesSpent, motePoolLabel, wpSpent, record }, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/spell-cast.hbs",
+        {
+          actorName:      actor.name,
+          spellName:      spell.name,
+          traditionLabel,
+          circleLabel,
+          description:    itemDescription(spell),
+          motesSpent,
+          motePoolLabel,
+          wpSpent
+        }
+      );
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        content,
+        flags: { exalted2e: { spellCast: record } }
+      });
     }
   );
-
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    content,
-    flags: {
-      exalted2e: {
-        spellCast: {
-          actorId:           actor.id,
-          spellId:           spell.id,
-          spellName:         spell.name,
-          tradition,
-          circle,
-          motesFromPrimary:  ledger.motesFromPrimary  ?? 0,
-          motesFromSecondary:ledger.motesFromSecondary ?? 0,
-          primaryPool:       ledger.primaryPool  ?? "peripheral",
-          secondaryPool:     ledger.secondaryPool ?? "personal",
-          wpCommitted:       ledger.wpCommitted   ?? 0,
-          reversed:          false
-        }
-      }
-    }
-  });
 }
 
 /**

@@ -1,4 +1,6 @@
 import { EX2E } from "../config.mjs";
+import { presentCard, actionDeclaredSpec, shapeshiftSpec, coordinationSpec } from "../live/declarations.mjs";
+import { showDice } from "../live/gate.mjs";
 import { computeSpellCastButtonState } from "./spell-cast-button.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
 import { moteCostString } from "../rolls/activation-ledger.mjs";
@@ -681,20 +683,12 @@ export class ActionQuickbar {
     }
 
     await current.update(updates);
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/action-declared.hbs",
-      {
-        actorName: actor.name,
-        label:     game.i18n.format("EX2E.ActionAbortedLabel", {
-          name: committed.label || ""
-        }),
-        speed:     committed.speed  ?? 0,
-        dvPenalty: committed.dvPenalty ?? 0
-      }
-    );
-    await ChatMessage.create({
-      content,
-      speaker: ChatMessage.getSpeaker({ actor })
+    await this._postActionCard(actor, {
+      label:     game.i18n.format("EX2E.ActionAbortedLabel", {
+        name: committed.label || ""
+      }),
+      speed:     committed.speed  ?? 0,
+      dvPenalty: committed.dvPenalty ?? 0
     });
   }
 
@@ -984,22 +978,27 @@ export class ActionQuickbar {
     }
 
     // Post the shapeshift chat card.
-    const cardContent = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/shapeshift-card.hbs",
-      {
-        actorName:  actor.name,
-        targetName,
-        cost:       totalCost,
-        isDBT,
-        toLabel:    targetFormId
-          ? game.i18n.localize("EX2E.ShapeshiftToForm")
-          : game.i18n.localize("EX2E.ShapeshiftToHuman")
+    const shapeCard = {
+      actorName:  actor.name,
+      targetName,
+      cost:       totalCost,
+      isDBT,
+      toLabel:    targetFormId
+        ? game.i18n.localize("EX2E.ShapeshiftToForm")
+        : game.i18n.localize("EX2E.ShapeshiftToHuman")
+    };
+    await presentCard(
+      t => shapeshiftSpec(shapeCard, t),
+      async () => {
+        const cardContent = await foundry.applications.handlebars.renderTemplate(
+          "systems/exalted2e/templates/chat/shapeshift-card.hbs", shapeCard
+        );
+        await ChatMessage.create({
+          content: cardContent,
+          speaker: ChatMessage.getSpeaker({ actor })
+        });
       }
     );
-    await ChatMessage.create({
-      content: cardContent,
-      speaker: ChatMessage.getSpeaker({ actor })
-    });
 
     // Out-of-combat: stop here. No action commit (no combatant to flag,
     // no DV penalty, no Speed bookkeeping). The form change + mote spend
@@ -1131,26 +1130,33 @@ export class ActionQuickbar {
     }
 
     const success = successes >= difficulty;
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/coordination-card.hbs",
-      {
-        coordinatorName: actor.name,
-        targetName:      target.name,
-        pool,
-        successes,
-        difficulty,
-        dvReduction,
-        tick:            currentTick,
-        success,
-        failLabel:       game.i18n.localize("EX2E.CoordinationFailed"),
-      }
+    const coordCard = {
+      coordinatorName: actor.name,
+      targetName:      target.name,
+      pool,
+      successes,
+      difficulty,
+      dvReduction,
+      tick:            currentTick,
+      success,
+      failLabel:       game.i18n.localize("EX2E.CoordinationFailed"),
+    };
+    await presentCard(
+      t => coordinationSpec(coordCard, t),
+      async () => {
+        const content = await foundry.applications.handlebars.renderTemplate(
+          "systems/exalted2e/templates/chat/coordination-card.hbs", coordCard
+        );
+        await ChatMessage.create({
+          content,
+          rolls:   [rollResult.foundryRoll],
+          sound:   CONFIG.sounds.dice,
+          speaker: ChatMessage.getSpeaker({ actor }),
+        });
+      },
+      // No ChatMessage in ephemeral mode, so play the dice directly (Dice So Nice) before the toast.
+      { beforeEmit: fields => showDice(rollResult.foundryRoll, fields.audience) }
     );
-    await ChatMessage.create({
-      content,
-      rolls:   [rollResult.foundryRoll],
-      sound:   CONFIG.sounds.dice,
-      speaker: ChatMessage.getSpeaker({ actor }),
-    });
 
     const cfgLabel = game.i18n.localize(cfg.labelKey);
     await current.setFlag("exalted2e", "pendingAction", {
@@ -1208,20 +1214,26 @@ export class ActionQuickbar {
     }
   }
 
+  /** Action-declared card: chat card, or a toast with the ephemeralUi setting. */
   async _postActionCard(actor, data) {
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/action-declared.hbs",
-      {
-        actorName: actor.name,
-        label:     data.label,
-        speed:     data.speed,
-        dvPenalty: data.dvPenalty
+    const card = {
+      actorName: actor.name,
+      label:     data.label,
+      speed:     data.speed,
+      dvPenalty: data.dvPenalty
+    };
+    return presentCard(
+      t => actionDeclaredSpec(card, t),
+      async () => {
+        const content = await foundry.applications.handlebars.renderTemplate(
+          "systems/exalted2e/templates/chat/action-declared.hbs", card
+        );
+        await ChatMessage.create({
+          content,
+          speaker: ChatMessage.getSpeaker({ actor })
+        });
       }
     );
-    await ChatMessage.create({
-      content,
-      speaker: ChatMessage.getSpeaker({ actor })
-    });
   }
 }
 

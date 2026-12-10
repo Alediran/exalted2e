@@ -395,6 +395,22 @@ export function clinchActionFields(r, { flowId, audience, t }) {
   };
 }
 
+/**
+ * Event fields for a notice card (the short "something happened" lines).
+ * @param {string} kind  key of NOTICE_KINDS
+ * @param {object} spec  output of buildNoticeSpec: { icon, title, subtitle, banner?, gm? }
+ * @param {{ audience: string[] }} ctx
+ */
+export function noticeEventFields(kind, spec, { audience }) {
+  const lines = [spec.subtitle];
+  if (spec.banner?.text) lines.push(spec.banner.text);
+  return {
+    family: "system", type: `notice.${kind}`, audience,
+    display: { title: spec.title, lines, icon: spec.icon },
+    payload: { kind, state: spec.banner?.state ?? null, gm: !!spec.gm },
+  };
+}
+
 /** A plain toast in the attack family. */
 export function noticeFields(key, data, { flowId, audience, t }) {
   return {
