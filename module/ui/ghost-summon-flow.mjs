@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { presentCard, ghostSummonSpec } from "../live/declarations.mjs";
 import { ghostBindingTerm, formatBindingDuration } from "./summon-duration.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = (() => {
@@ -140,21 +141,27 @@ class GhostContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ? game.i18n.format("EX2E.GhostSummonResultBound",  { ghost: this.#ghostName, duration: bindingDuration })
       : game.i18n.format("EX2E.GhostSummonResultFailed", { actor: this.#actor.name });
 
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/ghost-summon-result.hbs",
-      {
-        actorName:    this.#actor.name,
-        spellName:    this.#spell?.name ?? "",
-        ghostName:    this.#ghostName,
-        outcomeText,
-        outcome:      this.#outcome,
-        totalRounds:  this.#rounds.length,
+    const card = {
+      actorName:    this.#actor.name,
+      spellName:    this.#spell?.name ?? "",
+      ghostName:    this.#ghostName,
+      outcomeText,
+      outcome:      this.#outcome,
+      totalRounds:  this.#rounds.length,
+    };
+    const actor = this.#actor;
+    await presentCard(
+      t => ghostSummonSpec(card, t),
+      async () => {
+        const content = await foundry.applications.handlebars.renderTemplate(
+          "systems/exalted2e/templates/chat/ghost-summon-result.hbs", card
+        );
+        await ChatMessage.create({
+          speaker: ChatMessage.getSpeaker({ actor }),
+          content,
+        });
       }
     );
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this.#actor }),
-      content,
-    });
     this.close();
   }
 }

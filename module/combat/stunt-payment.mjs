@@ -1,4 +1,5 @@
 import { aggregateStuntPayouts } from "./stunt-math.mjs";
+import { presentCard, stuntRewardSpec } from "../live/declarations.mjs";
 
 /**
  * Single banking entry point used by every stunt-bearing roll site.
@@ -131,12 +132,17 @@ async function _postCard(actor, agg) {
     wastedMotes:     agg.wastedMotes,
     wastedWillpower: agg.wastedWillpower
   };
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/stunt-reward.hbs",
-    context
+  await presentCard(
+    t => stuntRewardSpec(context, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/stunt-reward.hbs",
+        context
+      );
+      await ChatMessage.create({
+        content,
+        speaker: ChatMessage.getSpeaker({ actor })
+      });
+    }
   );
-  await ChatMessage.create({
-    content,
-    speaker: ChatMessage.getSpeaker({ actor })
-  });
 }

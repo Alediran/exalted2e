@@ -146,7 +146,7 @@ export class DestinySheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       actorName: actor.name,
     });
     const result = await roll.evaluate();
-    await result.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
 
     const gained         = result.successes;
     const currentParadox = actor.system.splat?.sidereal?.paradox ?? 0;
@@ -225,7 +225,7 @@ export class DestinySheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       actorName: actor.name,
       flavor:    game.i18n.format("EX2E.ResplendentDisguiseFlavor", { identity: item.system.identity || item.name }),
     }).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
   }
 
   static async #onActivateResplendency(_event, target) {

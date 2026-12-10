@@ -1632,6 +1632,8 @@
     "LiveUndoneCharm": "Costs refunded and the charm state restored.",
     "LiveUndoneDamage": "{target}'s health was restored. On-hit effects and knockback stay.",
     "LiveUndoneLabel": "Undone",
+    "LiveUndoneSign": "Motes refunded and the Greater Sign switched off.",
+    "LiveUndoneSpell": "Motes and willpower refunded. The spell cast is undone.",
     "LookupVirtueFlaw": "Look up Virtue Flaw",
     "MAStyleAddWeapon": "Add weapon…",
     "MAStyleAllowsArmor": "Allows Armor",

@@ -21,6 +21,7 @@ import {
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 import { isNumbersEligible, buildFormationOptions } from "../helpers/app-dialog-helpers.mjs";
 import { buildMassCombatActionHtml } from "../helpers/inline-cards.mjs";
+import { presentMassAction } from "../live/mass-results.mjs";
 
 const ACTIONS = [
   { key: "close-attack",       labelKey: "EX2E.ActionAttackClose",    speed: 5, dvMod: -2 },
@@ -403,10 +404,10 @@ export class MassCombatActionDialog extends HandlebarsApplicationMixin(Applicati
         formationLabel,
       });
     }
-    await ChatMessage.create({
+    await presentMassAction(card, () => ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this._unitActor }),
       content: buildMassCombatActionHtml(card),
-    });
+    }));
   }
 
   static #onCancel(_event, _target) {

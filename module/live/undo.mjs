@@ -2,12 +2,17 @@
 // Foundry-only. Runs the undo for an event and tells every client it happened.
 
 import { reverseCharmRecord } from "../documents/charm-reversal.mjs";
+import { reverseSpellCast } from "../documents/spell-reversal.mjs";
+import { ex2eCan } from "../helpers/permissions.mjs";
+import { undoActorId } from "./sorcery-cards.mjs";
 
 /** True when this user may run the undo: a GM, or an owner of the actor the undo writes to. */
 export function canUndo(undo) {
   if (!undo) return false;
   if (game.user.isGM) return true;
-  const id = undo.kind === "damage" ? undo.targetId : undo.record?.actorId;
+  // The Greater Sign effect is GM-only to remove (gmOnlyRemoval). Only a user who may remove protected effects can undo it.
+  if (undo.kind === "sign" && !ex2eCan("protectedEffects")) return false;
+  const id = undoActorId(undo);
   const actor = id ? game.actors.get(id) : null;
   return !!actor?.testUserPermission(game.user, "OWNER");
 }
@@ -24,6 +29,21 @@ async function runUndo(undo) {
     if (!target) throw new Error("target not found");
     await target.update({ "system.health": undo.before });
     return { key: "EX2E.LiveUndoneDamage", data: { target: undo.targetName ?? target.name } };
+  }
+  if (undo.kind === "spell") {
+    const actor = undo.record.actorId ? game.actors.get(undo.record.actorId) : null;
+    if (!actor) throw new Error("actor not found");
+    await reverseSpellCast(undo.record, actor);
+    return { key: "EX2E.LiveUndoneSpell", data: {} };
+  }
+  if (undo.kind === "sign") {
+    const actor = undo.record.actorId ? game.actors.get(undo.record.actorId) : null;
+    const item = undo.record.itemId ? actor?.items.get(undo.record.itemId) : null;
+    if (!actor || !item) throw new Error("actor or sign not found");
+    // Same function the chat card Reverse button runs (through applyGreaterSignReverse).
+    const { _reverseGreaterSignActivation } = await import("../sheets/actor/character-sheet.mjs");
+    await _reverseGreaterSignActivation(actor, item);
+    return { key: "EX2E.LiveUndoneSign", data: {} };
   }
   throw new Error(`unknown undo kind: ${undo.kind}`);
 }
@@ -51,8 +71,7 @@ export async function undoEvent(entry, { live }) {
     ui.notifications.error(game.i18n.format("EX2E.LiveUndoFailed", { error: String(err?.message ?? err) }));
     return false;
   }
-  const audience = live.audienceForActors(
-    [game.actors.get(entry.undo.kind === "damage" ? entry.undo.targetId : entry.undo.record.actorId)]);
+  const audience = live.audienceForActors([game.actors.get(undoActorId(entry.undo))]);
   // A Third Excellency undo must also reach the client that owns the attack flow, so the flow can rewind.
   const flow = entry.undo.flow ?? null;
   await live.emit({

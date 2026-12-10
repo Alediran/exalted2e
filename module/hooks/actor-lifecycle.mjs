@@ -12,6 +12,7 @@ import { unarmedWeaponData }  from "../migration/unarmed-weapon.mjs";
 import { _isInTheCircle }     from "../setup/seeders.mjs";
 import { checkHazardImmunity } from "../helpers/hazard-immunity.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { presentCard, resonanceEruptionSpec } from "../live/declarations.mjs";
 
 // ── Unarmed Attacks ────────────────────────────────────────────────────────
 // Every character carries an "Unarmed Attacks" weapon item with Clinch,
@@ -134,15 +135,20 @@ export const _resonanceEruptionPending = new Set();
 
 async function _triggerResonanceEruption(actor) {
   const essenceLevel = actor.system.essence?.value ?? 1;
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/resonance-eruption-card.hbs",
-    { actor, essenceLevel }
+  await presentCard(
+    t => resonanceEruptionSpec({ actorName: actor.name, essenceLevel }, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/resonance-eruption-card.hbs",
+        { actor, essenceLevel }
+      );
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        content,
+        flags: { exalted2e: { resonanceEruption: { actorId: actor.id, essenceLevel } } },
+      });
+    }
   );
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    content,
-    flags: { exalted2e: { resonanceEruption: { actorId: actor.id, essenceLevel } } },
-  });
 
   if (!game.user.isGM) return;
   const { EruptionAllocationDialog } = await import(

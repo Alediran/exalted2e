@@ -15,7 +15,7 @@ const rolls = [];
 vi.mock("../../module/rolls/exalted-roll.mjs", () => ({
   ExaltedRoll: class {
     constructor(o) { this.o = o; rolls.push(o); }
-    async evaluate() { return { toMessage: vi.fn().mockResolvedValue(undefined), o: this.o }; }
+    async evaluate() { return { toMessage: vi.fn().mockResolvedValue(undefined), present: vi.fn().mockResolvedValue(null), o: this.o }; }
   }
 }));
 

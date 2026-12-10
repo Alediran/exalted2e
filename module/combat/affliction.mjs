@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { presentCard, titledLinesSpec } from "../live/declarations.mjs";
 import { parseAfflictionDamage, poisonNetDamage, damageTypeInline } from "./affliction-math.mjs";
 
 function _resPool(actor) {
@@ -6,11 +7,18 @@ function _resPool(actor) {
 }
 
 async function _card(actor, title, lines, warning = "") {
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/affliction-card.hbs",
-    { actorName: actor?.name ?? "", title, lines, warning }
+  await presentCard(
+    () => titledLinesSpec("declaration.affliction", {
+      title, subtitle: actor?.name ?? "", lines, warning, icon: "fa-solid fa-biohazard",
+    }),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/affliction-card.hbs",
+        { actorName: actor?.name ?? "", title, lines, warning }
+      );
+      await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
+    }
   );
-  await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
 }
 
 /** Create the affliction AE on each target. `item` is a poison or disease Item. */
@@ -67,7 +75,7 @@ export async function advanceAffliction(actor, effectId) {
       actorName: actor.name,
       flavor: game.i18n.localize("EX2E.PoisonResistFlavor")
     }).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
 
     let dmgVal = parseAfflictionDamage(a.damage);
     if (dmgVal === 0 && /\dd\d/i.test(a.damage ?? "")) {
@@ -100,7 +108,7 @@ export async function advanceAffliction(actor, effectId) {
       actorName: actor.name,
       flavor: game.i18n.localize("EX2E.DiseaseResistFlavor")
     }).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }) });
+    await roll.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
 
     if (roll.successes >= (a.morbidity ?? 0)) {
       await ae.delete();
@@ -136,7 +144,7 @@ export async function treatAffliction(actor, effectId) {
     actorName: healer.name,
     flavor: game.i18n.localize("EX2E.TreatFlavor")
   }).evaluate();
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: healer }) });
+  await roll.present({ actor: healer, speaker: ChatMessage.getSpeaker({ actor: healer }) });
 
   if (roll.successes >= difficulty) {
     await ae.delete();

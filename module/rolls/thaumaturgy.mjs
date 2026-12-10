@@ -15,6 +15,9 @@ export function computeThaumPool(attrVal, occultVal, artDeg) {
 
 import { ExaltedRoll } from "./exalted-roll.mjs";
 import { enrichedItemDescription } from "../helpers/localize-description.mjs";
+import { EX2E } from "../config.mjs";
+import { presentCard } from "../live/declarations.mjs";
+import { thaumaturgySpec } from "../live/sorcery-cards.mjs";
 
 /**
  * Perform a thaumaturgy procedure roll for the given actor.
@@ -54,22 +57,31 @@ export async function rollProcedure(actor, procedureItem) {
   const success = result.successes >= sys.difficulty;
   const botch   = !success && !!result.botch;
 
-  // 5. Post chat card.
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/thaumaturgy-result.hbs",
-    {
-      procedureName: procedureItem.name,
-      art:           sys.art,
-      artDegree:     artDeg,
-      attribute:     sys.attribute,
-      difficulty:    sys.difficulty,
-      successes:     result.successes,
-      success,
-      botch,
-      effectText:    success ? await enrichedItemDescription(procedureItem) : "",
+  // 5. Post chat card. With the ephemeral UI on this is a toast and a log entry; the effect text stays on the procedure item.
+  await presentCard(
+    t => thaumaturgySpec({
+      procedureName: procedureItem.name, art: sys.art, artDegree: artDeg,
+      attributeLabel: Object.values(EX2E.attributes).map(g => g[sys.attribute]).filter(Boolean).map(k => t(k))[0] ?? sys.attribute,
+      difficulty: sys.difficulty, successes: result.successes, success, botch,
+    }, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/thaumaturgy-result.hbs",
+        {
+          procedureName: procedureItem.name,
+          art:           sys.art,
+          artDegree:     artDeg,
+          attribute:     sys.attribute,
+          difficulty:    sys.difficulty,
+          successes:     result.successes,
+          success,
+          botch,
+          effectText:    success ? await enrichedItemDescription(procedureItem) : "",
+        }
+      );
+      await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });
     }
   );
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }) });
 
   // 6. In-combat instant: stamp pendingAction so Finish Turn advances by Speed 3.
   if (game.combat?.started && sys.castingTime.toLowerCase() === "instant") {

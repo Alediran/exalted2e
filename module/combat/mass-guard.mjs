@@ -1,4 +1,5 @@
 import { EX2E } from "../config.mjs";
+import { presentCard, massGuardSpec } from "../live/declarations.mjs";
 
 /**
  * Map selected tokens to the combatants they represent in the active combat.
@@ -69,11 +70,16 @@ export async function applyMassGuard(combat, tokens) {
 
   const names = combatants.map(c => c.actor?.name ?? c.name);
   if (names.length) {
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/mass-guard-card.hbs",
-      { names }
+    await presentCard(
+      t => massGuardSpec({ names }, t),
+      async () => {
+        const content = await foundry.applications.handlebars.renderTemplate(
+          "systems/exalted2e/templates/chat/mass-guard-card.hbs",
+          { names }
+        );
+        await ChatMessage.create({ content });
+      }
     );
-    await ChatMessage.create({ content });
   }
 
   if (skipped > 0) {

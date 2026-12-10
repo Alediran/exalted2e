@@ -89,6 +89,16 @@ export function audienceForActors(actors, opts) {
   return resolveAudience(game.users.contents, u => list.some(a => a.testUserPermission?.(u, "OWNER")), opts);
 }
 
+/** User ids of every connected user. */
+export function audienceAll() {
+  return resolveAudience(game.users.contents, () => true);
+}
+
+/** User ids of the connected GMs. */
+export function audienceGMs() {
+  return resolveAudience(game.users.contents, () => false);
+}
+
 /**
  * Show a result. Off: run the legacy chat-card code. On: send an event to its audience.
  * @param {object} fields  event fields (see buildEvent). `ownerId` defaults to this user.
@@ -207,7 +217,7 @@ export function wireLive() {
   game.exalted2e.live = {
     handleUserLeft: user => handleUserLeft(game.exalted2e.live, user),
     clearClaim,
-    isEnabled, emit, ask, answerPrompt, cancelFlow, cancelPrompt, onFlowUndo, audienceForActors, resetForTests,
+    isEnabled, emit, ask, answerPrompt, cancelFlow, cancelPrompt, onFlowUndo, audienceForActors, audienceAll, audienceGMs, resetForTests,
     registerStep, runStepLocal, awaitResult, steps,
     setAttackReady: setAttackEphemeralReady,
     openLog: () => LiveSessionLog.toggle(),

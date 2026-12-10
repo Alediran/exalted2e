@@ -114,6 +114,10 @@ import { registerLiveCounterattack } from "./live/counterattack.mjs";
 import { registerLiveClinch } from "./live/clinch.mjs";
 import { registerLiveClinchActions } from "./live/clinch-actions.mjs";
 import { registerLivePostSoak } from "./live/post-soak.mjs";
+import { registerLiveNotices } from "./live/notices.mjs";
+import { registerLiveDeclarations } from "./live/declarations.mjs";
+import { registerLiveMassResults } from "./live/mass-results.mjs";
+import { registerLiveSorceryCards } from "./live/sorcery-cards.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -393,6 +397,10 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.clinch",                   registerLiveClinch,                 { displayName: "Live › Clinch" });
   registerBatch("exalted2e.live.clinchact",                registerLiveClinchActions,          { displayName: "Live › Clinch sub-actions" });
   registerBatch("exalted2e.live.postsoak",                registerLivePostSoak,               { displayName: "Live › Post-soak mote spend" });
+  registerBatch("exalted2e.live.notice",                  registerLiveNotices,                { displayName: "Live › Notice cards" });
+  registerBatch("exalted2e.live.decl",                    registerLiveDeclarations,           { displayName: "Live › Declaration cards" });
+  registerBatch("exalted2e.live.mass",                    registerLiveMassResults,            { displayName: "Live › Mass combat results" });
+  registerBatch("exalted2e.live.sorc",                    registerLiveSorceryCards,           { displayName: "Live › Sorcery cards" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

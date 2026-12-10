@@ -216,6 +216,30 @@ describe("postCastChatCard", () => {
     await postCastChatCard(makeActor(), { id: "x", name: "Bare", system: {} }, {});
     expect(ChatMessage.create.mock.calls[0][0].flags.exalted2e.spellCast).toMatchObject({ tradition: "sorcery", circle: 1 });
   });
+
+  describe("ephemeral UI", () => {
+    const emit = vi.fn(async () => {});
+    afterEach(() => { delete game.exalted2e; });
+    const ledger = { motesFromPrimary: 4, motesFromSecondary: 1, wpCommitted: 1 };
+
+    it("on: emits a spell-cast event with a spell undo and posts no chat message", async () => {
+      emit.mockClear();
+      game.exalted2e = { live: { isEnabled: () => true, emit, audienceAll: () => ["gm"] } };
+      await postCastChatCard(makeActor(), makeSpell(), ledger);
+      expect(ChatMessage.create).not.toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledTimes(1);
+      const f = emit.mock.calls[0][0];
+      expect(f.type).toBe("sorcery.spellCast");
+      expect(f.payload.undo).toMatchObject({ kind: "spell", record: { actorId: "a1", spellId: "sp1", motesFromPrimary: 4, motesFromSecondary: 1, wpCommitted: 1 } });
+    });
+
+    it("off: still posts the card with the spellCast flag", async () => {
+      game.exalted2e = { live: { isEnabled: () => false, emit } };
+      await postCastChatCard(makeActor(), makeSpell(), ledger);
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+      expect(ChatMessage.create.mock.calls[0][0].flags.exalted2e.spellCast).toMatchObject({ reversed: false, motesFromPrimary: 4 });
+    });
+  });
 });
 
 describe("interruptShaping", () => {

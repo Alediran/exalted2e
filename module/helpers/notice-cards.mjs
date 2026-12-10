@@ -11,6 +11,8 @@
  */
 import { buildCardHtml } from "./chat-card.mjs";
 import { hazardDamageMessage } from "../data/region-behaviors/hazard-math.mjs";
+import { presentOrLegacy, liveAudienceAll, liveAudienceGMs } from "../live/gate.mjs";
+import { noticeEventFields } from "../live/builders.mjs";
 
 /** Text = a localized format string whose placeholders are the params. */
 const fmt   = key => (p, i18n) => i18n.format(key, p);
@@ -176,12 +178,31 @@ export function noticeMessageData(kind, params, i18n, { speaker, whisper, style,
 }
 
 /**
+ * Who sees a notice toast. GM kinds and whispers go to the GMs (plus the whisper
+ * ids and the sender for a whisper); every other kind goes to everyone connected.
+ */
+export function noticeAudience(def, { whisper } = {}) {
+  const hasWhisper = Array.isArray(whisper) && whisper.length > 0;
+  if (hasWhisper) return [...new Set([...liveAudienceGMs(whisper), ...(globalThis.game?.user?.id ? [game.user.id] : [])])];
+  if (def?.gm) return liveAudienceGMs();
+  return liveAudienceAll();
+}
+
+/**
  * Post a notice card. `actor` sets the speaker; pass `speaker` instead for a
  * custom one; with neither, Foundry uses the current user. Returns the
  * ChatMessage, or null when the kind had nothing to say.
+ * Setting `ephemeralUi` on: shows a toast and a log entry instead and returns null.
  */
 export async function postNotice(kind, params = {}, { actor = null, ...opts } = {}) {
-  const speaker = actor ? ChatMessage.getSpeaker({ actor }) : opts.speaker;
-  const data = noticeMessageData(kind, params, game.i18n, { ...opts, speaker });
-  return data ? ChatMessage.create(data) : null;
+  const spec = buildNoticeSpec(kind, params, game.i18n);
+  if (!spec) return null;
+  return presentOrLegacy(
+    () => noticeEventFields(kind, spec, { audience: noticeAudience(NOTICE_KINDS[kind], opts) }),
+    async () => {
+      const speaker = actor ? ChatMessage.getSpeaker({ actor }) : opts.speaker;
+      const data = noticeMessageData(kind, params, game.i18n, { ...opts, speaker });
+      return data ? ChatMessage.create(data) : null;
+    }
+  );
 }

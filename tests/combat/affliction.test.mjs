@@ -7,7 +7,7 @@ const toMessage = vi.fn().mockResolvedValue(null);
 vi.mock("../../module/rolls/exalted-roll.mjs", () => ({
   ExaltedRoll: class {
     constructor(opts) { this.opts = opts; rollerCalls.push(opts); }
-    async evaluate() { return { successes: rollQueue.shift() ?? 0, toMessage }; }
+    async evaluate() { return { successes: rollQueue.shift() ?? 0, toMessage, present: toMessage }; }
   },
 }));
 

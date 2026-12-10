@@ -1,4 +1,5 @@
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
+import { presentCard, demonSummonSpec } from "../live/declarations.mjs";
 import { demonSummonOutcome } from "../helpers/summon-math.mjs";
 import { formatBindingDuration } from "./summon-duration.mjs";
 
@@ -35,26 +36,31 @@ export async function demonSummonFlow(actor, spell) {
       ? game.i18n.format("EX2E.DemonSummonResultBotched", { demon: demonName })
       : game.i18n.format("EX2E.DemonSummonResultFailed",  { demon: demonName });
 
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/demon-summon-result.hbs",
-    {
-      actorName:    actor.name,
-      spellName:    spell?.name ?? "",
-      demonName,
-      circleLabel,
-      pool,
-      successes:    result.successes,
-      difficulty,
-      outcomeText,
-      outcome:      outcome.state,
-      bound:        outcome.state === "bound",
-      botched:      outcome.state === "botched",
+  const card = {
+    actorName:    actor.name,
+    spellName:    spell?.name ?? "",
+    demonName,
+    circleLabel,
+    pool,
+    successes:    result.successes,
+    difficulty,
+    outcomeText,
+    outcome:      outcome.state,
+    bound:        outcome.state === "bound",
+    botched:      outcome.state === "botched",
+  };
+  await presentCard(
+    t => demonSummonSpec(card, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/demon-summon-result.hbs", card
+      );
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        content,
+      });
     }
   );
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    content,
-  });
 }
 
 async function _showDemonSetupDialog() {

@@ -1632,6 +1632,8 @@
     "LiveUndoneCharm": "Costos reembolsados y estado del encanto restaurado.",
     "LiveUndoneDamage": "Se restauró la salud de {target}. Los efectos al impactar y el empuje se mantienen.",
     "LiveUndoneLabel": "Deshecho",
+    "LiveUndoneSign": "Motas reembolsadas y el Signo Mayor desactivado.",
+    "LiveUndoneSpell": "Motas y Fuerza de Voluntad reembolsadas. El lanzamiento se deshizo.",
     "LookupVirtueFlaw": "Buscar Defecto de Virtud",
     "MAStyleAddWeapon": "Añadir arma…",
     "MAStyleAllowsArmor": "Permite Armadura",

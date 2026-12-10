@@ -2,6 +2,8 @@ import { ExaltedRoll }           from "./exalted-roll.mjs";
 import { evaluateCharmFormula }  from "../documents/item.mjs";
 import { pickTargetActor }       from "../helpers/targeting.mjs";
 import { spellTargetSoak, spellDamageAfterSoak } from "./spell-attack-math.mjs";
+import { presentCard } from "../live/declarations.mjs";
+import { spellAttackSpec } from "../live/sorcery-cards.mjs";
 
 /**
  * Full attack pipeline for spells with spellAttack.enabled === true.
@@ -143,35 +145,43 @@ ${hasTargets ? `
     areaLabel = `${game.i18n.localize(shapeKey)} — ${displaySize} ${game.i18n.localize("EX2E.SpellAttackAreaYards")}`;
   }
 
-  // ── 8. Post chat card ─────────────────────────────────────────────────
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/spell-attack-result.hbs",
-    {
-      actorName:      actor.name,
-      spellName:      spell.name,
-      pool:           totalPool + stunt,
-      successes,
-      areaLabel,
-      isAoe,
-      targetResults,
-      // Single-target convenience fields (used when !isAoe && 1 target)
-      targetName:     singleResult?.targetName ?? null,
-      hit:            singleResult?.hit        ?? null,
-      hitDV:          singleResult?.hitDV      ?? null,
-      damageSuccesses:singleResult?.damageSuccesses ?? null,
-      rawDamage:      singleResult?.rawDamage     ?? null,
-      soak:           singleResult?.soak          ?? null,
-      hardness:       singleResult?.hardness      ?? null,
-      postSoakPool:   singleResult?.postSoakPool  ?? null,
-      hardnessStops:  singleResult?.hardnessStops ?? false,
-      minApplied:     singleResult?.minApplied    ?? false,
-      damageTypeLabel,
-      ignoresArmor:   sa.ignoresArmor,
+  // ── 8. Post chat card (a toast and log entry when the ephemeral UI is on) ─
+  await presentCard(
+    t => spellAttackSpec({
+      actorName: actor.name, spellName: spell.name, pool: totalPool + stunt, successes,
+      areaLabel, targetResults, damageTypeLabel, ignoresArmor: sa.ignoresArmor,
+    }, t),
+    async () => {
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/spell-attack-result.hbs",
+        {
+          actorName:      actor.name,
+          spellName:      spell.name,
+          pool:           totalPool + stunt,
+          successes,
+          areaLabel,
+          isAoe,
+          targetResults,
+          // Single-target convenience fields (used when !isAoe && 1 target)
+          targetName:     singleResult?.targetName ?? null,
+          hit:            singleResult?.hit        ?? null,
+          hitDV:          singleResult?.hitDV      ?? null,
+          damageSuccesses:singleResult?.damageSuccesses ?? null,
+          rawDamage:      singleResult?.rawDamage     ?? null,
+          soak:           singleResult?.soak          ?? null,
+          hardness:       singleResult?.hardness      ?? null,
+          postSoakPool:   singleResult?.postSoakPool  ?? null,
+          hardnessStops:  singleResult?.hardnessStops ?? false,
+          minApplied:     singleResult?.minApplied    ?? false,
+          damageTypeLabel,
+          ignoresArmor:   sa.ignoresArmor,
+        }
+      );
+
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        content,
+      });
     }
   );
-
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    content,
-  });
 }
