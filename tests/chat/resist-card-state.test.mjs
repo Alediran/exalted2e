@@ -67,9 +67,9 @@ describe("no-GM check before rolling", () => {
     return src.slice(Math.max(0, s - 400), e);
   };
   const cases = {
-    "status resist": ["if (!beginCardAction(message, stateKey)) return;\n      btn.disabled = true;", "await roll.evaluate()"],
+    "status resist": ["if (!beginCardAction(message, stateKey)) return;\n      btn.disabled = true;", "await performStatusResist("],
     "exhaustion": ["if (stateKey && !beginCardAction(message, stateKey)) return;", "await rollExhaustion("],
-    "hazard resist": ["if (!beginCardAction(message, stateKey)) return;\n\n      let rolled", "ExaltedRoll.rollAttributeAbility("],
+    "hazard resist": ["if (!beginCardAction(message, stateKey)) return;\n\n      let rolled", "await performHazardResist("],
     "Blasphemy sensing": ['if (!beginCardAction(message, "sensing-rolled")) return;', "await rollBlasphemySensing("],
   };
   for (const [name, [begin, roll]] of Object.entries(cases)) {

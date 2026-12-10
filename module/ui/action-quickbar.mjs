@@ -1,6 +1,7 @@
 import { EX2E } from "../config.mjs";
 import { presentCard, actionDeclaredSpec, shapeshiftSpec, coordinationSpec } from "../live/declarations.mjs";
 import { showDice } from "../live/gate.mjs";
+import { startButtonCardFlow } from "../live/button-card-start.mjs";
 import { computeSpellCastButtonState } from "./spell-cast-button.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
 import { moteCostString } from "../rolls/activation-ledger.mjs";
@@ -440,19 +441,36 @@ export class ActionQuickbar {
         speed:       result.speed,
         dvPenalty:   result.dvPenalty
       });
-      const content = await foundry.applications.handlebars.renderTemplate(
-        "systems/exalted2e/templates/chat/flurry-declared.hbs",
-        {
-          actorId: actor.id, actorName: actor.name,
-          actions: result.actions, count: result.count,
-          dicePenalty: result.dicePenalty, speed: result.speed,
-          dvPenalty: result.dvPenalty
+      const postCard = async () => {
+        const content = await foundry.applications.handlebars.renderTemplate(
+          "systems/exalted2e/templates/chat/flurry-declared.hbs",
+          {
+            actorId: actor.id, actorName: actor.name,
+            actions: result.actions, count: result.count,
+            dicePenalty: result.dicePenalty, speed: result.speed,
+            dvPenalty: result.dvPenalty
+          }
+        );
+        await ChatMessage.create({
+          content,
+          speaker: ChatMessage.getSpeaker({ actor })
+        });
+      };
+      // Ephemeral UI: a prompt to the actor's owners and the GMs replaces the card's attack buttons. It asks
+      // again after each attack until the declared attacks are used. A flurry with no attack actions has no
+      // buttons, so it keeps the chat card.
+      const attacks = result.actions
+        .map((a, index) => ({ a, index }))
+        .filter(({ a }) => a.isAttack)
+        .map(({ a, index }) => ({ index, name: a.name, weaponId: a.weaponId, modeIndex: a.modeIndex }));
+      if (attacks.length && startButtonCardFlow({
+        kind: "flurry", who: "owners", actor, fallback: postCard,
+        data: {
+          actorId: actor.id, actorName: actor.name, attacks,
+          dicePenalty: result.dicePenalty, dvPenalty: result.dvPenalty
         }
-      );
-      await ChatMessage.create({
-        content,
-        speaker: ChatMessage.getSpeaker({ actor })
-      });
+      })) return;
+      await postCard();
     });
 
     this._root.querySelector(".qb-finish")?.addEventListener("click", async () => {

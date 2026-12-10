@@ -51,12 +51,16 @@ import {
 } from "../helpers/card-proxy.mjs";
 import { rollExhaustion }    from "../rolls/unit-action-roll.mjs";
 import { getTargetPenaltyChanges, collectStatusApplyCharms } from "../rolls/charm-event-math.mjs";
-import { resistPoolDice, statusResistOutcome, resistStateKey, pickResistPool } from "../rolls/status-resist-math.mjs";
+import { resistPoolDice, resistStateKey } from "../rolls/status-resist-math.mjs";
+import { performStatusResist, performHazardResist } from "../combat/resist-steps.mjs";
+import { startResistFlow } from "../live/resist-start.mjs";
 import {
-  _applyStatusEffect,
   _applyFluxDamage,
 } from "./actor-lifecycle.mjs";
-import { buildLimitBreakEffectData } from "../combat/limit-break-effect.mjs";
+import { performLimitBreak } from "../combat/limit-break-steps.mjs";
+import { fireFlurryAttack } from "../combat/flurry-steps.mjs";
+import { convertGremlinTokens } from "../combat/gremlin-syndrome.mjs";
+import { rollVillainyPool, applyVillainySuccesses } from "../combat/villainy-steps.mjs";
 import {
   computeExcellencyKey,
   computeStep2MoteCost,
@@ -79,33 +83,14 @@ export async function _resolveLimitBreak(message, choice) {
     return;
   }
 
-  const updates = { "system.limit": 0 };
-
-  if (choice === "full" && lb.virtueRating > 0) {
-    const current = actor.system.willpower.value ?? 0;
-    const max     = actor.system.willpower.max   ?? 0;
-    updates["system.willpower.value"] = Math.min(current + lb.virtueRating, max);
-  }
-
-  await actor.update(updates);
-
-  const virtueFlaw = actor.items.get(lb.virtueFlawId) ?? null;
+  // Limit reset, willpower, and the scene-duration break effect (stamped once) are shared with the
+  // ephemeral Limit Break step: see combat/limit-break-steps.mjs.
+  const { virtueFlaw, localizedVirtue } = await performLimitBreak({
+    actor, choice, virtueFlawId: lb.virtueFlawId, virtueRating: lb.virtueRating,
+  });
   const enrichedDescription = virtueFlaw
     ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(itemDescription(virtueFlaw))
     : "";
-  const localizedVirtue = virtueFlaw
-    ? game.i18n.localize(EX2E.virtues[virtueFlaw.system.baseVirtue] ?? "")
-    : "";
-
-  // Stamp the scene-duration break effect. Dedup guard: never stamp twice
-  // (e.g. if the card is resolved more than once). The AE is flagged
-  // charmDuration: "oneScene" so clearSceneCharms removes it at scene end.
-  if (virtueFlaw && !actor.effects.some(e => e.flags?.exalted2e?.limitBreakEffect)) {
-    const aeName = game.i18n.format("EX2E.LimitBreakAEName", { virtue: localizedVirtue });
-    await actor.createEmbeddedDocuments("ActiveEffect", [
-      buildLimitBreakEffectData(virtueFlaw, aeName),
-    ]);
-  }
 
   const newContent = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/limit-break-card.hbs",
@@ -133,8 +118,7 @@ export async function _resolveActOfVillainy(message, successes) {
   if (!aov || aov.rolled) return;
   const actor = game.actors.get(aov.actorId);
   if (!actor) return;
-  const newTorment = Math.max(0, (actor.system.limit ?? 0) - successes);
-  await actor.update({ "system.limit": newTorment });
+  await applyVillainySuccesses(actor, successes);
   // Re-render from the flag with the same template, so the "Rolled" banner
   // replaces the Roll button in the stored content.
   const content = await foundry.applications.handlebars.renderTemplate(
@@ -156,6 +140,8 @@ export async function _postStatusResistCard({ targetActorId, targetName, attacke
   const target     = resolveCardActor(targetActorId);
   const resistDice = resistPoolDice(evaluateCharmFormula(resistPool, target?.getRollData?.() ?? {}, 0));
   const data = { targetActorId, targetName, attackerName, charmName, status, resistPool, resistDice, onFail };
+  // Ephemeral UI: a prompt to the target's owners and the GMs replaces the card (no ChatMessage).
+  if (target && startResistFlow({ kind: "status", data, actor: target })) return;
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/status-resist-card.hbs",
     data
@@ -889,8 +875,7 @@ export function registerChatCardHooks() {
           ui.notifications.warn(game.i18n.localize("EX2E.NotOwner"));
           return;
         }
-        const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
-        await ExaltedRoll.rollAttack(actor, weaponId, { modeIndex });
+        await fireFlurryAttack(actor, weaponId, modeIndex);
       });
     });
 
@@ -1369,30 +1354,12 @@ export function registerChatCardHooks() {
       let rolled = false;
       let viaSocket = false;
       try {
-        const negatesCrippling = onFail === "applyCrippling" &&
-          target.items.some(i => i.type === "charm" && i.system.active && i.system.negatesCripplingEffect);
-
         // Prefer the dice count stored on the card; old cards fall back to the formula.
-        const storedDice = message.flags?.exalted2e?.statusResist?.resistDice;
-        const pool = pickResistPool(storedDice,
-          () => evaluateCharmFormula(resistPool, target.getRollData() ?? {}, 0));
-        const speaker = ChatMessage.getSpeaker({ actor: target });
-
-        let successes = 0;
-        if (pool > 0) {
-          const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
-          const roll   = new ExaltedRoll({ pool, flavor: `${status} ${game.i18n.localize("EX2E.ResistRoll")}` });
-          const result = await roll.evaluate();
-          await result.present({ actor: target, speaker });
-          successes = result.successes ?? 0;
-        }
-
-        const outcome = statusResistOutcome({ pool, successes, negatesCrippling });
-        if (outcome.autoFail) {
-          await postNotice("statusResistAutoFail",
-            { name: target.name, status: status ?? "" }, { actor: target });
-        }
-        if (outcome.applyStatus) await _applyStatusEffect(target, onFail, status);
+        // The roll, the auto-fail notice and the status are shared with the ephemeral resist step.
+        await performStatusResist({
+          target, status, onFail, resistPool,
+          storedDice: message.flags?.exalted2e?.statusResist?.resistDice,
+        });
         rolled = true;
 
         btn.classList.add("ex2e-btn--done");
@@ -1938,17 +1905,12 @@ export function registerChatCardHooks() {
 
             let rolled = false;
             try {
-              const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
-              const roll   = new ExaltedRoll({
-                pool:      aov.pool,
-                stunt:     aov.stunt,
-                actorName: aov.actorName,
-                flavor:    game.i18n.localize("EX2E.SplatActOfVillainy")
+              // The roll and its roll card are shared with the ephemeral Act of Villainy step.
+              const successes = await rollVillainyPool({
+                actor, pool: aov.pool, stunt: aov.stunt, actorName: aov.actorName
               });
-              const result = await roll.evaluate();
-              await result.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
               rolled = true;
-              const sent = await requestActOfVillainyResult(message, { successes: result.successes ?? 0 });
+              const sent = await requestActOfVillainyResult(message, { successes });
               if (!sent) ui.notifications.warn(game.i18n.localize("EX2E.GmRollNotRecorded"));
             } catch (err) {
               console.error("exalted2e | Act of Villainy roll failed", err);
@@ -2018,9 +1980,7 @@ export function registerChatCardHooks() {
       }
       btn.disabled = true;   // prevent double-fire during the async work
       try {
-        for (const token of actor.getActiveTokens()) {
-          await token.document.update({ disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE });
-        }
+        await convertGremlinTokens(actor);
         await message.setFlag("exalted2e", "gremlinSyndrome", {
           ...(message.flags?.exalted2e?.gremlinSyndrome ?? {}), resolved: true
         });
@@ -2175,33 +2135,12 @@ export function registerChatCardHooks() {
       let rolled = false;
       let viaSocket = false;
       try {
-        const { ExaltedRoll }          = await import("../rolls/exalted-roll.mjs");
-        const { evaluateCharmFormula } = await import("../documents/item.mjs");
-
-        const result = await ExaltedRoll.rollAttributeAbility(actor, "stamina", "resistance");
-        if (!result) { b.disabled = false; return; }
-
         // data-hazard-name on the button; .roll-flavor exists only on cards posted before Phase 2.
         const regionName = resolveHazardName(b.dataset.hazardName, card.querySelector(".roll-flavor")?.textContent);
 
-        if (result.successes >= difficulty) {
-          await postNotice("hazardResisted", { actor: actor.name, hazard: regionName }, { actor });
-        } else {
-          const rollData  = actor.getRollData?.() ?? {};
-          const poolSize  = Math.max(1, evaluateCharmFormula(damagePool, rollData, 5));
-          const dmgRoll   = new ExaltedRoll({ pool: poolSize, flavor: regionName, actorName: actor.name, cardFamily: "combat" });
-          const dmgResult = await dmgRoll.evaluate();
-          await dmgResult.present({ actor, speaker: ChatMessage.getSpeaker({ actor }) });
-          if (dmgResult.successes > 0) {
-            await actor.applyDamage(dmgResult.successes, traumaType);
-          }
-          await postNotice("hazardDamage", {
-            actor:      actor.name,
-            hits:       dmgResult.successes,
-            traumaType,
-            hazard:     regionName,
-          }, { actor });
-        }
+        // The roll, the resisted or damage notice and the damage are shared with the ephemeral resist step.
+        const out = await performHazardResist({ actor, damagePool, traumaType, difficulty, hazardName: regionName });
+        if (!out) { b.disabled = false; return; }
 
         rolled = true;
 

@@ -30,6 +30,9 @@ import { wireDescriptionLangToggle } from "./ui/description-lang-toggle.mjs";
 import { handleSetCardStateRequest } from "./helpers/card-state.mjs";
 import { wireLive } from "./live/live.mjs";
 import { wireLiveAttack } from "./live/attack-wire.mjs";
+import { wireLiveResist } from "./live/resist-wire.mjs";
+import { wireLiveLimit } from "./live/limit-wire.mjs";
+import { wireLiveButtonCards } from "./live/button-card-wire.mjs";
 
 // ── Init Hook ──────────────────────────────────────────────────────────────
 Hooks.once("init", function () {
@@ -71,6 +74,9 @@ Hooks.once("ready", async function () {
   wireAttackSuccess();
   wireLive();
   wireLiveAttack();
+  wireLiveResist();
+  wireLiveLimit();
+  wireLiveButtonCards();
 
   // ── Socket: GM proxy for countermagic operations on foreign documents ───
   game.socket.on("system.exalted2e", async (payload) => {

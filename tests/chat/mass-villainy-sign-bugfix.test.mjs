@@ -179,7 +179,7 @@ describe("Card update permission guard", () => {
     expect(h).toContain("EX2E.CardStateNoGM");
     expect(h).toContain("requestActOfVillainyResult(message");
     expect(h).toContain("let rolled = false;");
-    expect(h.indexOf("EX2E.CardStateNoGM")).toBeLessThan(h.indexOf("roll.evaluate()"));
+    expect(h.indexOf("EX2E.CardStateNoGM")).toBeLessThan(h.indexOf("rollVillainyPool("));
   });
 
 });

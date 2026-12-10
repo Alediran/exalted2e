@@ -419,3 +419,278 @@ export function noticeFields(key, data, { flowId, audience, t }) {
     payload: {},
   };
 }
+
+// ── Resist prompts (Phase 11) ───────────────────────────────────────────────
+// The status resist card and the hazard resistance card as prompt modals. The handler runs on the
+// client of whoever answers (an owner of the resisting actor, or a GM), so its writes are allowed.
+
+export const RESIST_STEP = Object.freeze({ STATUS: "resist.status", HAZARD: "resist.hazard" });
+
+const RESIST_CHOICES = t => [
+  { id: "roll", label: t("EX2E.LiveResistRollChoice") },
+  { id: "skip", label: t("EX2E.LiveResistSkipChoice") },
+];
+
+/**
+ * Modal for the resisting side: roll the resist for a status an attack charm inflicted, or skip.
+ * @param {{ targetActorId: string, targetName: string, attackerName: string, charmName: string, status: string,
+ *           resistPool: string, resistDice?: number, onFail: string }} data  same shape as the card data
+ */
+export function statusResistPromptFields(data, { flowId, audience, t }) {
+  const dice = Number.isFinite(data.resistDice)
+    ? t("EX2E.LiveResistPoolDice", { dice: data.resistDice })
+    : t("EX2E.LiveResistPoolFormula", { pool: data.resistPool });
+  return {
+    flowId, family: "status", type: "status.resist", audience,
+    display: {
+      title: t("EX2E.LiveStatusResistTitle", { target: data.targetName, status: data.status }),
+      lines: [dice],
+      icon: "fa-solid fa-shield-halved",
+    },
+    payload: { stepInput: {
+      targetActorId: data.targetActorId, status: data.status, onFail: data.onFail,
+      resistPool: data.resistPool, resistDice: data.resistDice,
+    } },
+    prompt: {
+      header: t("EX2E.LiveStatusResistHeader", { attacker: data.attackerName, charm: data.charmName, target: data.targetName, status: data.status }),
+      step: RESIST_STEP.STATUS,
+      choices: RESIST_CHOICES(t),
+    },
+  };
+}
+
+/**
+ * Modal for the resisting side: roll Stamina + Resistance against a hazard, or skip.
+ * @param {{ actorId: string, actorName: string, hazardName: string, damagePool: string, traumaType: string,
+ *           traumaLine: string, difficulty: number }} data
+ */
+export function hazardResistPromptFields(data, { flowId, audience, t }) {
+  return {
+    flowId, family: "system", type: "hazard.resist", audience,
+    display: {
+      title: data.hazardName,
+      lines: [t("EX2E.LiveHazardResistLine", { difficulty: data.difficulty }), data.traumaLine],
+      icon: "fa-solid fa-triangle-exclamation",
+    },
+    payload: { stepInput: {
+      actorId: data.actorId, hazardName: data.hazardName, damagePool: data.damagePool,
+      traumaType: data.traumaType, difficulty: data.difficulty,
+    } },
+    prompt: {
+      header: t("EX2E.LiveHazardResistHeader", { actor: data.actorName, hazard: data.hazardName, difficulty: data.difficulty }),
+      step: RESIST_STEP.HAZARD,
+      choices: RESIST_CHOICES(t),
+    },
+  };
+}
+
+/** Toast: how a status resist came out. `r` is the step result plus the target and status names. */
+export function statusResistResultFields(r, { flowId, audience, t }) {
+  const key = r.resisted ? "EX2E.LiveStatusResisted" : "EX2E.LiveStatusNotResisted";
+  const line = r.autoFail
+    ? t("EX2E.LiveResistNoDice")
+    : r.successes > 1 ? t("EX2E.LiveRollSuccesses", { count: r.successes })
+    : r.successes === 1 ? t("EX2E.LiveRollSuccessOne")
+    : t("EX2E.LiveRollFailure");
+  return {
+    flowId, family: "status", type: "status.resistResult", audience,
+    display: { title: t(key, { target: r.targetName, status: r.status }), lines: [line], icon: "fa-solid fa-shield-halved" },
+    payload: { resisted: !!r.resisted, successes: r.successes ?? 0 },
+  };
+}
+
+/** A plain toast for a resist flow (skipped, cancelled, timed out). */
+export function resistNoticeFields(key, data, { flowId, audience, t, family = "system" }) {
+  return {
+    flowId, family, type: "resist.notice", audience,
+    display: { title: data ? t(key, data) : t(key), lines: [], icon: "fa-solid fa-shield-halved" },
+    payload: {},
+  };
+}
+
+// ── Limit Break and Act of Villainy prompts (Phase 12) ─────────────────────
+// The Limit Break card (Full Break / Partial Control) and the Act of Villainy card (Roll) as prompt modals.
+// The handler runs on the client of whoever answers (an owner of the actor, or a GM).
+
+export const LIMIT_STEP = Object.freeze({ BREAK: "limit.break", VILLAINY: "limit.villainy" });
+
+/**
+ * Modal: the character hit Limit 10. Full Break (regain willpower) or Partial Control.
+ * @param {{ actorId: string, actorName: string, virtueFlawId: string, virtueName: string,
+ *           localizedVirtue: string, virtueRating: number }} data
+ */
+export function limitBreakPromptFields(data, { flowId, audience, t }) {
+  return {
+    flowId, family: "status", type: "limit.break", audience,
+    display: {
+      title: t("EX2E.LiveLimitBreakTitle", { actor: data.actorName }),
+      lines: [`${data.virtueName}: ${data.localizedVirtue} ${data.virtueRating}`],
+      icon: "fa-solid fa-heart-crack",
+    },
+    payload: { stepInput: { actorId: data.actorId, virtueFlawId: data.virtueFlawId, virtueRating: data.virtueRating } },
+    prompt: {
+      header: t("EX2E.LiveLimitBreakHeader", { actor: data.actorName, virtue: data.virtueName }),
+      step: LIMIT_STEP.BREAK,
+      choices: [
+        { id: "full", label: t("EX2E.LimitBreakFull", { value: data.virtueRating }) },
+        { id: "partial", label: t("EX2E.LimitBreakPartial") },
+      ],
+    },
+  };
+}
+
+/** Toast: how the Limit Break was resolved. `r` is the step result plus the actor name. */
+export function limitBreakResultFields(r, { flowId, audience, t }) {
+  const full = r.choice === "full";
+  return {
+    flowId, family: "status", type: "limit.breakResult", audience,
+    display: {
+      title: full
+        ? t("EX2E.LiveLimitBreakFull", { actor: r.actorName, value: r.willpowerGained ?? 0 })
+        : t("EX2E.LiveLimitBreakPartial", { actor: r.actorName }),
+      lines: [t("EX2E.LiveLimitReset")],
+      icon: "fa-solid fa-heart-crack",
+    },
+    payload: { choice: r.choice, willpowerGained: r.willpowerGained ?? 0 },
+  };
+}
+
+/**
+ * Modal: roll the Act of Villainy pool, or skip.
+ * @param {{ actorId: string, actorName: string, pool: number, stunt: number,
+ *           selectedVirtues: { label: string, value: number }[] }} data
+ */
+export function villainyPromptFields(data, { flowId, audience, t }) {
+  const lines = (data.selectedVirtues ?? []).map(v => `${t(v.label)}: ${v.value}`);
+  if (data.stunt) lines.push(`${t("EX2E.StuntBonus")}: ${data.stunt}`);
+  lines.push(`${t("EX2E.Pool")}: ${data.pool}`);
+  return {
+    flowId, family: "status", type: "villainy.roll", audience,
+    display: { title: t("EX2E.LiveVillainyTitle", { actor: data.actorName }), lines, icon: "fa-solid fa-skull" },
+    payload: { stepInput: { actorId: data.actorId, actorName: data.actorName, pool: data.pool, stunt: data.stunt ?? 0 } },
+    prompt: {
+      header: t("EX2E.LiveVillainyHeader", { actor: data.actorName, pool: data.pool }),
+      step: LIMIT_STEP.VILLAINY,
+      choices: [
+        { id: "roll", label: t("EX2E.Roll") },
+        { id: "skip", label: t("EX2E.LiveVillainySkipChoice") },
+      ],
+    },
+  };
+}
+
+/** Toast: the Act of Villainy roll and the new Limit. `r` is the step result plus the actor name. */
+export function villainyResultFields(r, { flowId, audience, t }) {
+  return {
+    flowId, family: "status", type: "villainy.result", audience,
+    display: {
+      title: t("EX2E.LiveVillainyResult", { actor: r.actorName, successes: r.successes }),
+      lines: [t("EX2E.LiveVillainyLimit", { before: r.limitBefore, after: r.limitAfter })],
+      icon: "fa-solid fa-skull",
+    },
+    payload: { successes: r.successes, limitBefore: r.limitBefore, limitAfter: r.limitAfter },
+  };
+}
+
+/** A plain toast for a limit flow (skipped, cancelled, timed out, failed). */
+export function limitNoticeFields(key, data, { flowId, audience, t }) {
+  return {
+    flowId, family: "status", type: "limit.notice", audience,
+    display: { title: data ? t(key, data) : t(key), lines: [], icon: "fa-solid fa-heart-crack" },
+    payload: {},
+  };
+}
+
+// ── Button cards (Phase 13) ─────────────────────────────────────────────────
+// The DB flux card (Apply Flux), the Gremlin Syndrome alert (Convert) and the declared Flurry card (one
+// attack button per action) as prompt modals. The handler runs on the client of whoever answers.
+
+export const BTN_STEP = Object.freeze({ FLUX: "btn.flux", GREMLIN: "btn.gremlin", FLURRY: "btn.flurry" });
+
+const skipChoice = t => ({ id: "skip", label: t("EX2E.LiveButtonSkipChoice") });
+
+/**
+ * Modal: a Dragon-Blooded anima flux tier was reached. Apply the flux damage or skip.
+ * @param {{ actorId: string, actorName: string, tier: string, tierLabel: string,
+ *           intervalText: string, soakText: string, rangeText: string }} data  same shape as the card data
+ */
+export function fluxPromptFields(data, { flowId, audience, t }) {
+  return {
+    flowId, family: "status", type: "flux.apply", audience,
+    display: {
+      title: data.tierLabel,
+      lines: [data.actorName, data.intervalText, data.soakText, data.rangeText],
+      icon: "fa-solid fa-fire",
+    },
+    payload: { stepInput: { actorId: data.actorId, tier: data.tier } },
+    prompt: {
+      header: t("EX2E.LiveFluxHeader", { actor: data.actorName, tier: data.tierLabel }),
+      step: BTN_STEP.FLUX,
+      choices: [{ id: "apply", label: t("EX2E.DBFluxApply") }, skipChoice(t)],
+    },
+  };
+}
+
+/** Toast: the flux hit `r.count` targets. `r` is the step result plus the actor name. */
+export function fluxResultFields(r, { flowId, audience, t }) {
+  return {
+    flowId, family: "status", type: "flux.result", audience,
+    display: { title: t("EX2E.LiveFluxApplied", { actor: r.actorName, count: r.count }), lines: [], icon: "fa-solid fa-fire" },
+    payload: { count: r.count },
+  };
+}
+
+/** Modal: Gremlin Syndrome. Convert the actor's tokens to hostile, or leave them. @param {{ actorId: string, actorName: string }} data */
+export function gremlinPromptFields(data, { flowId, audience, t }) {
+  return {
+    flowId, family: "system", type: "gremlin.convert", audience,
+    display: {
+      title: t("EX2E.GremlinSyndromeAlertHeader"),
+      lines: [t("EX2E.GremlinSyndromeAlertBody", { name: data.actorName })],
+      icon: "fa-solid fa-skull",
+    },
+    payload: { stepInput: { actorId: data.actorId } },
+    prompt: {
+      header: t("EX2E.LiveGremlinHeader", { actor: data.actorName }),
+      step: BTN_STEP.GREMLIN,
+      choices: [{ id: "convert", label: t("EX2E.GremlinConvertButton") }, skipChoice(t)],
+    },
+  };
+}
+
+/**
+ * Modal: pick the next attack of a declared Flurry. Each choice id is the action's index in the declared list.
+ * @param {{ actorId: string, actorName: string, dicePenalty: number, dvPenalty: number,
+ *           attacks: { index: number, name: string, weaponId: string, modeIndex: number }[] }} data  `attacks` = the ones still unused
+ */
+export function flurryPromptFields(data, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "flurry.attack", audience,
+    display: {
+      title: t("EX2E.LiveFlurryTitle", { actor: data.actorName }),
+      lines: [t("EX2E.LiveFlurryPenalty", { dice: data.dicePenalty, dv: data.dvPenalty })],
+      icon: "fa-solid fa-list-ol",
+    },
+    payload: { stepInput: {
+      actorId: data.actorId,
+      attacks: data.attacks.map(a => ({ index: a.index, weaponId: a.weaponId, modeIndex: a.modeIndex })),
+    } },
+    prompt: {
+      header: t("EX2E.LiveFlurryHeader", { actor: data.actorName, count: data.attacks.length }),
+      step: BTN_STEP.FLURRY,
+      choices: [
+        ...data.attacks.map(a => ({ id: String(a.index), label: t("EX2E.LiveFlurryAttackChoice", { n: a.index + 1, name: a.name }) })),
+        { id: "done", label: t("EX2E.LiveFlurryDoneChoice") },
+      ],
+    },
+  };
+}
+
+/** A plain toast for a button card flow (skipped, cancelled, timed out, failed). */
+export function buttonNoticeFields(key, data, { flowId, audience, t, family, icon }) {
+  return {
+    flowId, family, type: "button.notice", audience,
+    display: { title: data ? t(key, data) : t(key), lines: [], icon },
+    payload: {},
+  };
+}
