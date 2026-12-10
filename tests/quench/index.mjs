@@ -118,6 +118,9 @@ import { registerLiveNotices } from "./live/notices.mjs";
 import { registerLiveDeclarations } from "./live/declarations.mjs";
 import { registerLiveMassResults } from "./live/mass-results.mjs";
 import { registerLiveSorceryCards } from "./live/sorcery-cards.mjs";
+import { registerLiveResist } from "./live/resist.mjs";
+import { registerLiveLimitBreak } from "./live/limitbreak.mjs";
+import { registerLiveButtonCards } from "./live/buttoncards.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -401,6 +404,9 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.decl",                    registerLiveDeclarations,           { displayName: "Live › Declaration cards" });
   registerBatch("exalted2e.live.mass",                    registerLiveMassResults,            { displayName: "Live › Mass combat results" });
   registerBatch("exalted2e.live.sorc",                    registerLiveSorceryCards,           { displayName: "Live › Sorcery cards" });
+  registerBatch("exalted2e.live.resist",                  registerLiveResist,                 { displayName: "Live › Resist prompts" });
+  registerBatch("exalted2e.live.limit",                   registerLiveLimitBreak,             { displayName: "Live › Limit Break and Act of Villainy prompts" });
+  registerBatch("exalted2e.live.btn",                     registerLiveButtonCards,            { displayName: "Live › Button card prompts (flux, gremlin, flurry)" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

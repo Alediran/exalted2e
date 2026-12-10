@@ -24,6 +24,7 @@ import { ArtifactCraftingDialog } from "../../dialogs/artifact-crafting-dialog.m
 import { ResplendentParadoxDialog } from "../../dialogs/resplendent-paradox-dialog.mjs";
 import { postNotice } from "../../helpers/notice-cards.mjs";
 import { presentCard } from "../../live/declarations.mjs";
+import { startLimitFlow } from "../../live/limit-start.mjs";
 import { greaterSignSpec } from "../../live/sorcery-cards.mjs";
 import { exceedsCraftCap, artifactSuccessTarget, effectiveArtifactAbilityReqs, meetsArtifactAbilityReqs, workshopDiceMod, assistantBonusSuccesses, actorHasWordsAsWorkshop } from "../../helpers/crafting-helpers.mjs";
 
@@ -2054,33 +2055,43 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!result) return;
     const { pool, stunt, selectedVirtues } = result;
 
-    const cardContent = await foundry.applications.handlebars.renderTemplate(
-      "systems/exalted2e/templates/chat/act-of-villainy-card.hbs",
-      {
-        actorName: actor.name,
-        selectedVirtues,
-        stunt,
-        pool,
-        rolled: false
-      }
-    );
+    const postCard = async () => {
+      const cardContent = await foundry.applications.handlebars.renderTemplate(
+        "systems/exalted2e/templates/chat/act-of-villainy-card.hbs",
+        {
+          actorName: actor.name,
+          selectedVirtues,
+          stunt,
+          pool,
+          rolled: false
+        }
+      );
 
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      content: cardContent,
-      flags: {
-        exalted2e: {
-          actOfVillainy: {
-            actorId:         actor.id,
-            actorName:       actor.name,
-            pool,
-            stunt,
-            selectedVirtues,
-            rolled:          false
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        content: cardContent,
+        flags: {
+          exalted2e: {
+            actOfVillainy: {
+              actorId:         actor.id,
+              actorName:       actor.name,
+              pool,
+              stunt,
+              selectedVirtues,
+              rolled:          false
+            }
           }
         }
-      }
-    });
+      });
+    };
+
+    // Ephemeral UI: a Roll / Skip prompt to the actor's owners and the GMs replaces the card (no ChatMessage).
+    // If the prompt cannot be answered the flow posts the card.
+    if (startLimitFlow({
+      kind: "villainy", actor, fallback: postCard,
+      data: { actorId: actor.id, actorName: actor.name, pool, stunt, selectedVirtues },
+    })) return;
+    await postCard();
   }
 
   static async #onToggleTellHidden(_event, _target) {

@@ -13,6 +13,8 @@ import { _isInTheCircle }     from "../setup/seeders.mjs";
 import { checkHazardImmunity } from "../helpers/hazard-immunity.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { presentCard, resonanceEruptionSpec } from "../live/declarations.mjs";
+import { startLimitFlow } from "../live/limit-start.mjs";
+import { startButtonCardFlow } from "../live/button-card-start.mjs";
 
 // ── Unarmed Attacks ────────────────────────────────────────────────────────
 // Every character carries an "Unarmed Attacks" weapon item with Clinch,
@@ -72,6 +74,37 @@ async function _postLimitBreakCard(actor) {
     virtueRating = actor.system.virtues?.[virtueFlaw.system.baseVirtue]?.value ?? 0;
   }
 
+  const localizedVirtue = virtueFlaw
+    ? game.i18n.localize(EX2E.virtues[virtueFlaw.system.baseVirtue] ?? "")
+    : "";
+
+  // Ephemeral UI: a prompt to the actor's owners and the GMs replaces the card (no ChatMessage). If the
+  // prompt cannot be answered the flow posts the card, so the break is never lost. Without a Virtue Flaw the
+  // card is only a note (no buttons), so it becomes a toast.
+  const postCard = () => _createLimitBreakCard(actor, virtueFlaw, virtueRating, localizedVirtue);
+  if (!virtueFlaw) {
+    await presentCard(
+      t => ({
+        type: "declaration.limitBreakNoFlaw", family: "status", icon: "fa-solid fa-heart-crack",
+        title: t("EX2E.LimitBreak"), lines: [actor.name, t("EX2E.LimitBreakNoFlaw")],
+      }),
+      postCard,
+    );
+    return;
+  }
+  if (startLimitFlow({
+    kind: "break", actor,
+    data: {
+      actorId: actor.id, actorName: actor.name, virtueFlawId: virtueFlaw.id,
+      virtueName: virtueFlaw.name, localizedVirtue, virtueRating,
+    },
+    // Only when the break is still unresolved (Limit still 10).
+    fallback: () => (actor.system.limit >= 10 ? postCard() : null),
+  })) return;
+  await postCard();
+}
+
+async function _createLimitBreakCard(actor, virtueFlaw, virtueRating, localizedVirtue) {
   const enrichedDescription = virtueFlaw
     ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(itemDescription(virtueFlaw))
     : "";
@@ -85,9 +118,7 @@ async function _postLimitBreakCard(actor) {
       enrichedDescription,
       resolved:       false,
       choice:         null,
-      localizedVirtue: virtueFlaw
-        ? game.i18n.localize(EX2E.virtues[virtueFlaw.system.baseVirtue] ?? "")
-        : "",
+      localizedVirtue,
     }
   );
 
@@ -178,25 +209,31 @@ async function _postDBFluxCard(actor, tier) {
   const flux    = EX2E.DB_FLUX[tier];
   const range   = Math.floor(Math.round(actor.system.essence.value / 3));
   const name    = `EX2E.DBFlux${tier.charAt(0).toUpperCase() + tier.slice(1)}`;
-  const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/exalted2e/templates/chat/db-flux-card.hbs",
-    {
-      actorName:  actor.name,
-      actorId:    actor.id,
-      tier,
-      tierLabel:  game.i18n.localize(name),
-      intervalText: tier === "totemic"
-        ? game.i18n.localize("EX2E.DBFluxIntervalTotemic")
-        : game.i18n.format("EX2E.DBFluxInterval", { interval: flux.interval }),
-      soakText:   game.i18n.localize(flux.soakExempt ? "EX2E.DBFluxSoakNote" : "EX2E.DBFluxNoSoakNote"),
-      rangeText:  game.i18n.format("EX2E.DBFluxRangeNote", { range }),
-    }
-  );
-  await ChatMessage.create({
-    content,
-    speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { exalted2e: { dbFlux: { actorId: actor.id, tier } } }
-  });
+  const cardData = {
+    actorName:  actor.name,
+    actorId:    actor.id,
+    tier,
+    tierLabel:  game.i18n.localize(name),
+    intervalText: tier === "totemic"
+      ? game.i18n.localize("EX2E.DBFluxIntervalTotemic")
+      : game.i18n.format("EX2E.DBFluxInterval", { interval: flux.interval }),
+    soakText:   game.i18n.localize(flux.soakExempt ? "EX2E.DBFluxSoakNote" : "EX2E.DBFluxNoSoakNote"),
+    rangeText:  game.i18n.format("EX2E.DBFluxRangeNote", { range }),
+  };
+  const postCard = async () => {
+    const content = await foundry.applications.handlebars.renderTemplate(
+      "systems/exalted2e/templates/chat/db-flux-card.hbs", cardData
+    );
+    await ChatMessage.create({
+      content,
+      speaker: ChatMessage.getSpeaker({ actor }),
+      flags: { exalted2e: { dbFlux: { actorId: actor.id, tier } } }
+    });
+  };
+  // Ephemeral UI: a prompt to the GMs (only a GM may press Apply Flux) replaces the card. If it cannot be
+  // answered the flow posts the card.
+  if (startButtonCardFlow({ kind: "flux", who: "gm", data: cardData, fallback: postCard })) return;
+  await postCard();
 }
 
 // Elemental aspect → hex color for the Anima Flux region ring.
@@ -259,9 +296,15 @@ async function _createOrUpdateFluxRegion(actor) {
   }]);
 }
 
+/**
+ * Apply the flux's 1L to everything in range. Shared by the combat tick, the Apply Flux card button and the
+ * ephemeral flux prompt.
+ * @returns {Promise<number|null>} how many actors took damage, or null when there was nothing to aim at
+ *   (unknown tier, or no region and no targeted tokens). Callers that ignore the value are unaffected.
+ */
 export async function _applyFluxDamage(actor, tier) {
   const flux = EX2E.DB_FLUX[tier];
-  if (!flux) return;
+  if (!flux) return null;
 
   let usingRegion = false;
   let targets;
@@ -277,8 +320,9 @@ export async function _applyFluxDamage(actor, tier) {
   }
   if (targets.length === 0) {
     if (!usingRegion) ui.notifications.warn(game.i18n.localize("EX2E.DBFluxNoTargets"));
-    return;
+    return null;
   }
+  let hit = 0;
   for (const tokenDoc of targets) {
     const target = tokenDoc.actor;
     if (!target) continue;
@@ -289,7 +333,9 @@ export async function _applyFluxDamage(actor, tier) {
     if (flux.soakExempt && lethalSoak > 0) continue;
     if (!flux.soakExempt && target.type === "character" && target.system.exaltType === "terrestrial") continue;
     await target.applyDamage(1, "lethal");
+    hit++;
   }
+  return hit;
 }
 
 // ── Anima Flux Region — visual helper ──────────────────────────────────────

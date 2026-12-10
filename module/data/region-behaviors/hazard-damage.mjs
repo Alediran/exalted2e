@@ -3,6 +3,7 @@ import { checkHazardImmunity } from "../../helpers/hazard-immunity.mjs";
 import { hazardAction, hazardPoolSize, hazardTraumaLine } from "./hazard-math.mjs";
 import { postNotice } from "../../helpers/notice-cards.mjs";
 import { cardActorKeyId } from "../../helpers/card-state.mjs";
+import { startResistFlow } from "../../live/resist-start.mjs";
 
 export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
 
@@ -88,6 +89,16 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
     const hazardName = this.parent?.parent?.name ?? "Hazard";
     const regionId   = this.parent?.parent?.id   ?? "";
     const behaviorId = this.parent?.id            ?? "";
+    const traumaLine = hazardTraumaLine(this.traumaType, game.i18n);
+    // Ephemeral UI: a prompt to the actor's owners and the GMs replaces the card (no ChatMessage).
+    // Only the active GM runs this, so the GM owns the flow.
+    if (startResistFlow({
+      kind: "hazard", actor,
+      data: {
+        hazardName, actorId: cardActorKeyId(actor), actorName: actor.name,
+        damagePool: this.damagePool, traumaType: this.traumaType, traumaLine, difficulty: this.resistDifficulty,
+      },
+    })) return;
     const content    = await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/hazard-resistance.hbs",
       {
@@ -97,7 +108,7 @@ export class HazardDamageBehaviorType extends foundry.data.regionBehaviors.Regio
         behaviorId,
         damagePool:  this.damagePool,
         traumaType:  this.traumaType,
-        traumaLine:  hazardTraumaLine(this.traumaType, game.i18n),
+        traumaLine,
         difficulty:  this.resistDifficulty,
       }
     );
