@@ -1,5 +1,9 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
-import { cardActorKeyId } from "../helpers/card-state.mjs";
+import { cardActorKeyId, resolveCardActor } from "../helpers/card-state.mjs";
+import { presentOrLegacy, liveAudience, liveFormat, showDice } from "../live/gate.mjs";
+import { massAttackResultFields } from "../live/builders.mjs";
+import { massExhaustionUnits } from "../live/mass-results.mjs";
+import { startExhaustionPrompts } from "../live/button-card-start.mjs";
 import { checkAndDisband } from "./unit-action-roll.mjs";
 import {
   computeEffectiveCCR,
@@ -38,6 +42,8 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
   const attackerCharged     = attackerCombatant?.flags?.exalted2e?.chargedLastAction ?? false;
   const atkRoll   = new ExaltedRoll({ pool });
   const atkResult = await atkRoll.evaluate();
+
+  const diceResults = [atkResult];
 
   const warRating = atk.commanderActor?.system?.abilities?.war?.value ?? 0;
   const ccrBonus  = ranged
@@ -128,7 +134,9 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
       state.dmgSuccesses   = dmgResult.successes;
       state.endSuccesses   = endResult.successes;
       state.dmgDiceDetails = dmgResult.diceDetails;
+      diceResults.push(dmgResult);
       state.endDiceDetails = endResult.diceDetails;
+      diceResults.push(endResult);
       state.netDamage      = Math.max(0, dmgResult.successes - (endResult.successes + def.armor));
 
       const { newHealth, magLost } = computeHealthTrackMagLoss(
@@ -152,6 +160,7 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
         const routResult = await routRoll.evaluate();
         state.routSuccesses   = routResult.successes;
         state.routDiceDetails = routResult.diceDetails;
+        diceResults.push(routResult);
         state.routHolds       = routResult.successes >= routDiff;
 
         const rml = computeRoutMagLoss(routDiff, routResult.successes);
@@ -173,6 +182,7 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
 
       state.dmgSuccesses   = dmgResult.successes;
       state.dmgDiceDetails = dmgResult.diceDetails;
+      diceResults.push(dmgResult);
       state.soak           = soak;
       state.minDamage      = atk.magnitude.value;
       state.netDamage      = computeHeroNetDamage(dmgResult.successes, soak, atk.magnitude.value);
@@ -181,7 +191,7 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
     state.magAfterRout = targetIsUnit ? def.magnitude.value : 0;
   }
 
-  await ChatMessage.create({
+  const legacyCard = async () => ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: unitActor }),
     content: await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/mass-combat-result.hbs",
@@ -213,6 +223,13 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
     }
   });
 
+  // Ephemeral UI: the report is a toast (null); the damage below is applied either way, so there is no Undo.
+  const shown = await presentOrLegacy(
+    () => massAttackResultFields(state, { audience: liveAudience([unitActor, defenderActor]), t: liveFormat }),
+    legacyCard,
+    { beforeEmit: fields => showMassDice(diceResults, fields.audience) }
+  );
+
   if (targetIsUnit) {
     if (state.healthAfter !== state.healthBefore) {
       await defenderActor.update({ "system.health.value": state.healthAfter });
@@ -231,6 +248,9 @@ export async function rollMassCombatAttack(unitActor, { ranged = false, explicit
       await defenderActor.applyDamage(state.netDamage, "lethal");
     }
   }
+
+  // The toast has no Roll Exhaustion buttons: each unit involved gets its own prompt instead.
+  if (shown === null) startExhaustionPrompts(massExhaustionUnits(state, unitActor, defenderActor, resolveCardActor));
 }
 
 export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged = false } = {}) {
@@ -245,6 +265,8 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
   const pool      = Math.max(1, dex + ability + accuracy + aimBonus);
   const atkRoll   = new ExaltedRoll({ pool });
   const atkResult = await atkRoll.evaluate();
+
+  const diceResults = [atkResult];
 
   const unitDV = ranged ? def.unitDodgeDV : def.unitParryDV;
   const hit    = atkResult.successes >= unitDV;
@@ -314,6 +336,7 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     state.heroDmgPool    = dmgPool;
     state.dmgSuccesses   = dmgResult.successes;
     state.dmgDiceDetails = dmgResult.diceDetails;
+    diceResults.push(dmgResult);
     state.netDamage      = Math.max(0, dmgResult.successes - def.armor);
 
     const { newHealth, magLost } = computeHealthTrackMagLoss(
@@ -337,6 +360,7 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
       const routResult = await routRoll.evaluate();
       state.routSuccesses   = routResult.successes;
       state.routDiceDetails = routResult.diceDetails;
+      diceResults.push(routResult);
       state.routHolds       = routResult.successes >= routDiff;
 
       const rml = computeRoutMagLoss(routDiff, routResult.successes);
@@ -354,7 +378,7 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     state.magAfterRout = def.magnitude.value;
   }
 
-  await ChatMessage.create({
+  const legacyCard = async () => ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: heroActor }),
     content: await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/mass-combat-result.hbs",
@@ -379,6 +403,13 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     }
   });
 
+  // Ephemeral UI: the report is a toast (null); the damage below is applied either way, so there is no Undo.
+  const shown = await presentOrLegacy(
+    () => massAttackResultFields(state, { audience: liveAudience([heroActor, unitActor]), t: liveFormat }),
+    legacyCard,
+    { beforeEmit: fields => showMassDice(diceResults, fields.audience) }
+  );
+
   if (state.healthAfter !== state.healthBefore) {
     await unitActor.update({ "system.health.value": state.healthAfter });
   }
@@ -391,4 +422,12 @@ export async function rollHeroAttacksUnit(heroActor, unitActor, weapon, { ranged
     if (combatant) await combatant.setFlag("exalted2e", "hesitating", true);
     await unitActor.toggleStatusEffect("unit-hesitating", { active: true });
   }
+
+  // Only the defending unit: the hero has no Exhaustion.
+  if (shown === null) startExhaustionPrompts(massExhaustionUnits(state, heroActor, unitActor, resolveCardActor));
+}
+
+/** Play the dice of every roll of the attack, one after the other, for the audience (no ChatMessage needed). */
+async function showMassDice(results, audience) {
+  for (const r of results) await showDice(r?.foundryRoll, audience);
 }

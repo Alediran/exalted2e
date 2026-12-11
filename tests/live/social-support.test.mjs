@@ -13,12 +13,12 @@ describe("ephemeralSocialSupport", () => {
   it("is ready by default", () => {
     expect(isSocialEphemeralReady()).toBe(true);
   });
-  it("rejects break-motivation", () => {
-    expect(ephemeralSocialSupport({ intent: "break-motivation" }, ok).reasons).toEqual(["break-motivation"]);
+  it("supports break-motivation", () => {
+    expect(ephemeralSocialSupport({ intent: "break-motivation" }, ok)).toEqual({ supported: true, reasons: [] });
   });
-  it("rejects Illusion keyword", () => {
+  it("supports the Illusion keyword", () => {
     const r = ephemeralSocialSupport({ intent: "build", attackerCharmKeywords: ["Mirror", "Illusion"] }, ok);
-    expect(r).toEqual({ supported: false, reasons: ["illusion"] });
+    expect(r).toEqual({ supported: true, reasons: [] });
   });
   it("rejects no target", () => {
     expect(ephemeralSocialSupport({ intent: "erode" }, { hasTarget: false, defenderResponders: 1 }).reasons).toEqual(["no-target"]);
@@ -35,6 +35,6 @@ describe("ephemeralSocialSupport", () => {
     const r = ephemeralSocialSupport(
       { intent: "break-motivation", attackerCharmKeywords: ["Illusion"] }, { hasTarget: false, defenderResponders: 0 });
     expect(r.supported).toBe(false);
-    expect(r.reasons).toEqual(["not-ready", "break-motivation", "illusion", "no-target", "no-responder"]);
+    expect(r.reasons).toEqual(["not-ready", "no-target", "no-responder"]);
   });
 });

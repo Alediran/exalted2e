@@ -122,6 +122,10 @@ import { registerLiveResist } from "./live/resist.mjs";
 import { registerLiveLimitBreak } from "./live/limitbreak.mjs";
 import { registerLiveButtonCards } from "./live/buttoncards.mjs";
 import { registerLiveSocial } from "./live/social.mjs";
+import { registerLiveNpcAttack } from "./live/npc-attack.mjs";
+import { registerLiveGmTriggers } from "./live/gm-triggers.mjs";
+import { registerLiveArea } from "./live/area.mjs";
+import { registerLiveGmPool } from "./live/gmpool.mjs";
 
 // ── social ──────────────────────────────────────────────────
 import { registerSocialSmoke } from "./social/attack-smoke.mjs";
@@ -409,6 +413,10 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.live.limit",                   registerLiveLimitBreak,             { displayName: "Live › Limit Break and Act of Villainy prompts" });
   registerBatch("exalted2e.live.btn",                     registerLiveButtonCards,            { displayName: "Live › Button card prompts (flux, gremlin, flurry)" });
   registerBatch("exalted2e.live.social",                  registerLiveSocial,                 { displayName: "Live › Social attacks" });
+  registerBatch("exalted2e.live.npcatk",                  registerLiveNpcAttack,              { displayName: "Live › NPC quick attack and Oath botch toasts" });
+  registerBatch("exalted2e.live.gmtrig",                  registerLiveGmTriggers,             { displayName: "Live › GM prompts" });
+  registerBatch("exalted2e.live.area",                    registerLiveArea,                   { displayName: "Live › Area attacks" });
+  registerBatch("exalted2e.live.gmpool",                  registerLiveGmPool,                 { displayName: "Live › GM roll pool" });
   registerBatch("exalted2e.documents.item-lifecycle",      registerItemLifecyclePaths,         { displayName: "Documents › Item lifecycle paths" });
   registerBatch("exalted2e.combat.attack-pipeline.branches", registerAttackPipelineBranches, { displayName: "Combat › Attack pipeline branches" });
   registerBatch("exalted2e.combat.roll-attribute-ability", registerRollAttributeAbility, { displayName: "Combat › Attribute + ability roll branches" });

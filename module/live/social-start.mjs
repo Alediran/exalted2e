@@ -21,13 +21,15 @@ export async function startEphemeralSocialAttack({ attacker, defender, record, r
   const selfId = game.user.id;
   const deps = {
     live, t: liveFormat, selfId, showDice,
-    audiences: { prompt, all: [...new Set([...prompt, ...liveAudience([attacker])])] },
+    audiences: { prompt, all: [...new Set([...prompt, ...liveAudience([attacker])])], gms: live.audienceGMs?.() ?? [] },
     names: { attacker: attacker.name, defender: defender.name },
+    canRefuse: rec => (game.actors.get(rec.defenderId)?.system?.willpower?.max ?? 0) > 0,
     canAffordResist: rec => (game.actors.get(rec.defenderId)?.system?.willpower?.value ?? 0) >= (rec.wpToResist ?? 0),
   };
   const rolled = {
     attackerName: attacker.name, defenderName: defender.name, intentLabel,
     rollSuccesses: record.rollSuccesses, preStep2EffectiveMDV: record.preStep2EffectiveMDV,
+    targetMotivation: record.isMotivationBreak ? record.targetMotivation : "",
   };
   // Detached: rollSocialAttack returns at once, as it does when it posts the card.
   runSocialFlow(deps, { record, diceRoll: rollResult?.foundryRoll ?? null, rolled }).catch(err =>

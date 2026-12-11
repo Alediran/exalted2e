@@ -114,3 +114,17 @@ export const presentUnitAction = (state, legacy) => presentCard(t => unitActionS
 
 /** Thin wrapper for the mass combat action card. */
 export const presentMassAction = (card, legacy) => presentCard(() => massActionSpec(card), legacy);
+
+/**
+ * The units that get a Roll Exhaustion prompt after a mass combat attack toast: the attacking unit (carries
+ * `charged`) and the defending unit, each only when it is a unit and still exists. `state` is the attack state
+ * of templates/chat/mass-combat-result.hbs.
+ * @param {(id: string) => Actor|null} resolve  finds the actor behind a card key id (resolveCardActor)
+ * @returns {{ actor: Actor, actorId: string, charged: boolean }[]}
+ */
+export function massExhaustionUnits(state, attackerActor, defenderActor, resolve) {
+  const units = [];
+  if (state.attackerIsUnit) units.push({ actor: attackerActor, actorId: state.attackerActorId, charged: !!state.attackerCharged });
+  if (state.defenderIsUnit) units.push({ actor: defenderActor, actorId: state.defenderActorId, charged: false });
+  return units.filter(u => u.actor && resolve(u.actorId));
+}

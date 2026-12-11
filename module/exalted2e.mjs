@@ -34,6 +34,8 @@ import { wireLiveResist } from "./live/resist-wire.mjs";
 import { wireLiveLimit } from "./live/limit-wire.mjs";
 import { wireLiveButtonCards } from "./live/button-card-wire.mjs";
 import { wireLiveSocial } from "./live/social-wire.mjs";
+import { wireLiveArea } from "./live/area-wire.mjs";
+import { wireLiveGmPool } from "./live/gmpool-wire.mjs";
 
 // ── Init Hook ──────────────────────────────────────────────────────────────
 Hooks.once("init", function () {
@@ -79,6 +81,8 @@ Hooks.once("ready", async function () {
   wireLiveLimit();
   wireLiveButtonCards();
   wireLiveSocial();
+  wireLiveArea();
+  wireLiveGmPool();
 
   // ── Socket: GM proxy for countermagic operations on foreign documents ───
   game.socket.on("system.exalted2e", async (payload) => {

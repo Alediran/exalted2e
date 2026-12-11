@@ -1,7 +1,7 @@
 // tests/live/mass-results.test.mjs
 // Ephemeral output of unit action and mass combat action cards (Phase 10, Batch C).
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { unitActionSpec, massActionSpec, presentUnitAction, presentMassAction } from "../../module/live/mass-results.mjs";
+import { unitActionSpec, massActionSpec, presentUnitAction, presentMassAction, massExhaustionUnits } from "../../module/live/mass-results.mjs";
 
 const t = (k, d) => (d ? `${k}|${JSON.stringify(d)}` : k);
 const roll = { attackerName: "Legion", pool: 6, successes: 4, difficulty: 3, success: true };
@@ -136,5 +136,30 @@ describe("presenters", () => {
   it("mass action on: emits declaration.massAction", async () => {
     await presentMassAction({ unitName: "L", actionLabel: "A" }, vi.fn());
     expect(emit.mock.calls[0][0].type).toBe("declaration.massAction");
+  });
+});
+
+describe("massExhaustionUnits", () => {
+  const atk = { id: "a", name: "Legion" }, def = { id: "d", name: "Rebels" };
+  const resolve = id => ({ a: atk, tokA: atk, d: def }[id] ?? null);
+  const unitVsUnit = { attackerIsUnit: true, attackerActorId: "tokA", attackerCharged: true, defenderIsUnit: true, defenderActorId: "d" };
+
+  it("unit vs unit: one entry per unit, only the attacker carries charged", () => {
+    expect(massExhaustionUnits(unitVsUnit, atk, def, resolve)).toEqual([
+      { actor: atk, actorId: "tokA", charged: true },
+      { actor: def, actorId: "d", charged: false },
+    ]);
+  });
+  it("hero attacks unit: only the defending unit", () => {
+    const st = { attackerIsUnit: false, attackerCharged: false, defenderIsUnit: true, defenderActorId: "d" };
+    expect(massExhaustionUnits(st, { id: "h" }, def, resolve)).toEqual([{ actor: def, actorId: "d", charged: false }]);
+  });
+  it("unit attacks hero: only the attacking unit", () => {
+    const st = { attackerIsUnit: true, attackerActorId: "a", attackerCharged: false, defenderIsUnit: false, defenderActorId: "h" };
+    expect(massExhaustionUnits(st, atk, { id: "h" }, resolve)).toEqual([{ actor: atk, actorId: "a", charged: false }]);
+  });
+  it("a unit that no longer exists (disbanded) gets no prompt", () => {
+    const gone = id => (id === "d" ? null : resolve(id));
+    expect(massExhaustionUnits(unitVsUnit, atk, def, gone).map(u => u.actorId)).toEqual(["tokA"]);
   });
 });

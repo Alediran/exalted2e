@@ -14,18 +14,20 @@ import { applyCardState, getCardState, setCardState, beginCardAction, endCardAct
 import { resolveHazardName } from "../data/region-behaviors/hazard-math.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { buildOathBotchHtml, buildAreaResistHtml } from "../helpers/inline-cards.mjs";
+import { presentOrLegacy, liveAudience, liveFormat } from "../live/gate.mjs";
+import { oathBotchFields } from "../live/builders.mjs";
 import { reverseCharmRecord } from "../documents/charm-reversal.mjs";
 import { reverseSpellCast } from "../documents/spell-reversal.mjs";
 import { findThirdExcCharm, rerollAttackFailures, bumpDefenderDV } from "../combat/third-excellency.mjs";
-import {
-  applyRefusalMath
-} from "../rolls/motivation-break-math.mjs";
 import { resolveKnockbackChain, onKnockdownResistClick } from "../combat/knockback.mjs";
 import {
   tryFireAttackSuccess, applyOnHitSoakReduction,
   runDefenseStep, rollDamageStep, applyDamageStep,
 } from "../combat/attack-steps.mjs";
-import { performSocialStep2, performSocialResist, performSocialAccept, reverseSocialAttack } from "../combat/social-steps.mjs";
+import {
+  performSocialStep2, performSocialResist, performSocialAccept, reverseSocialAttack,
+  performMotivationRefuse, performMotivationBreak, performDisbelieveRoll,
+} from "../combat/social-steps.mjs";
 import { computeGmRollPool } from "../dialogs/gm-roll-pool-dialog.mjs";
 import {
   hasActorRolled,
@@ -46,6 +48,7 @@ import { rollExhaustion }    from "../rolls/unit-action-roll.mjs";
 import { getTargetPenaltyChanges, collectStatusApplyCharms } from "../rolls/charm-event-math.mjs";
 import { resistPoolDice, resistStateKey } from "../rolls/status-resist-math.mjs";
 import { performStatusResist, performHazardResist } from "../combat/resist-steps.mjs";
+import { performAreaResist, areaFinalDamage, performAreaApply, removeAreaTemplate } from "../combat/area-steps.mjs";
 import { startResistFlow } from "../live/resist-start.mjs";
 import {
   _applyFluxDamage,
@@ -1054,23 +1057,8 @@ export function registerChatCardHooks() {
       }
 
       const { areaResist } = attack;
-      // Parse simple "ability+attribute" pool formula against target's roll data.
-      const rollData = target.getRollData?.() ?? {};
-      const poolStr = areaResist.pool ?? "stamina+resistance";
-      let pool = 0;
-      for (const part of poolStr.split("+")) {
-        const key = part.trim();
-        pool += rollData.attributes?.[key]?.value
-             ?? rollData.abilities?.[key]?.value
-             ?? (Number(rollData[key]) || 0);
-      }
-      pool = Math.max(1, pool);
-
-      const { ExaltedRoll, renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
-      const roll = new ExaltedRoll({ pool });
-      const result = await roll.evaluate();
-      const successes = result.successes ?? 0;
-      const passed = successes >= (areaResist.difficulty ?? 1);
+      const { renderAttackCardContent } = await import("../rolls/exalted-roll.mjs");
+      const { successes, passed, result } = await performAreaResist({ target, areaResist });
 
       // Store result and re-render the card.
       const existing = attack.areaResistResults ?? {};
@@ -1100,8 +1088,7 @@ export function registerChatCardHooks() {
         return;
       }
       const regionId = ev.currentTarget.dataset.regionId;
-      if (!regionId || !canvas.scene) return;
-      await canvas.scene.deleteEmbeddedDocuments("Region", [regionId]);
+      await removeAreaTemplate({ regionId });
     });
 
     // ── Apply area damage ────────────────────────────────────────────────
@@ -1121,10 +1108,8 @@ export function registerChatCardHooks() {
           return;
         }
 
-        const finalDamage = resistEffect === "reduce"
-          ? Math.max(0, rawDamage - resistSucc)
-          : rawDamage;
-        if (finalDamage > 0) await target.applyDamage(finalDamage, damageType);
+        const finalDamage = areaFinalDamage({ rawDamage, effect: resistEffect, successes: resistSucc });
+        await performAreaApply({ target, damage: finalDamage, damageType });
       });
     });
 
@@ -1356,36 +1341,8 @@ export function registerChatCardHooks() {
       const attacker = game.actors.get(record.attackerId);
       if (!defender || !attacker) return;
 
-      // Find the most-recent Illusion AE on the defender
-      const illusionAEs = defender.effects
-        .filter(ae => ae.flags?.exalted2e?.socialInfluence && ae.flags.exalted2e.keyword === "Illusion")
-        .sort((a, b) => b.id.localeCompare(a.id));
-      if (illusionAEs.length === 0) {
-        ui.notifications.warn(game.i18n.localize("EX2E.NoIllusionAE"));
-        return;
-      }
-      const targetAE = illusionAEs[0];
-
-      // Roll Per + Investigation for the defender
-      const per  = defender.system?.attributes?.perception?.value  ?? 0;
-      const inv  = defender.system?.abilities?.investigation?.value ?? 0;
-      const pool = Math.max(1, per + inv);
-      const diff = attacker.system?.essence?.value ?? 1;
-
-      const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
-      const roll = new ExaltedRoll({ pool, flavor: game.i18n.format("EX2E.IllusionDisbelieveRoll", {
-        name: defender.name, diff
-      }) });
-      const result = await roll.evaluate();
-      await result.present({ actor: defender, speaker: ChatMessage.getSpeaker({ actor: defender }) });
-
-      const successes = result.successes ?? 0;
-      if (successes >= diff) {
-        await targetAE.delete();
-        await postNotice("illusionDisbelieved", { charm: targetAE.name }, { actor: defender });
-      } else {
-        await postNotice("illusionHolds", {}, { actor: defender });
-      }
+      const { found } = await performDisbelieveRoll({ defender, attacker });
+      if (!found) ui.notifications.warn(game.i18n.localize("EX2E.NoIllusionAE"));
     });
 
     // ── Social attack: Refuse Motivation Break ─────────────────────────────
@@ -1401,46 +1358,15 @@ export function registerChatCardHooks() {
         return;
       }
 
-      const w = defender.system?.willpower ?? { max: 0, value: 0 };
-      if ((w.max ?? 0) <= 0) {
+      const out = await performMotivationRefuse({ record, defender });
+      if (!out) {
         ui.notifications.warn(game.i18n.localize("EX2E.MotivationBreakNoPermWp"));
         return;
       }
 
-      const before = { max: w.max, value: w.value };
-      const after  = applyRefusalMath(before.max, before.value);
-      const delta  = {
-        maxDelta:   after.max   - before.max,
-        valueDelta: after.value - before.value
-      };
-
-      await defender.update({
-        "system.willpower.max":   after.max,
-        "system.willpower.value": after.value
-      }, { bypassPurchaseLock: true });
-
-      // Bump campaign tracker successfulHits + defenderPermWpSpent
-      const attackerId = record.attackerId;
-      const existing   = defender.flags?.exalted2e?.motivationBreaks?.[attackerId];
-      if (existing) {
-        await defender.update({
-          [`flags.exalted2e.motivationBreaks.${attackerId}.successfulHits`]:
-            (existing.successfulHits ?? 0) + 1,
-          [`flags.exalted2e.motivationBreaks.${attackerId}.defenderPermWpSpent`]:
-            (existing.defenderPermWpSpent ?? 0) + 1
-        });
-      }
-
       await message.update({
-        "flags.exalted2e.socialAttack.defenderPermWpDelta": delta,
-        "flags.exalted2e.socialAttack.resolution": {
-          outcome:                       "break-refused",
-          wpSpentByDefender:             0,
-          erodedIntimacyId:              null,
-          erodedIntimacyStrengthBefore:  null,
-          erodedIntimacyStrengthAfter:   null,
-          erodedIntimacyName:            null
-        }
+        "flags.exalted2e.socialAttack.defenderPermWpDelta": out.defenderPermWpDelta,
+        "flags.exalted2e.socialAttack.resolution": out.resolution
       });
       await _rerenderSocialAttackCard(message);
     });
@@ -1458,34 +1384,12 @@ export function registerChatCardHooks() {
         return;
       }
 
-      const brokenFromMotivation = defender.system?.motivation ?? "";
-      const targetMotivation     = record.targetMotivation ?? "";
-
-      // Flip the defender's motivation
-      await defender.update({ "system.motivation": targetMotivation });
-
-      // Mark campaign as broken + bump successfulHits
-      const attackerId = record.attackerId;
-      const existing   = defender.flags?.exalted2e?.motivationBreaks?.[attackerId];
-      if (existing) {
-        await defender.update({
-          [`flags.exalted2e.motivationBreaks.${attackerId}.status`]:         "broken",
-          [`flags.exalted2e.motivationBreaks.${attackerId}.successfulHits`]:
-            (existing.successfulHits ?? 0) + 1
-        });
-      }
+      const out = await performMotivationBreak({ record, defender });
 
       await message.update({
-        "flags.exalted2e.socialAttack.brokenInThisAttack":   true,
-        "flags.exalted2e.socialAttack.brokenFromMotivation": brokenFromMotivation,
-        "flags.exalted2e.socialAttack.resolution": {
-          outcome:                       "broken",
-          wpSpentByDefender:             0,
-          erodedIntimacyId:              null,
-          erodedIntimacyStrengthBefore:  null,
-          erodedIntimacyStrengthAfter:   null,
-          erodedIntimacyName:            null
-        }
+        "flags.exalted2e.socialAttack.brokenInThisAttack":   out.brokenInThisAttack,
+        "flags.exalted2e.socialAttack.brokenFromMotivation": out.brokenFromMotivation,
+        "flags.exalted2e.socialAttack.resolution": out.resolution
       });
       await _rerenderSocialAttackCard(message);
     });
@@ -1556,15 +1460,20 @@ export function registerChatCardHooks() {
           (el.querySelector(".message-content") ?? el).appendChild(btn);
 
           btn.addEventListener("click", async () => {
-            await ChatMessage.create({
-              content: buildOathBotchHtml({ actorName: speakerActor.name, descriptions, n }, game.i18n),
-              speaker: ChatMessage.getSpeaker({ actor: speakerActor }),
-              flags: {
-                exalted2e: {
-                  oathBotchApplied: { actorId: speakerActor.id, bindingEssence: n, description: descriptions }
+            // Ephemeral UI: a toast; the card path is unchanged when the setting is off.
+            await presentOrLegacy(
+              () => oathBotchFields({ actorName: speakerActor.name, descriptions, n },
+                { audience: liveAudience([speakerActor]), t: liveFormat }),
+              () => ChatMessage.create({
+                content: buildOathBotchHtml({ actorName: speakerActor.name, descriptions, n }, game.i18n),
+                speaker: ChatMessage.getSpeaker({ actor: speakerActor }),
+                flags: {
+                  exalted2e: {
+                    oathBotchApplied: { actorId: speakerActor.id, bindingEssence: n, description: descriptions }
+                  }
                 }
-              }
-            });
+              })
+            );
           });
         }
       }

@@ -23,11 +23,12 @@ import { postNotice } from "../helpers/notice-cards.mjs";
 import { cardActorKeyId } from "../helpers/card-state.mjs";
 import { getTerrainBonuses } from "../helpers/terrain.mjs";
 import { presentOrLegacy, liveAudience, liveFormat, showDice } from "../live/gate.mjs";
-import { rollEventFields } from "../live/builders.mjs";
+import { rollEventFields, npcAttackResultFields } from "../live/builders.mjs";
 import { buildAttackSnapshot } from "./attack-snapshot.mjs";
 import { renderAttackCardContent, postAttackCard } from "./attack-card.mjs";
 import { startEphemeralAttack } from "../live/attack-start.mjs";
 import { startEphemeralSocialAttack } from "../live/social-start.mjs";
+import { startEphemeralAreaAttack } from "../live/area-start.mjs";
 export { renderAttackCardContent };
 import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
@@ -923,6 +924,9 @@ export class ExaltedRoll {
         attackCharms: activatedCharms.map(c => c.name),
       };
 
+      // Ephemeral UI: a toast, per-target prompts and damage toasts instead of the card. Returns false when the card must post.
+      if (await startEphemeralAreaAttack({ actor, attack: areaAttack, diceRoll: damageResult.foundryRoll })) return null;
+
       const content = await foundry.applications.handlebars.renderTemplate(
         "systems/exalted2e/templates/chat/attack-result.hbs",
         areaAttack
@@ -1377,21 +1381,25 @@ export class ExaltedRoll {
       : 0;
 
     // ── Build chat content ────────────────────────────────────────────────
-    const content = buildNpcAttackHtml({
+    const cardData = {
       actorName: actor.name, attackName: attack.name, pool, woundPenalty, successes,
       targetName: target.name, targetDV, hit, hardnessStops,
       rawPool, dmgType, targetHardness, targetSoak, finalDamage,
-    }, game.i18n);
+    };
 
-    const message = await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      rolls:   [result.foundryRoll],
-      sound:   CONFIG.sounds.dice,
-      content,
-      flags:   { exalted2e: { npcAttack: { actorId: actor.id, attackIndex, hit, targetId: target.id } } }
-    });
-
-    return message;
+    // Ephemeral UI: a result toast (no ChatMessage, returns null). The roll only reports the
+    // damage and never applies it, so the toast carries no Undo.
+    return presentOrLegacy(
+      () => npcAttackResultFields(cardData, { audience: liveAudience([actor, target]), t: liveFormat }),
+      () => ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        rolls:   [result.foundryRoll],
+        sound:   CONFIG.sounds.dice,
+        content: buildNpcAttackHtml(cardData, game.i18n),
+        flags:   { exalted2e: { npcAttack: { actorId: actor.id, attackIndex, hit, targetId: target.id } } }
+      }),
+      { beforeEmit: fields => showDice(result.foundryRoll, fields.audience) }
+    );
   }
 
   /**

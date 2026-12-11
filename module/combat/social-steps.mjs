@@ -5,7 +5,7 @@
 // Foundry-bound modules load lazily (dynamic import) so this file loads under Vitest; tests pass `deps`.
 
 import { resolveStep2, computeMdvExcellencyCaps } from "../rolls/social-attack-math.mjs";
-import { applyRefundMath } from "../rolls/motivation-break-math.mjs";
+import { applyRefundMath, applyRefusalMath } from "../rolls/motivation-break-math.mjs";
 import {
   computeExcellencyKey,
   computeStep2MoteCost,
@@ -22,6 +22,16 @@ const _lazy = {
   hasShapingImmunityFromCharms: async () => (await import("../rolls/charm-passive-math.mjs")).hasShapingImmunityFromCharms,
   hasLimitBreakInfluenceImmunityFromCharms: async () => (await import("../rolls/charm-passive-math.mjs")).hasLimitBreakInfluenceImmunityFromCharms,
   getIntimacyProtectionFromCharms: async () => (await import("../rolls/charm-passive-math.mjs")).getIntimacyProtectionFromCharms,
+  roll: async () => {
+    const { ExaltedRoll } = await import("../rolls/exalted-roll.mjs");
+    return async ({ defender, pool, diff }) => {
+      const roll = new ExaltedRoll({ pool, flavor: game.i18n.format("EX2E.IllusionDisbelieveRoll", { name: defender.name, diff }) });
+      const result = await roll.evaluate();
+      await result.present({ actor: defender, speaker: ChatMessage.getSpeaker({ actor: defender }) });
+      return result.successes ?? 0;
+    };
+  },
+  postNotice: async () => (await import("../helpers/notice-cards.mjs")).postNotice,
   EX2E: async () => (await import("../config.mjs")).EX2E,
 };
 
@@ -307,6 +317,97 @@ export async function performSocialAccept({ record, defender }, deps = {}) {
   // Non-erode intent, or erode with no targeted intimacy.
   const appliedInfluenceEffectIds = await applyEffects();
   return { resolution: _narrationResolution(), appliedInfluenceEffectIds };
+}
+
+/**
+ * Refuse a Motivation Break: the defender spends 1 permanent Willpower. Returns null when the defender has none
+ * (the caller warns EX2E.MotivationBreakNoPermWp).
+ * @returns {Promise<{ resolution, defenderPermWpDelta: { maxDelta, valueDelta } }|null>}
+ */
+export async function performMotivationRefuse({ record, defender }) {
+  const w = defender.system?.willpower ?? { max: 0, value: 0 };
+  if ((w.max ?? 0) <= 0) return null;
+
+  const before = { max: w.max, value: w.value };
+  const after  = applyRefusalMath(before.max, before.value);
+  const defenderPermWpDelta = {
+    maxDelta:   after.max   - before.max,
+    valueDelta: after.value - before.value
+  };
+
+  await defender.update({
+    "system.willpower.max":   after.max,
+    "system.willpower.value": after.value
+  }, { bypassPurchaseLock: true });
+
+  // Bump campaign tracker successfulHits + defenderPermWpSpent
+  const attackerId = record.attackerId;
+  const existing   = defender.flags?.exalted2e?.motivationBreaks?.[attackerId];
+  if (existing) {
+    await defender.update({
+      [`flags.exalted2e.motivationBreaks.${attackerId}.successfulHits`]:
+        (existing.successfulHits ?? 0) + 1,
+      [`flags.exalted2e.motivationBreaks.${attackerId}.defenderPermWpSpent`]:
+        (existing.defenderPermWpSpent ?? 0) + 1
+    });
+  }
+
+  return { resolution: _nullResolution("break-refused"), defenderPermWpDelta };
+}
+
+/**
+ * Accept a Motivation Break: the defender's Motivation flips to the attacker's target.
+ * @returns {Promise<{ resolution, brokenInThisAttack: true, brokenFromMotivation: string }>}
+ */
+export async function performMotivationBreak({ record, defender }) {
+  const brokenFromMotivation = defender.system?.motivation ?? "";
+  const targetMotivation     = record.targetMotivation ?? "";
+
+  await defender.update({ "system.motivation": targetMotivation });
+
+  // Mark campaign as broken + bump successfulHits
+  const attackerId = record.attackerId;
+  const existing   = defender.flags?.exalted2e?.motivationBreaks?.[attackerId];
+  if (existing) {
+    await defender.update({
+      [`flags.exalted2e.motivationBreaks.${attackerId}.status`]:         "broken",
+      [`flags.exalted2e.motivationBreaks.${attackerId}.successfulHits`]:
+        (existing.successfulHits ?? 0) + 1
+    });
+  }
+
+  return { resolution: _nullResolution("broken"), brokenInThisAttack: true, brokenFromMotivation };
+}
+
+/**
+ * GM Disbelieve: the defender rolls Perception + Investigation (min 1 die) against the attacker's Essence to
+ * drop the newest Illusion influence effect. Posts the roll card and the illusionDisbelieved/illusionHolds notice.
+ * When no Illusion effect exists nothing is rolled (the caller warns EX2E.NoIllusionAE).
+ * @returns {Promise<{ found: boolean, successes: number, disbelieved: boolean }>}
+ */
+export async function performDisbelieveRoll({ defender, attacker }, deps = {}) {
+  const illusionAEs = defender.effects
+    .filter(ae => ae.flags?.exalted2e?.socialInfluence && ae.flags.exalted2e.keyword === "Illusion")
+    .sort((a, b) => b.id.localeCompare(a.id));
+  if (illusionAEs.length === 0) return { found: false, successes: 0, disbelieved: false };
+  const targetAE = illusionAEs[0];
+
+  const per  = defender.system?.attributes?.perception?.value  ?? 0;
+  const inv  = defender.system?.abilities?.investigation?.value ?? 0;
+  const pool = Math.max(1, per + inv);
+  const diff = attacker.system?.essence?.value ?? 1;
+
+  const roll = await _dep(deps, "roll");
+  const postNotice = await _dep(deps, "postNotice");
+  const successes = await roll({ defender, pool, diff });
+  const disbelieved = successes >= diff;
+  if (disbelieved) {
+    await targetAE.delete();
+    await postNotice("illusionDisbelieved", { charm: targetAE.name }, { actor: defender });
+  } else {
+    await postNotice("illusionHolds", {}, { actor: defender });
+  }
+  return { found: true, successes, disbelieved };
 }
 
 /**

@@ -605,7 +605,7 @@ export function limitNoticeFields(key, data, { flowId, audience, t }) {
 // The DB flux card (Apply Flux), the Gremlin Syndrome alert (Convert) and the declared Flurry card (one
 // attack button per action) as prompt modals. The handler runs on the client of whoever answers.
 
-export const BTN_STEP = Object.freeze({ FLUX: "btn.flux", GREMLIN: "btn.gremlin", FLURRY: "btn.flurry" });
+export const BTN_STEP = Object.freeze({ FLUX: "btn.flux", GREMLIN: "btn.gremlin", FLURRY: "btn.flurry", BLASPHEMY: "btn.blasphemy", EXHAUSTION: "btn.exhaustion" });
 
 const skipChoice = t => ({ id: "skip", label: t("EX2E.LiveButtonSkipChoice") });
 
@@ -686,6 +686,49 @@ export function flurryPromptFields(data, { flowId, audience, t }) {
   };
 }
 
+/**
+ * Modal (GMs only): an Infernal activated a Blasphemy charm. Roll the Celestial sensing rolls or skip.
+ * @param {{ infernalId: string, infernalName: string, essence: number, difficulty: number,
+ *           charmName: string, charmImg?: string, sceneName?: string }} data  same shape as the alert card data
+ */
+export function blasphemyPromptFields(data, { flowId, audience, t }) {
+  const who = { infernal: data.infernalName, charm: data.charmName };
+  const lines = [t("EX2E.LiveBlasphemyLine", who)];
+  if (data.sceneName) lines.push(t("EX2E.LiveBlasphemyScene", { scene: data.sceneName }));
+  lines.push(t("EX2E.LiveBlasphemyDifficulty", { difficulty: data.difficulty }));
+  return {
+    flowId, family: "system", type: "blasphemy.alert", audience,
+    display: { title: t("EX2E.BlasphemyAlertHeader"), lines, icon: "fa-solid fa-triangle-exclamation" },
+    payload: { stepInput: { infernalId: data.infernalId, essence: data.essence } },
+    prompt: {
+      header: t("EX2E.LiveBlasphemyHeader", who),
+      step: BTN_STEP.BLASPHEMY,
+      choices: [{ id: "roll", label: t("EX2E.BlasphemyRollSensing") }, skipChoice(t)],
+    },
+  };
+}
+
+/**
+ * Modal (a unit's owners and the GMs): after a mass combat attack, roll Exhaustion for this unit or skip.
+ * One prompt per unit. The roll itself shows the unit action toast.
+ * @param {{ actorId: string, actorName: string, charged?: boolean }} data  `actorId` is the card key id (token id for unlinked units)
+ */
+export function exhaustionPromptFields(data, { flowId, audience, t }) {
+  const header = t("EX2E.LiveExhaustionHeader", { unit: data.actorName });
+  const lines = [header];
+  if (data.charged) lines.push(t("EX2E.LiveExhaustionCharged", { unit: data.actorName }));
+  return {
+    flowId, family: "attack", type: "exhaustion.roll", audience,
+    display: { title: t("EX2E.RollExhaustion"), lines, icon: "fa-solid fa-heart-pulse" },
+    payload: { stepInput: { actorId: data.actorId, charged: !!data.charged } },
+    prompt: {
+      header,
+      step: BTN_STEP.EXHAUSTION,
+      choices: [{ id: "roll", label: t("EX2E.RollExhaustion") }, skipChoice(t)],
+    },
+  };
+}
+
 /** A plain toast for a button card flow (skipped, cancelled, timed out, failed). */
 export function buttonNoticeFields(key, data, { flowId, audience, t, family, icon }) {
   return {
@@ -697,7 +740,7 @@ export function buttonNoticeFields(key, data, { flowId, audience, t, family, ico
 
 // ── Social attacks (Phase 14) ──
 
-export const SOCIAL_STEP = Object.freeze({ DEFEND: "social.defend", RESOLVE: "social.resolve" });
+export const SOCIAL_STEP = Object.freeze({ DEFEND: "social.defend", RESOLVE: "social.resolve", DISBELIEVE: "social.disbelieve" });
 const ICON_SOCIAL = "fa-solid fa-comments";
 
 // Outcome id to its flat lang key.
@@ -709,6 +752,8 @@ const SOCIAL_OUTCOME_KEY = Object.freeze({
   "accepted-narration": "EX2E.LiveSocialOutcomeAcceptedNarration",
   "accepted-eroded":    "EX2E.LiveSocialOutcomeAcceptedEroded",
   "accepted-ablation":  "EX2E.LiveSocialOutcomeAcceptedAblation",
+  "break-refused":      "EX2E.LiveSocialOutcomeBreakRefused",
+  "broken":             "EX2E.LiveSocialOutcomeBroken",
 });
 
 /** The record slice that goes to handlers in `payload.stepInput` (JSON-safe, no more than needed). */
@@ -723,6 +768,7 @@ export function socialAttackRolledFields(d, { flowId, audience, t }) {
       lines: [
         t("EX2E.LiveSocialIntentLine", { intent: d.intentLabel }),
         t("EX2E.LiveSocialRolledLine", { successes: d.rollSuccesses, mdv: d.preStep2EffectiveMDV }),
+        ...(d.targetMotivation ? [t("EX2E.LiveSocialTargetMotivationLine", { motivation: d.targetMotivation })] : []),
         ...(d.lines ?? []),
       ],
       icon: ICON_SOCIAL,
@@ -749,20 +795,46 @@ export function socialDefendPromptFields(d, { flowId, audience, t }) {
   };
 }
 
-/** Modal after a hit: Resist (only when `canAfford`) or Accept. */
+/**
+ * Modal after a hit: Resist (only when `canAfford`) or Accept. A Motivation Break offers Refuse (only when
+ * `canRefuse` is not false: the defender has permanent Willpower) or Break instead.
+ */
 export function socialResolvePromptFields(d, { flowId, audience, t }) {
   const wp = d.record.wpToResist ?? 0;
   const choices = [];
-  if (d.canAfford) choices.push({ id: "resist", label: t("EX2E.LiveSocialResistChoice", { wp }) });
-  choices.push({ id: "accept", label: t("EX2E.LiveSocialAcceptChoice") });
+  let header;
+  if (d.record.isMotivationBreak) {
+    if (d.canRefuse !== false) choices.push({ id: "refuse", label: t("EX2E.LiveSocialRefuseChoice") });
+    choices.push({ id: "break", label: t("EX2E.LiveSocialBreakChoice") });
+    header = t("EX2E.LiveSocialBreakHeader", {
+      defender: d.defenderName, motivation: d.record.targetMotivation ?? "", attempt: d.record.campaignAttemptCount ?? 1 });
+  } else {
+    if (d.canAfford) choices.push({ id: "resist", label: t("EX2E.LiveSocialResistChoice", { wp }) });
+    choices.push({ id: "accept", label: t("EX2E.LiveSocialAcceptChoice") });
+    header = t("EX2E.LiveSocialResolveHeader", { defender: d.defenderName, wp });
+  }
   return {
     flowId, family: "attack", type: "social.resolve", audience,
     display: { title: t("EX2E.LiveSocialAttackTitle", { attacker: d.attackerName, defender: d.defenderName }), lines: [], icon: ICON_SOCIAL },
     payload: { stepInput: socialStepInput(d.record) },
     prompt: {
-      header: t("EX2E.LiveSocialResolveHeader", { defender: d.defenderName, wp }),
+      header,
       step: SOCIAL_STEP.RESOLVE,
       choices,
+    },
+  };
+}
+
+/** GM-only modal after an Illusion influence was applied: roll Disbelieve or skip. */
+export function socialDisbelievePromptFields(d, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "social.disbelieve", audience,
+    display: { title: t("EX2E.LiveSocialAttackTitle", { attacker: d.attackerName, defender: d.defenderName }), lines: [], icon: ICON_SOCIAL },
+    payload: { stepInput: socialStepInput(d.record) },
+    prompt: {
+      header: t("EX2E.LiveSocialDisbelieveHeader", { attacker: d.attackerName, defender: d.defenderName }),
+      step: SOCIAL_STEP.DISBELIEVE,
+      choices: [{ id: "roll", label: t("EX2E.LiveSocialDisbelieveRoll") }, skipChoice(t)],
     },
   };
 }
@@ -776,7 +848,10 @@ export function socialUndoRecord(record) {
     attackerExcMoteCost: record.attackerExcMoteCost ?? 0,
     attackerMoteType: record.attackerMoteType ?? "peripheral",
     appliedInfluenceEffectIds: record.appliedInfluenceEffectIds ?? [],
-    defenderPermWpDelta: null, brokenInThisAttack: false, brokenFromMotivation: null,
+    defenderPermWpDelta: record.defenderPermWpDelta ?? null,
+    brokenInThisAttack: !!record.brokenInThisAttack,
+    brokenFromMotivation: record.brokenFromMotivation ?? null,
+    isMotivationBreak: !!record.isMotivationBreak,
   };
 }
 
@@ -792,6 +867,8 @@ export function socialResultFields(d, { flowId, audience, t }) {
   else if (!r.hit)                                { outcome = "miss";             lines.push(t("EX2E.LiveSocialMiss", { net: Math.max(0, (r.rollSuccesses ?? 0) - (r.effectiveMDV ?? 0)) })); }
   else if (res?.outcome === "resisted-via-motes") { outcome = res.outcome;        lines.push(t("EX2E.LiveSocialResistedMotes", { defender: d.defenderName })); }
   else if (res?.outcome === "resisted")           { outcome = res.outcome;        lines.push(t("EX2E.LiveSocialResisted", { defender: d.defenderName, wp: res.wpSpentByDefender })); }
+  else if (res?.outcome === "break-refused")      { outcome = res.outcome;        lines.push(t("EX2E.LiveSocialBreakRefused", { defender: d.defenderName })); }
+  else if (res?.outcome === "broken")             { outcome = res.outcome;        lines.push(t("EX2E.LiveSocialBroken", { defender: d.defenderName, motivation: r.targetMotivation ?? "" })); }
   else {
     outcome = res?.outcome ?? "accepted-narration";
     lines.push(t("EX2E.LiveSocialAccepted", { defender: d.defenderName }));
@@ -800,6 +877,7 @@ export function socialResultFields(d, { flowId, audience, t }) {
       ? t("EX2E.LiveSocialRemoved", { intimacy: res.erodedIntimacyName })
       : t("EX2E.LiveSocialEroded", { intimacy: res.erodedIntimacyName, before: res.erodedIntimacyStrengthBefore, after: res.erodedIntimacyStrengthAfter }));
   }
+  if (r.isMotivationBreak && r.campaignAttemptCount) lines.push(t("EX2E.LiveSocialCampaignLine", { attempt: r.campaignAttemptCount }));
   const outcomeKey = SOCIAL_OUTCOME_KEY[outcome] ?? SOCIAL_OUTCOME_KEY["accepted-narration"];
   return {
     flowId, family: "attack", type: "social.result", audience,
@@ -814,5 +892,83 @@ export function socialNoticeFields(key, data, { flowId, audience, t }) {
     flowId, family: "attack", type: "social.notice", audience,
     display: { title: data ? t(key, data) : t(key), lines: [], icon: ICON_SOCIAL },
     payload: {},
+  };
+}
+
+// ── NPC quick attack and Oath botch toasts (Phase 15, batch A) ──
+
+/**
+ * Result toast for an NPC quick attack. The roll only REPORTS the final damage (it does not apply
+ * it), so there is no Undo. `d` carries the same values as `buildNpcAttackHtml`.
+ */
+export function npcAttackResultFields(d, { audience, t }) {
+  const poolLine = d.woundPenalty
+    ? t("EX2E.LiveNpcAttackRollWound", { pool: d.pool, penalty: d.woundPenalty, successes: d.successes })
+    : t("EX2E.LiveNpcAttackRoll", { pool: d.pool, successes: d.successes });
+  let outcome;
+  if (!d.hit) outcome = t("EX2E.Miss");
+  else if (d.hardnessStops) outcome = t("EX2E.NpcAttackStopped", { raw: d.rawPool, type: d.dmgType, hardness: d.targetHardness });
+  else outcome = t("EX2E.NpcAttackDamage", { raw: d.rawPool, type: d.dmgType, soak: d.targetSoak, final: d.finalDamage });
+  return {
+    family: "attack", type: "npc.attack", audience,
+    display: {
+      title: d.attackName,
+      lines: [
+        t("EX2E.LiveNpcAttackWho", { actor: d.actorName, target: d.targetName }),
+        poolLine,
+        t("EX2E.LiveNpcAttackDV", { dv: d.targetDV }),
+        outcome,
+      ],
+      icon: ICON_ATTACK,
+    },
+    payload: { hit: !!d.hit, finalDamage: d.finalDamage ?? 0 },
+  };
+}
+
+/**
+ * Result toast for a mass combat attack (unit vs unit, hero vs unit, unit vs hero). `d` is the state
+ * `rollMassCombatAttack` / `rollHeroAttacksUnit` hand to templates/chat/mass-combat-result.hbs. The damage
+ * is already applied by the roll, so the toast carries no Undo.
+ */
+export function massAttackResultFields(d, { audience, t }) {
+  const kind = d.heroAttacker ? "EX2E.HeroAttacksUnit" : d.heroDefender ? "EX2E.UnitAttacksHero" : "EX2E.MassCombatAttack";
+  const against = d.heroAttacker
+    ? `${t(d.ranged ? "EX2E.UnitDodgeDV" : "EX2E.UnitParryDV")} ${d.defenderDV}`
+    : d.heroDefender ? `${t("EX2E.DV")} ${d.defenderDV}` : `${t("EX2E.Drill")} ${d.defenderDrill}`;
+  const lines = [
+    t(kind),
+    t("EX2E.LiveMassAttackRoll", { pool: d.attackPool, successes: d.attackSuccesses, effective: d.effectiveSuccesses, against }),
+    t(d.hit ? "EX2E.MassCombatHit" : "EX2E.MassCombatMiss"),
+  ];
+  if (d.hit) {
+    lines.push(t("EX2E.LiveMassAttackNetDamage", { damage: d.netDamage }));
+    if (!d.heroDefender) {
+      lines.push(t("EX2E.LiveMassAttackHealth", { before: d.healthBefore, after: d.healthAfter }));
+      lines.push(t("EX2E.LiveMassAttackMagnitude", { before: d.magBefore, after: d.magAfterRout }));
+      if (d.magLostToDamage) {
+        lines.push(d.routHolds
+          ? t("EX2E.LiveMassAttackRoutHolds", { successes: d.routSuccesses, difficulty: d.routDiff })
+          : t("EX2E.LiveMassAttackRouted", { name: d.defenderName, successes: d.routSuccesses, difficulty: d.routDiff }));
+      }
+    }
+  }
+  if (d.defChokepoint && d.defChokepointLabel) lines.push(d.defChokepointLabel);
+  return {
+    family: "attack", type: "mass.attack", audience,
+    display: { title: `${d.attackerName} → ${d.defenderName}`, lines, icon: "fa-solid fa-people-group" },
+    payload: { hit: !!d.hit, netDamage: d.netDamage ?? 0 },
+  };
+}
+
+/** Result toast for the GM's Oath Botch button (Oathbreaker's Curse). */
+export function oathBotchFields({ actorName, descriptions, n }, { audience, t }) {
+  return {
+    family: "system", type: "oath.botch", audience,
+    display: {
+      title: t("EX2E.OathBotchCardTitle"),
+      lines: [actorName, descriptions, t("EX2E.OathBotchCardBody", { n })],
+      icon: "fa-solid fa-scale-unbalanced",
+    },
+    payload: { n },
   };
 }

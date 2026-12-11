@@ -1,5 +1,6 @@
 import { ExaltedRoll } from "./exalted-roll.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { startButtonCardFlow } from "../live/button-card-start.mjs";
 
 /**
  * Post a GM-whisper Blasphemy alert card to chat.
@@ -11,6 +12,17 @@ import { postNotice } from "../helpers/notice-cards.mjs";
 export async function postBlasphemyAlert(actor, charm) {
   const essence    = actor.system.essence?.value ?? 1;
   const difficulty = Math.max(1, 10 - essence);
+  const sceneName  = canvas.scene?.name ?? "";
+  // Ephemeral UI: a GM-only Roll Sensing / Skip prompt instead of the card. False means post the card.
+  // No fallback: closing the prompt skips the sensing (the flow logs a notice), it does not post the card.
+  const started = startButtonCardFlow({
+    kind: "blasphemy", who: "gm", actor,
+    data: {
+      actorName: actor.name, infernalId: actor.id, infernalName: actor.name, essence, difficulty,
+      charmName: charm.name, charmImg: charm.img, sceneName,
+    },
+  });
+  if (started) return;
   const content    = await foundry.applications.handlebars.renderTemplate(
     "systems/exalted2e/templates/chat/blasphemy-alert.hbs",
     {
@@ -18,7 +30,7 @@ export async function postBlasphemyAlert(actor, charm) {
       essence,
       charmName:    charm.name,
       charmImg:     charm.img,
-      sceneName:    canvas.scene?.name ?? "",
+      sceneName,
       infernalId:   actor.id,
       difficulty,
     }

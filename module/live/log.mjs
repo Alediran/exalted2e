@@ -13,6 +13,15 @@ export class SessionLog {
     this.#notify();
   }
 
+  /** Replace the entry with this id in place. Returns false (and notifies nobody) when it is unknown. */
+  update(id, patch) {
+    const i = this.#items.findIndex(e => e.id === id);
+    if (i < 0) return false;
+    this.#items[i] = Object.freeze({ ...this.#items[i], ...patch });
+    this.#notify();
+    return true;
+  }
+
   entries() { return [...this.#items]; }
 
   clear() { this.#items = []; this.#notify(); }

@@ -4,7 +4,7 @@
 // the flow. Pure orchestration: every Foundry call comes in through `deps`.
 
 import {
-  SOCIAL_STEP, socialAttackRolledFields, socialDefendPromptFields, socialResolvePromptFields, socialResultFields, socialNoticeFields,
+  SOCIAL_STEP, socialAttackRolledFields, socialDefendPromptFields, socialResolvePromptFields, socialResultFields, socialNoticeFields, socialDisbelievePromptFields,
 } from "./builders.mjs";
 
 // A step that returns null (dialog closed, payment failed) is asked again. After this many tries the flow stops.
@@ -29,7 +29,7 @@ export function applyStep2ToRecord(record, step2) {
 }
 
 /**
- * @param {object} deps  { live, t, selfId, showDice?, audiences:{ prompt, all }, names:{ attacker, defender }, canAffordResist(record) }
+ * @param {object} deps  { live, t, selfId, showDice?, audiences:{ prompt, all, gms? }, names:{ attacker, defender }, canAffordResist(record), canRefuse?(record) }
  * @param {{ record: object, diceRoll?: object, rolled?: object }} input  `record` is the social attack ledger;
  *   `rolled` is the data for the first toast (see socialAttackRolledFields). Both optional parts are skipped when absent.
  */
@@ -72,12 +72,29 @@ export async function runSocialFlow(deps, { record, diceRoll = null, rolled = nu
 
     if (rec.hit && !rec.resolution) {
       const resolve = await askStep(
-        socialResolvePromptFields({ record: rec, attackerName, defenderName, canAfford: deps.canAffordResist(rec) }, base(audiences.prompt)),
+        socialResolvePromptFields({
+          record: rec, attackerName, defenderName, canAfford: deps.canAffordResist(rec), canRefuse: deps.canRefuse?.(rec) ?? true,
+        }, base(audiences.prompt)),
         SOCIAL_STEP.RESOLVE);
       if (resolve.stop) return;
-      rec = { ...rec, resolution: resolve.value.resolution, appliedInfluenceEffectIds: resolve.value.appliedInfluenceEffectIds ?? rec.appliedInfluenceEffectIds };
+      // Motivation Break answers add the fields the undo needs (permanent Willpower delta, broken motivation).
+      const v = resolve.value;
+      rec = { ...rec, resolution: v.resolution, appliedInfluenceEffectIds: v.appliedInfluenceEffectIds ?? rec.appliedInfluenceEffectIds };
+      for (const k of ["defenderPermWpDelta", "brokenInThisAttack", "brokenFromMotivation"]) if (v[k] !== undefined) rec[k] = v[k];
     }
     await live.emit(socialResultFields({ record: rec, defenderName }, base(audiences.all)));
+
+    // Illusion: the GM may roll Disbelieve for the marker the Accept just stamped. One question per attack.
+    if ((rec.attackerCharmKeywords ?? []).includes("Illusion") && (rec.appliedInfluenceEffectIds ?? []).length) {
+      if (!(audiences.gms ?? []).length) { await toast("EX2E.LiveSocialIllusionNoGM"); return; }
+      const answer = await live.ask(socialDisbelievePromptFields({ record: rec, attackerName, defenderName }, base(audiences.gms)));
+      if (answer.cancelled) { await toast("EX2E.LiveSocialCancelled"); return; }
+      const res = await live.awaitResult(flowId, SOCIAL_STEP.DISBELIEVE);
+      live.clearClaim?.(flowId);
+      if (res.cancelled) await toast("EX2E.LiveSocialCancelled");
+      else if (res.timedOut) await toast("EX2E.LiveStepTimedOut");
+      else if (res.error) await toast("EX2E.LiveStepFailed", { error: res.error });
+    }
   } catch (err) {
     console.error("exalted2e | ephemeral social flow failed", err);
     try { await toast("EX2E.LiveStepFailed", { error: String(err?.message ?? err) }); } catch { /* ignore */ }
