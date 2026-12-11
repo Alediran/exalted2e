@@ -12,6 +12,11 @@ export function canUndo(undo) {
   if (game.user.isGM) return true;
   // The Greater Sign effect is GM-only to remove (gmOnlyRemoval). Only a user who may remove protected effects can undo it.
   if (undo.kind === "sign" && !ex2eCan("protectedEffects")) return false;
+  // A social undo writes to both sides (defender and attacker), so the user must own both.
+  if (undo.kind === "social") {
+    const owns = id => !!game.actors.get(id)?.testUserPermission(game.user, "OWNER");
+    return owns(undo.record.defenderId) && owns(undo.record.attackerId);
+  }
   const id = undoActorId(undo);
   const actor = id ? game.actors.get(id) : null;
   return !!actor?.testUserPermission(game.user, "OWNER");
@@ -44,6 +49,11 @@ async function runUndo(undo) {
     const { _reverseGreaterSignActivation } = await import("../sheets/actor/character-sheet.mjs");
     await _reverseGreaterSignActivation(actor, item);
     return { key: "EX2E.LiveUndoneSign", data: {} };
+  }
+  if (undo.kind === "social") {
+    const { reverseSocialAttack } = await import("../combat/social-steps.mjs");
+    await reverseSocialAttack(undo.record);
+    return { key: "EX2E.LiveUndoneSocial", data: {} };
   }
   throw new Error(`unknown undo kind: ${undo.kind}`);
 }

@@ -92,6 +92,7 @@ export const TAG_AREAS = {
   "LIVE-POSTSOAK": { folder: "live", file: "post-soak.mjs", meaning: "Ephemeral UI per-mote post-soak spend: the defender is asked before damage, Spend takes the motes, Pass spends nothing" },
   "LIVE-RESIST": { folder: "live", file: "resist.mjs", meaning: "Ephemeral UI resist prompts: the status resist and hazard resistance cards become Roll/Skip prompts to the actor's owners and GMs; chat cards when off" },
   "LIVE-ROLL": { folder: "live", file: "roll.mjs", meaning: "Ephemeral UI plain rolls: toast and log when on, chat card when off" },
+  "LIVE-SOCIAL": { folder: "live", file: "social.mjs", meaning: "Ephemeral UI social attacks: toast, Step 2 and Resist or Accept prompts, result toast with Undo; Break Motivation and Illusion keep the card; chat card when off" },
   "LIVE-SORC": { folder: "live", file: "sorcery-cards.mjs", meaning: "Ephemeral UI sorcery and Greater Sign cards: toast, log and Undo when on, chat card when off" },
   "LIVE-THIRD": { folder: "live", file: "third-excellency.mjs", meaning: "Ephemeral UI Third Excellency: attacker Pass runs ephemeral, defender Bump raises the DV, undo rewinds" },
   "LIVE-UI": { folder: "live", file: "ui.mjs", meaning: "Ephemeral UI shell: toasts, prompt modal, modal queue, session log" },

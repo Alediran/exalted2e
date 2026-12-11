@@ -694,3 +694,125 @@ export function buttonNoticeFields(key, data, { flowId, audience, t, family, ico
     payload: {},
   };
 }
+
+// ── Social attacks (Phase 14) ──
+
+export const SOCIAL_STEP = Object.freeze({ DEFEND: "social.defend", RESOLVE: "social.resolve" });
+const ICON_SOCIAL = "fa-solid fa-comments";
+
+// Outcome id to its flat lang key.
+const SOCIAL_OUTCOME_KEY = Object.freeze({
+  "perfect-defended":   "EX2E.LiveSocialOutcomePerfectDefended",
+  "miss":               "EX2E.LiveSocialOutcomeMiss",
+  "resisted-via-motes": "EX2E.LiveSocialOutcomeResistedViaMotes",
+  "resisted":           "EX2E.LiveSocialOutcomeResisted",
+  "accepted-narration": "EX2E.LiveSocialOutcomeAcceptedNarration",
+  "accepted-eroded":    "EX2E.LiveSocialOutcomeAcceptedEroded",
+  "accepted-ablation":  "EX2E.LiveSocialOutcomeAcceptedAblation",
+});
+
+/** The record slice that goes to handlers in `payload.stepInput` (JSON-safe, no more than needed). */
+export const socialStepInput = record => ({ record });
+
+/** Toast: the attacker rolled. `d` = { attackerName, defenderName, intentLabel, rollSuccesses, preStep2EffectiveMDV, lines? } */
+export function socialAttackRolledFields(d, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "social.rolled", audience,
+    display: {
+      title: t("EX2E.LiveSocialAttackTitle", { attacker: d.attackerName, defender: d.defenderName }),
+      lines: [
+        t("EX2E.LiveSocialIntentLine", { intent: d.intentLabel }),
+        t("EX2E.LiveSocialRolledLine", { successes: d.rollSuccesses, mdv: d.preStep2EffectiveMDV }),
+        ...(d.lines ?? []),
+      ],
+      icon: ICON_SOCIAL,
+    },
+    payload: { rollSuccesses: d.rollSuccesses },
+  };
+}
+
+/** Modal for the defender's owners and the GMs: open the Step 2 dialog. */
+export function socialDefendPromptFields(d, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "social.defend", audience,
+    display: {
+      title: t("EX2E.LiveSocialAttackTitle", { attacker: d.attackerName, defender: d.defenderName }),
+      lines: [t("EX2E.LiveSocialRolledLine", { successes: d.record.rollSuccesses, mdv: d.record.preStep2EffectiveMDV })],
+      icon: ICON_SOCIAL,
+    },
+    payload: { stepInput: socialStepInput(d.record) },
+    prompt: {
+      header: t("EX2E.LiveSocialDefendHeader", { attacker: d.attackerName, defender: d.defenderName, successes: d.record.rollSuccesses }),
+      step: SOCIAL_STEP.DEFEND,
+      choices: [{ id: "defend", label: t("EX2E.LiveSocialDefendChoice") }],
+    },
+  };
+}
+
+/** Modal after a hit: Resist (only when `canAfford`) or Accept. */
+export function socialResolvePromptFields(d, { flowId, audience, t }) {
+  const wp = d.record.wpToResist ?? 0;
+  const choices = [];
+  if (d.canAfford) choices.push({ id: "resist", label: t("EX2E.LiveSocialResistChoice", { wp }) });
+  choices.push({ id: "accept", label: t("EX2E.LiveSocialAcceptChoice") });
+  return {
+    flowId, family: "attack", type: "social.resolve", audience,
+    display: { title: t("EX2E.LiveSocialAttackTitle", { attacker: d.attackerName, defender: d.defenderName }), lines: [], icon: ICON_SOCIAL },
+    payload: { stepInput: socialStepInput(d.record) },
+    prompt: {
+      header: t("EX2E.LiveSocialResolveHeader", { defender: d.defenderName, wp }),
+      step: SOCIAL_STEP.RESOLVE,
+      choices,
+    },
+  };
+}
+
+/** The Undo record. `actorId` is the defender so `undoActorId` and the audience work. */
+export function socialUndoRecord(record) {
+  return {
+    actorId: record.defenderId, defenderId: record.defenderId, attackerId: record.attackerId,
+    resolution: record.resolution ?? null,
+    defenderMoteSpend: record.defenderMoteSpend ?? null,
+    attackerExcMoteCost: record.attackerExcMoteCost ?? 0,
+    attackerMoteType: record.attackerMoteType ?? "peripheral",
+    appliedInfluenceEffectIds: record.appliedInfluenceEffectIds ?? [],
+    defenderPermWpDelta: null, brokenInThisAttack: false, brokenFromMotivation: null,
+  };
+}
+
+/**
+ * Final toast with the Undo. Outcome lines come from `record.resolution.outcome` or the Step 2 result:
+ * perfect-defended, resisted-via-motes, resisted, accepted-narration, accepted-eroded, accepted-ablation, or a miss (hit false, no resolution).
+ */
+export function socialResultFields(d, { flowId, audience, t }) {
+  const r = d.record, res = r.resolution;
+  const lines = [];
+  let outcome;
+  if (r.perfectDefense)                           { outcome = "perfect-defended"; lines.push(t("EX2E.LiveSocialPerfectDefense", { defender: d.defenderName })); }
+  else if (!r.hit)                                { outcome = "miss";             lines.push(t("EX2E.LiveSocialMiss", { net: Math.max(0, (r.rollSuccesses ?? 0) - (r.effectiveMDV ?? 0)) })); }
+  else if (res?.outcome === "resisted-via-motes") { outcome = res.outcome;        lines.push(t("EX2E.LiveSocialResistedMotes", { defender: d.defenderName })); }
+  else if (res?.outcome === "resisted")           { outcome = res.outcome;        lines.push(t("EX2E.LiveSocialResisted", { defender: d.defenderName, wp: res.wpSpentByDefender })); }
+  else {
+    outcome = res?.outcome ?? "accepted-narration";
+    lines.push(t("EX2E.LiveSocialAccepted", { defender: d.defenderName }));
+    if (outcome === "accepted-ablation") lines.push(t("EX2E.LiveSocialAblation", { intimacy: res.erodedIntimacyName, after: res.ablationDamageAfter }));
+    if (outcome === "accepted-eroded")   lines.push(res.intimacyDeletedOnErode
+      ? t("EX2E.LiveSocialRemoved", { intimacy: res.erodedIntimacyName })
+      : t("EX2E.LiveSocialEroded", { intimacy: res.erodedIntimacyName, before: res.erodedIntimacyStrengthBefore, after: res.erodedIntimacyStrengthAfter }));
+  }
+  const outcomeKey = SOCIAL_OUTCOME_KEY[outcome] ?? SOCIAL_OUTCOME_KEY["accepted-narration"];
+  return {
+    flowId, family: "attack", type: "social.result", audience,
+    display: { title: t("EX2E.LiveSocialResultTitle", { outcome: t(outcomeKey) }), lines, icon: ICON_SOCIAL },
+    payload: { outcome, undo: { kind: "social", record: socialUndoRecord(r) } },
+  };
+}
+
+/** A plain toast for a social flow (cancelled, retry cap, missing, timed out, failed). */
+export function socialNoticeFields(key, data, { flowId, audience, t }) {
+  return {
+    flowId, family: "attack", type: "social.notice", audience,
+    display: { title: data ? t(key, data) : t(key), lines: [], icon: ICON_SOCIAL },
+    payload: {},
+  };
+}
