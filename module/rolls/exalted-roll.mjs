@@ -27,6 +27,7 @@ import { rollEventFields } from "../live/builders.mjs";
 import { buildAttackSnapshot } from "./attack-snapshot.mjs";
 import { renderAttackCardContent, postAttackCard } from "./attack-card.mjs";
 import { startEphemeralAttack } from "../live/attack-start.mjs";
+import { startEphemeralSocialAttack } from "../live/social-start.mjs";
 export { renderAttackCardContent };
 import { buildNpcAttackHtml } from "../helpers/inline-cards.mjs";
 
@@ -1714,6 +1715,10 @@ export class ExaltedRoll {
       charmPoolSuccesses: charmSocialBonus.poolSuccesses,
     };
 
+    // Ephemeral UI: the attack runs as toasts and prompts and no card is posted (returns false -> card).
+    const ephemeral = await startEphemeralSocialAttack({ attacker, defender, record: ledger, rollResult, intentLabel });
+    let message = null;
+    if (!ephemeral) {
     const cardContext = {
       ...ledger,
       intentLabel,
@@ -1737,11 +1742,12 @@ export class ExaltedRoll {
       cardContext
     );
 
-    const message = await ChatMessage.create({
+    message = await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: attacker }),
       content,
       flags: { exalted2e: { socialAttack: ledger } }
     });
+    }
 
     await bankStuntReward(attacker, {
       stunt:              Number(stuntDice) || 0,
