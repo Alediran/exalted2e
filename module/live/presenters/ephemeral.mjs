@@ -11,6 +11,15 @@ export function createEphemeralPresenter({ log, toasts, modals, format }) {
     name: "ephemeral",
 
     async present(event) {
+      // A board update (payload.boardId = the creating event's id) changes the log entry in place, with no toast.
+      const boardId = event.payload?.boardId;
+      if (boardId) {
+        const entry = logEntryFromEvent(event);
+        const patch = { title: entry.title, lines: entry.lines, ts: entry.ts };
+        if (log.update(boardId, patch)) return;
+        log.push(entry);
+        return;
+      }
       log.push(logEntryFromEvent(event));
       if (event.prompt) {
         modals.enqueue({ id: event.prompt.id, event });

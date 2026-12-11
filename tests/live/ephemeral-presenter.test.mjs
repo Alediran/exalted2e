@@ -19,6 +19,25 @@ describe("ephemeral presenter", () => {
     expect(toasts.visible()[0]).toMatchObject({ title: "Rolled", lines: ["3 successes"] });
     expect(modals.size).toBe(0);
   });
+  it("a board update event changes the board entry in place with no toast", async () => {
+    const { log, toasts, p } = setup();
+    const board = buildEvent({ family: "roll", type: "gmpool.board", audience: ["u"], display: { title: "Pool", lines: ["Ana: 2"] } });
+    await p.present(board);
+    toasts.clear?.();
+    const before = toasts.visible().length;
+    const upd = buildEvent({ family: "roll", type: "gmpool.board", audience: ["u"], display: { title: "Pool", lines: ["Ana: 2", "Bo: 0"] }, payload: { boardId: board.id } });
+    await p.present(upd);
+    expect(log.entries().length).toBe(1);
+    expect(log.entries()[0]).toMatchObject({ id: board.id, lines: ["Ana: 2", "Bo: 0"], ts: upd.ts });
+    expect(toasts.visible().length).toBe(before);
+  });
+  it("a board update with an unknown boardId falls back to push", async () => {
+    const { log, p } = setup();
+    const upd = buildEvent({ family: "roll", type: "gmpool.board", audience: ["u"], display: { title: "Pool", lines: ["x"] }, payload: { boardId: "gone" } });
+    await p.present(upd);
+    expect(log.entries().length).toBe(1);
+    expect(log.entries()[0].id).toBe(upd.id);
+  });
   it("queues a prompt event as a modal and logs it, without a toast", async () => {
     const { log, toasts, modals, p } = setup();
     const e = buildEvent({ type: "attack.declared", audience: ["u"], ownerId: "o", prompt: { choices: [{ id: "a", label: "A" }] } });

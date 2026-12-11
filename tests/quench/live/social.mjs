@@ -1,10 +1,12 @@
 // tests/quench/live/social.mjs
-// Ephemeral social attacks (intents build, erode, compel): toast, Step 2 prompt, Resist or Accept prompt and a
-// result toast with Undo, no chat card. Break Motivation and Illusion keep the card; setting off posts the card.
+// Ephemeral social attacks (intents build, erode, compel, break-motivation): toast, Step 2 prompt, Resist or Accept
+// prompt (Refuse or Break for a Motivation Break) and a result toast with Undo, no chat card. An Illusion charm adds a
+// GM-only Disbelieve prompt after the result. Setting off posts the card.
 // Real entry point: ExaltedRoll.rollSocialAttack, with the Step 2 dialog stubbed and the real modal buttons clicked.
 import { assertTestWorld }                from "../_helpers/world.mjs";
 import { sweep, register, cleanupOnAfter } from "../_helpers/cleanup.mjs";
 import { createTempCharacter }            from "../_helpers/actors.mjs";
+import { createTempCharm }                from "../_helpers/charms.mjs";
 import { addIntimacy, addMotivation }     from "../_helpers/intimacies.mjs";
 import { stubStep2SocialDefense }         from "../_helpers/dialogs.mjs";
 import { waitFor }                        from "../_helpers/wait.mjs";
@@ -196,20 +198,29 @@ export function registerLiveSocial(context) {
       });
     });
 
-    // Fails if: Break Motivation stops falling back to the chat card, or it also starts an ephemeral flow.
-    it("[LIVE-SOCIAL-06] setting on, break-motivation: posts the socialAttack card and logs no social.rolled", async function () {
+    // Fails if: Break Motivation stops running as a flow (posts the card instead), Break stops changing the
+    // Motivation, or Undo stops restoring it.
+    it("[LIVE-SOCIAL-06] setting on, break-motivation then Break: Motivation changes, no card, Undo restores it", async function () {
       this.timeout(30000);
       await withSetting(true, async () => {
         const { attacker, defender } = await setupSocialFixture();
         await addMotivation(defender, "Reclaim my throne");
         const before = messageIds();
-        const card = await attack(attacker, defender, {
-          intent: "break-motivation", subject: undefined, targetMotivation: "Reclaim my throne",
+        const entry = await runToResult(attacker, defender, "break", {
+          intent: "break-motivation", subject: undefined, targetMotivation: "Submit to the conqueror",
         });
-        if (card) register(card);
-        assert.equal(socialCards(before).length, 1, "the socialAttack card was posted");
-        assert.equal(logEntries("social.rolled").length, 0, "no ephemeral attack toast");
-        assert.isTrue(noPrompt(), "no prompt opened");
+        assert.equal(entry.undo.record.resolution.outcome, "broken", "outcome is broken");
+        assert.isTrue(entry.undo.record.brokenInThisAttack, "the Undo record knows the Motivation broke");
+        assert.equal(entry.undo.record.brokenFromMotivation, "Reclaim my throne", "the Undo record keeps the old Motivation");
+        await waitFor(() => defender.system.motivation === "Submit to the conqueror");
+        assert.equal(defender.system.motivation, "Submit to the conqueror", "the Motivation changed");
+        assert.equal(socialCards(before).length, 0, "no socialAttack chat card was posted");
+        assert.equal(logEntries("social.rolled").length, 1, "the attack toast is logged");
+
+        const ok = await live().undo({ id: entry.id, title: entry.title, undo: entry.undo });
+        assert.isTrue(ok, "undo ran");
+        await waitFor(() => defender.system.motivation === "Reclaim my throne");
+        assert.equal(defender.system.motivation, "Reclaim my throne", "the Motivation is restored");
       });
     });
 
@@ -226,6 +237,72 @@ export function registerLiveSocial(context) {
         assert.include(cards[0].content, "btn-social-step2", "the card has the Step 2 button");
         assert.equal(logEntries("social.rolled").length, 0, "nothing was logged");
         assert.isTrue(noPrompt(), "no prompt opened");
+      });
+    });
+
+    // Fails if: Refuse stops costing 1 permanent Willpower, or Undo stops giving it back.
+    it("[LIVE-SOCIAL-08] setting on, break-motivation then Refuse: permanent Willpower drops by 1, Undo restores it", async function () {
+      this.timeout(30000);
+      await withSetting(true, async () => {
+        const { attacker, defender } = await setupSocialFixture();
+        await addMotivation(defender, "Reclaim my throne");
+        const entry = await runToResult(attacker, defender, "refuse", {
+          intent: "break-motivation", subject: undefined, targetMotivation: "Submit to the conqueror",
+        });
+        assert.equal(entry.undo.record.resolution.outcome, "break-refused", "outcome is break-refused");
+        await waitFor(() => defender.system.willpower.max === 4);
+        assert.equal(defender.system.willpower.max, 4, "permanent Willpower max dropped by 1");
+        assert.equal(defender.system.motivation, "Reclaim my throne", "the Motivation did not change");
+
+        const ok = await live().undo({ id: entry.id, title: entry.title, undo: entry.undo });
+        assert.isTrue(ok, "undo ran");
+        await waitFor(() => defender.system.willpower.max === 5);
+        assert.equal(defender.system.willpower.max, 5, "permanent Willpower is restored");
+      });
+    });
+
+    /** An Illusion charm on the attacker, used through the real dialog option `charmIds`. */
+    async function illusionAttack(attacker, defender) {
+      const charm = await createTempCharm(attacker, {
+        name: "Live Mirage", charmType: "supplemental", ability: "presence", duration: "instant", keywords: ["Illusion"], cost: {},
+      });
+      await stubNoDefense();
+      await attack(attacker, defender, { charmIds: [charm.id] });
+      await answer("defend");
+      await answer("accept");
+      return await waitFor(() => logEntries("social.result")[0]);
+    }
+
+    // Fails if: an Accept that stamped an Illusion marker stops asking the GM, the prompt comes before the result
+    // toast, or Skip leaves the marker removed or the flow open.
+    it("[LIVE-SOCIAL-09] setting on, Illusion charm then Accept: GM prompt after the result, Skip keeps the effect", async function () {
+      this.timeout(40000);
+      await withSetting(true, async () => {
+        const { attacker, defender } = await setupSocialFixture();
+        const entry = await illusionAttack(attacker, defender);
+        assert.isAbove(entry.undo.record.appliedInfluenceEffectIds.length, 0, "an Illusion marker was stamped");
+        await waitFor(() => !!promptButton("roll"));
+        assert.isOk(promptButton("skip"), "the prompt offers Skip");
+        await answer("skip");
+        await waitFor(() => live().flows.size === 0);
+        assert.isTrue(defender.effects.some(e => e.flags?.exalted2e?.keyword === "Illusion"), "the Illusion effect is still there");
+      });
+    });
+
+    // Fails if: Roll Disbelieve stops running the shared roll (no roll card or notice) or the flow never ends.
+    it("[LIVE-SOCIAL-10] setting on, Illusion charm then Roll Disbelieve: the roll posts and the flow ends", async function () {
+      this.timeout(40000);
+      await withSetting(true, async () => {
+        const { attacker, defender } = await setupSocialFixture();
+        await defender.update({ "system.attributes.perception.value": 5, "system.abilities.investigation.value": 5 });
+        await illusionAttack(attacker, defender);
+        await waitFor(() => !!promptButton("roll"));
+        // With the setting on, the roll and its notice are toasts and log entries, not ChatMessages.
+        const before = new Set(live().log.entries().map(e => e.id));
+        await answer("roll");
+        await waitFor(() => live().log.entries().some(e => !before.has(e.id)));
+        assert.isOk(live().log.entries().some(e => !before.has(e.id)), "the Disbelieve roll or its notice was logged");
+        await waitFor(() => live().flows.size === 0);
       });
     });
   });

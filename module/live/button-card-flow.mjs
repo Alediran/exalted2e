@@ -1,6 +1,6 @@
 // module/live/button-card-flow.mjs
 // One generic ephemeral flow for the small "one button" cards: the DB flux card, the Gremlin Syndrome
-// alert and the declared Flurry card. One prompt to the audience, one step run by whoever answers, an
+// alert, the Blasphemy alert, the per-unit Roll Exhaustion prompt and the declared Flurry card. One prompt to the audience, one step run by whoever answers, an
 // optional result toast. The flurry asks again after every attack until the attacks are used up.
 // Runs on the client that started it (the flow owner). Pure orchestration: every Foundry call comes in
 // through `deps`.
@@ -9,7 +9,7 @@
 // old chat card through `deps.fallback`, so the card is never lost.
 
 import {
-  BTN_STEP, fluxPromptFields, fluxResultFields, gremlinPromptFields, flurryPromptFields, buttonNoticeFields,
+  BTN_STEP, fluxPromptFields, fluxResultFields, gremlinPromptFields, blasphemyPromptFields, flurryPromptFields, exhaustionPromptFields, buttonNoticeFields,
 } from "./builders.mjs";
 
 // A flurry attack that was not rolled (the attack dialog was closed) is offered again, this many extra times.
@@ -31,6 +31,16 @@ export const BUTTON_KINDS = {
     prompt: (d, ctx) => gremlinPromptFields(d, ctx),
     result: null,   // the step handler already posted the gremlinConverted notice
   },
+  blasphemy: {
+    family: "system", icon: "fa-solid fa-triangle-exclamation", step: BTN_STEP.BLASPHEMY, keys: keys("Blasphemy"),
+    prompt: (d, ctx) => blasphemyPromptFields(d, ctx),
+    result: null,   // rollBlasphemySensing posts its own sensing notices
+  },
+  exhaustion: {
+    family: "attack", icon: "fa-solid fa-heart-pulse", step: BTN_STEP.EXHAUSTION, keys: keys("Exhaustion"),
+    prompt: (d, ctx) => exhaustionPromptFields(d, ctx),
+    result: null,   // rollExhaustion shows its own unit action toast
+  },
   flurry: {
     family: "attack", icon: "fa-solid fa-list-ol", step: BTN_STEP.FLURRY,
     keys: { ...keys("Flurry"), expired: "EX2E.LiveFlurryExpired", retryCap: "EX2E.LiveFlurryRetryCap" },
@@ -48,7 +58,7 @@ export const BUTTON_KINDS = {
 
 /**
  * @param {object} deps  { live, t, selfId, audiences:{ prompt, all }, fallback? }
- * @param {{ kind: "flux"|"gremlin"|"flurry", data: object }} input  `data` is the card data
+ * @param {{ kind: "flux"|"gremlin"|"blasphemy"|"exhaustion"|"flurry", data: object }} input  `data` is the card data
  */
 export async function runButtonCardFlow(deps, { kind, data }) {
   const { live, t, audiences } = deps;

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { resolveStep2 } from "../../module/rolls/social-attack-math.mjs";
 import {
   performSocialStep2, performSocialResist, performSocialAccept, reverseSocialAttack,
+  performMotivationRefuse, performMotivationBreak, performDisbelieveRoll,
 } from "../../module/combat/social-steps.mjs";
 
 const EX2E = { LIMIT_ACCRUAL_SPLATS: ["solar"] };
@@ -323,5 +324,98 @@ describe("performSocialStep2", () => {
     const deps = { ...noPassives, hasShapingImmunityFromCharms: () => true, dialog };
     expect((await performSocialStep2({ record: stepRecord(), defender }, deps)).resolved.perfectDefense).toBe(false);
     expect((await performSocialStep2({ record: stepRecord({ isShaping: true }), defender }, deps)).resolved.perfectDefense).toBe(true);
+  });
+});
+
+describe("performMotivationRefuse", () => {
+  const camp = { successfulHits: 1, defenderPermWpSpent: 0, status: "active" };
+  it("spends one permanent Willpower and bumps the campaign", async () => {
+    const defender = makeDefender({ system: { willpower: { value: 5, max: 8 } }, flags: { exalted2e: { motivationBreaks: { att: camp } } } });
+    const out = await performMotivationRefuse({ record: baseRecord({ isMotivationBreak: true }), defender });
+    expect(defender.update).toHaveBeenNthCalledWith(1, { "system.willpower.max": 7, "system.willpower.value": 5 }, { bypassPurchaseLock: true });
+    expect(defender.update).toHaveBeenNthCalledWith(2, {
+      "flags.exalted2e.motivationBreaks.att.successfulHits": 2,
+      "flags.exalted2e.motivationBreaks.att.defenderPermWpSpent": 1
+    });
+    expect(out.defenderPermWpDelta).toEqual({ maxDelta: -1, valueDelta: 0 });
+    expect(out.resolution.outcome).toBe("break-refused");
+    expect(out.resolution.wpSpentByDefender).toBe(0);
+  });
+  it("clamps value to the new max", async () => {
+    const defender = makeDefender({ system: { willpower: { value: 8, max: 8 } } });
+    const out = await performMotivationRefuse({ record: baseRecord(), defender });
+    expect(out.defenderPermWpDelta).toEqual({ maxDelta: -1, valueDelta: -1 });
+    expect(defender.update).toHaveBeenCalledTimes(1);
+  });
+  it("returns null when there is no permanent Willpower", async () => {
+    const defender = makeDefender({ system: { willpower: { value: 0, max: 0 } } });
+    expect(await performMotivationRefuse({ record: baseRecord(), defender })).toBeNull();
+    expect(defender.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("performMotivationBreak", () => {
+  it("flips the motivation and marks the campaign broken", async () => {
+    const defender = makeDefender({ system: { motivation: "Old" }, flags: { exalted2e: { motivationBreaks: { att: { successfulHits: 2 } } } } });
+    const out = await performMotivationBreak({ record: baseRecord({ targetMotivation: "New" }), defender });
+    expect(defender.update).toHaveBeenNthCalledWith(1, { "system.motivation": "New" });
+    expect(defender.update).toHaveBeenNthCalledWith(2, {
+      "flags.exalted2e.motivationBreaks.att.status": "broken",
+      "flags.exalted2e.motivationBreaks.att.successfulHits": 3
+    });
+    expect(out.brokenInThisAttack).toBe(true);
+    expect(out.brokenFromMotivation).toBe("Old");
+    expect(out.resolution.outcome).toBe("broken");
+  });
+  it("handles a missing campaign and blank motivation", async () => {
+    const defender = makeDefender();
+    const out = await performMotivationBreak({ record: baseRecord(), defender });
+    expect(defender.update).toHaveBeenCalledTimes(1);
+    expect(out.brokenFromMotivation).toBe("");
+  });
+});
+
+describe("performDisbelieveRoll", () => {
+  const ae = (id, keyword) => ({ id, name: "Mask " + id, flags: { exalted2e: { socialInfluence: true, keyword } }, delete: vi.fn(async () => {}) });
+  const mk = (effects, attrs = {}) => ({ id: "def", name: "Def", effects, system: { attributes: { perception: { value: 3 } }, abilities: { investigation: { value: 2 } }, ...attrs } });
+  const attacker = { system: { essence: { value: 2 } } };
+  it("reports not found without rolling", async () => {
+    const roll = vi.fn(); const postNotice = vi.fn();
+    const out = await performDisbelieveRoll({ defender: mk([ae("a", "Compulsion")]), attacker }, { roll, postNotice });
+    expect(out).toEqual({ found: false, successes: 0, disbelieved: false });
+    expect(roll).not.toHaveBeenCalled();
+  });
+  it("deletes the newest Illusion effect on success", async () => {
+    const a = ae("a", "Illusion"), b = ae("b", "Illusion");
+    const roll = vi.fn(async () => 2); const postNotice = vi.fn(async () => {});
+    const defender = mk([a, b]);
+    const out = await performDisbelieveRoll({ defender, attacker }, { roll, postNotice });
+    expect(roll).toHaveBeenCalledWith({ defender, pool: 5, diff: 2 });
+    expect(b.delete).toHaveBeenCalled(); expect(a.delete).not.toHaveBeenCalled();
+    expect(postNotice).toHaveBeenCalledWith("illusionDisbelieved", { charm: "Mask b" }, { actor: defender });
+    expect(out).toEqual({ found: true, successes: 2, disbelieved: true });
+  });
+  it("keeps the effect on failure and uses at least 1 die", async () => {
+    const a = ae("a", "Illusion");
+    const roll = vi.fn(async () => 1); const postNotice = vi.fn(async () => {});
+    const defender = mk([a], { attributes: {}, abilities: {} });
+    const out = await performDisbelieveRoll({ defender, attacker }, { roll, postNotice });
+    expect(roll).toHaveBeenCalledWith({ defender, pool: 1, diff: 2 });
+    expect(a.delete).not.toHaveBeenCalled();
+    expect(postNotice).toHaveBeenCalledWith("illusionHolds", {}, { actor: defender });
+    expect(out.disbelieved).toBe(false);
+  });
+});
+
+describe("reverseSocialAttack with motivation break fields", () => {
+  it("refunds the permanent Willpower of a refusal", async () => {
+    const defender = makeDefender({ system: { willpower: { value: 5, max: 7 } } });
+    await reverseSocialAttack(baseRecord({ isMotivationBreak: true, defenderPermWpDelta: { maxDelta: -1, valueDelta: -1 } }), {});
+    expect(defender.update).toHaveBeenCalledWith({ "system.willpower.max": 8, "system.willpower.value": 6 }, { bypassPurchaseLock: true });
+  });
+  it("restores a broken motivation", async () => {
+    const defender = makeDefender({ system: { motivation: "New" } });
+    await reverseSocialAttack(baseRecord({ isMotivationBreak: true, brokenInThisAttack: true, brokenFromMotivation: "Old" }), {});
+    expect(defender.update).toHaveBeenCalledWith({ "system.motivation": "Old" });
   });
 });

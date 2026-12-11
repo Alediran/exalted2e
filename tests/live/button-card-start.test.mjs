@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const runButtonCardFlow = vi.fn(async () => {});
 vi.mock("../../module/live/button-card-flow.mjs", () => ({ runButtonCardFlow: (...a) => runButtonCardFlow(...a) }));
-const { startButtonCardFlow } = await import("../../module/live/button-card-start.mjs");
+const { startButtonCardFlow, startExhaustionPrompts } = await import("../../module/live/button-card-start.mjs");
 
 const actor = { id: "a1", name: "Ana" };
 const makeGame = ({ enabled = true, owners = ["owner", "gm"], gms = ["gm"] } = {}) => {
@@ -60,5 +60,47 @@ describe("startButtonCardFlow", () => {
     await Promise.resolve(); await Promise.resolve();
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe("startButtonCardFlow: blasphemy", () => {
+  it("who: gm with no GM connected returns false so the alert card posts", () => {
+    makeGame({ gms: [] });
+    expect(startButtonCardFlow({ kind: "blasphemy", data: {}, who: "gm" })).toBe(false);
+    expect(runButtonCardFlow).not.toHaveBeenCalled();
+  });
+  it("who: gm prompts the GMs and runs the blasphemy flow", () => {
+    makeGame();
+    expect(startButtonCardFlow({ kind: "blasphemy", data: { a: 1 }, who: "gm" })).toBe(true);
+    expect(runButtonCardFlow.mock.calls[0][1]).toEqual({ kind: "blasphemy", data: { a: 1 } });
+  });
+});
+
+describe("startExhaustionPrompts", () => {
+  const u1 = { id: "u1", name: "Legion" }, u2 = { id: "u2", name: "Rebels" };
+  it("starts one exhaustion flow per unit for its owners and the GMs, with no card fallback", () => {
+    const live = makeGame();
+    startExhaustionPrompts([{ actor: u1, actorId: "tok1", charged: true }, { actor: u2, actorId: "u2", charged: false }]);
+    expect(runButtonCardFlow).toHaveBeenCalledTimes(2);
+    expect(live.audienceForActors.mock.calls).toEqual([[[u1]], [[u2]]]);
+    const [deps1, input1] = runButtonCardFlow.mock.calls[0];
+    expect(input1).toEqual({ kind: "exhaustion", data: { actorId: "tok1", actorName: "Legion", charged: true } });
+    expect(deps1.fallback).toBeUndefined();
+    expect(runButtonCardFlow.mock.calls[1][1].data).toEqual({ actorId: "u2", actorName: "Rebels", charged: false });
+  });
+  it("a unit with nobody connected to answer is skipped with an info line, not a card; the others still go", () => {
+    const live = makeGame();
+    live.audienceForActors.mockImplementation(([a]) => (a === u1 ? [] : ["owner"]));
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    startExhaustionPrompts([{ actor: u1, actorId: "u1", charged: false }, { actor: u2, actorId: "u2", charged: false }]);
+    expect(runButtonCardFlow).toHaveBeenCalledTimes(1);
+    expect(runButtonCardFlow.mock.calls[0][1].data.actorId).toBe("u2");
+    expect(info).toHaveBeenCalled();
+    info.mockRestore();
+  });
+  it("does nothing when the setting is off", () => {
+    makeGame({ enabled: false });
+    startExhaustionPrompts([{ actor: u1, actorId: "u1", charged: false }]);
+    expect(runButtonCardFlow).not.toHaveBeenCalled();
   });
 });

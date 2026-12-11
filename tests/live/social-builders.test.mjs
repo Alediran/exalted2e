@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   SOCIAL_STEP, socialStepInput, socialAttackRolledFields, socialDefendPromptFields, socialResolvePromptFields,
-  socialUndoRecord, socialResultFields, socialNoticeFields,
+  socialUndoRecord, socialResultFields, socialNoticeFields, socialDisbelievePromptFields,
 } from "../../module/live/builders.mjs";
 
 const t = (key, data) => (data ? key + JSON.stringify(data) : key);
@@ -17,8 +17,8 @@ const record = {
 };
 
 describe("SOCIAL_STEP", () => {
-  it("has the two step keys and is frozen", () => {
-    expect(SOCIAL_STEP).toEqual({ DEFEND: "social.defend", RESOLVE: "social.resolve" });
+  it("has the three step keys and is frozen", () => {
+    expect(SOCIAL_STEP).toEqual({ DEFEND: "social.defend", RESOLVE: "social.resolve", DISBELIEVE: "social.disbelieve" });
     expect(Object.isFrozen(SOCIAL_STEP)).toBe(true);
   });
 });
@@ -77,13 +77,65 @@ describe("socialResolvePromptFields", () => {
   });
 });
 
+describe("socialResolvePromptFields for Motivation Break", () => {
+  const mb = { ...record, isMotivationBreak: true, targetMotivation: "Serve the Realm", campaignAttemptCount: 3 };
+  it("offers Refuse and Break with a header naming the motivation and attempt", () => {
+    const f = socialResolvePromptFields({ record: mb, attackerName: "Ana", defenderName: "Bob", canAfford: true, canRefuse: true }, ctx);
+    expect(f.prompt.header).toBe('EX2E.LiveSocialBreakHeader{"defender":"Bob","motivation":"Serve the Realm","attempt":3}');
+    expect(f.prompt.choices).toEqual([
+      { id: "refuse", label: "EX2E.LiveSocialRefuseChoice" },
+      { id: "break", label: "EX2E.LiveSocialBreakChoice" },
+    ]);
+  });
+  it("omits Refuse when the defender has no permanent Willpower", () => {
+    const f = socialResolvePromptFields({ record: mb, attackerName: "Ana", defenderName: "Bob", canAfford: true, canRefuse: false }, ctx);
+    expect(f.prompt.choices).toEqual([{ id: "break", label: "EX2E.LiveSocialBreakChoice" }]);
+  });
+});
+
+describe("socialDisbelievePromptFields", () => {
+  it("builds a GM prompt with Roll and Skip", () => {
+    const f = socialDisbelievePromptFields({ record, attackerName: "Ana", defenderName: "Bob" }, ctx);
+    expect(f).toMatchObject({ flowId: "f1", family: "attack", type: "social.disbelieve", audience: AUD });
+    expect(f.payload).toEqual({ stepInput: { record } });
+    expect(f.prompt).toEqual({
+      header: 'EX2E.LiveSocialDisbelieveHeader{"attacker":"Ana","defender":"Bob"}',
+      step: "social.disbelieve",
+      choices: [
+        { id: "roll", label: "EX2E.LiveSocialDisbelieveRoll" },
+        { id: "skip", label: "EX2E.LiveButtonSkipChoice" },
+      ],
+    });
+  });
+});
+
+describe("socialAttackRolledFields target motivation", () => {
+  it("adds a line for a Motivation Break", () => {
+    const f = socialAttackRolledFields({ attackerName: "A", defenderName: "B", intentLabel: "Break", rollSuccesses: 4, preStep2EffectiveMDV: 3, targetMotivation: "Serve" }, ctx);
+    expect(f.display.lines).toContain('EX2E.LiveSocialTargetMotivationLine{"motivation":"Serve"}');
+  });
+  it("adds none otherwise", () => {
+    const f = socialAttackRolledFields({ attackerName: "A", defenderName: "B", intentLabel: "Build", rollSuccesses: 4, preStep2EffectiveMDV: 3 }, ctx);
+    expect(f.display.lines).toHaveLength(2);
+  });
+});
+
 describe("socialUndoRecord", () => {
   it("maps the ledger fields", () => {
     expect(socialUndoRecord(record)).toEqual({
       actorId: "d1", defenderId: "d1", attackerId: "a1", resolution: null,
       defenderMoteSpend: { peripheral: 2 }, attackerExcMoteCost: 4, attackerMoteType: "personal",
       appliedInfluenceEffectIds: ["e1"],
-      defenderPermWpDelta: null, brokenInThisAttack: false, brokenFromMotivation: null,
+      defenderPermWpDelta: null, brokenInThisAttack: false, brokenFromMotivation: null, isMotivationBreak: false,
+    });
+  });
+  it("carries the Motivation Break fields", () => {
+    const delta = { maxDelta: -1, valueDelta: -1 };
+    expect(socialUndoRecord({ ...record, isMotivationBreak: true, defenderPermWpDelta: delta })).toMatchObject({
+      isMotivationBreak: true, defenderPermWpDelta: delta, brokenInThisAttack: false, brokenFromMotivation: null,
+    });
+    expect(socialUndoRecord({ ...record, isMotivationBreak: true, brokenInThisAttack: true, brokenFromMotivation: "Old" })).toMatchObject({
+      brokenInThisAttack: true, brokenFromMotivation: "Old",
     });
   });
   it("applies defaults", () => {
@@ -147,6 +199,30 @@ describe("socialResultFields", () => {
   it("accepted eroded with the intimacy removed", () => {
     const f = run({ ...record, resolution: { outcome: "accepted-eroded", erodedIntimacyName: "Love", intimacyDeletedOnErode: true } });
     expect(f.display.lines[1]).toBe('EX2E.LiveSocialRemoved{"intimacy":"Love"}');
+  });
+});
+
+describe("socialResultFields for Motivation Break", () => {
+  const mb = { ...record, isMotivationBreak: true, targetMotivation: "Serve", campaignAttemptCount: 2 };
+  const run = rec => socialResultFields({ record: rec, defenderName: "Bob" }, ctx);
+  it("break-refused", () => {
+    const delta = { maxDelta: -1, valueDelta: -1 };
+    const f = run({ ...mb, resolution: { outcome: "break-refused" }, defenderPermWpDelta: delta });
+    expect(f.payload.outcome).toBe("break-refused");
+    expect(f.display.title).toBe('EX2E.LiveSocialResultTitle{"outcome":"EX2E.LiveSocialOutcomeBreakRefused"}');
+    expect(f.display.lines).toEqual(['EX2E.LiveSocialBreakRefused{"defender":"Bob"}', 'EX2E.LiveSocialCampaignLine{"attempt":2}']);
+    expect(f.payload.undo.record.defenderPermWpDelta).toEqual(delta);
+    expect(f.payload.undo.record.isMotivationBreak).toBe(true);
+  });
+  it("broken", () => {
+    const f = run({ ...mb, resolution: { outcome: "broken" }, brokenInThisAttack: true, brokenFromMotivation: "Old" });
+    expect(f.payload.outcome).toBe("broken");
+    expect(f.display.title).toBe('EX2E.LiveSocialResultTitle{"outcome":"EX2E.LiveSocialOutcomeBroken"}');
+    expect(f.display.lines).toEqual(['EX2E.LiveSocialBroken{"defender":"Bob","motivation":"Serve"}', 'EX2E.LiveSocialCampaignLine{"attempt":2}']);
+    expect(f.payload.undo.record).toMatchObject({ brokenInThisAttack: true, brokenFromMotivation: "Old" });
+  });
+  it("a plain attack has no campaign line", () => {
+    expect(run(record).display.lines).toEqual(['EX2E.LiveSocialAccepted{"defender":"Bob"}']);
   });
 });
 

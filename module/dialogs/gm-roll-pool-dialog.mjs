@@ -95,6 +95,16 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
 
     const cardData = { description, traits, traitLabels, traitList, difficulty, rolls: [] };
 
+    // Ephemeral UI: one roll prompt per user and a GM board in the log. false = post the card as usual.
+    // Loaded here (not at the top) so this module and the flow do not import each other.
+    const { startGmPoolFlow } = await import("../live/gmpool-start.mjs");
+    if (await startGmPoolFlow(cardData)) {
+      this._resolved = true;
+      this._resolve(true);
+      this.close();
+      return;
+    }
+
     const content = await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/gm-roll-pool-card.hbs",
       cardData

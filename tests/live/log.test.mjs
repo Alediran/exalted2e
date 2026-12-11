@@ -28,6 +28,24 @@ describe("SessionLog", () => {
   });
 });
 
+describe("SessionLog#update", () => {
+  it("replaces the entry in place with a new frozen entry and notifies", () => {
+    const l = new SessionLog(); const fn = vi.fn(); l.subscribe(fn);
+    l.push({ id: "1", title: "A", lines: [] }); l.push({ id: "2", title: "B" }); fn.mockClear();
+    expect(l.update("1", { lines: ["x"] })).toBe(true);
+    expect(l.entries().map(e => e.id)).toEqual(["2", "1"]);
+    const e = l.entries()[1];
+    expect(e).toMatchObject({ id: "1", title: "A", lines: ["x"] });
+    expect(Object.isFrozen(e)).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+  it("returns false and notifies nobody for an unknown id", () => {
+    const l = new SessionLog(); const fn = vi.fn(); l.subscribe(fn);
+    expect(l.update("nope", { title: "x" })).toBe(false);
+    expect(fn).not.toHaveBeenCalled();
+  });
+});
+
 describe("logEntryFromEvent", () => {
   it("keeps only display fields", () => {
     const e = { id: "e", ts: 9, flowId: "f", family: "roll", type: "roll.done", display: { title: "T", lines: ["a"], icon: "i" }, payload: { big: 1 } };

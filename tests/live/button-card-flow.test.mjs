@@ -168,3 +168,61 @@ describe("runButtonCardFlow: flurry", () => {
     expect(emitted.map(e => e.display.title)).toEqual(['EX2E.LiveFlurryRetryCap|{"actor":"Ana"}']);
   });
 });
+
+const blasphemy = { actorName: 'Ana', infernalId: 'i1', infernalName: 'Ana', essence: 3, difficulty: 7, charmName: 'Dark Gift', charmImg: '', sceneName: 'Gate' };
+describe('runButtonCardFlow: blasphemy', () => {
+  it('Roll Sensing shows no extra toast (the sensing roll posts its own notices)', async () => {
+    const { deps, asked, emitted, fallback } = makeDeps({ answers: [ans('roll')], results: [{ value: { done: true } }] });
+    await runButtonCardFlow(deps, { kind: 'blasphemy', data: blasphemy });
+    expect(asked).toHaveLength(1);
+    expect(asked[0].prompt.step).toBe('btn.blasphemy');
+    expect(emitted).toEqual([]);
+    expect(fallback).not.toHaveBeenCalled();
+  });
+  it('Skip logs a skipped notice', async () => {
+    const { deps, emitted } = makeDeps({ answers: [ans('skip')], results: [{ value: { skipped: true } }] });
+    await runButtonCardFlow(deps, { kind: 'blasphemy', data: blasphemy });
+    expect(emitted.map(e => e.display.title)).toEqual(['EX2E.LiveBlasphemySkipped|{"actor":"Ana"}']);
+  });
+  it('closing the prompt, a timeout or a missing actor logs a notice and asks only once', async () => {
+    for (const [answer, results, title] of [
+      [{ cancelled: true }, [], 'EX2E.LiveBlasphemyCancelled'],
+      [ans('roll'), [{ timedOut: true }], 'EX2E.LiveBlasphemyTimedOut'],
+      [ans('roll'), [{ value: { missing: true } }], 'EX2E.LiveBlasphemyMissing'],
+    ]) {
+      const { deps, asked, emitted } = makeDeps({ answers: [answer], results });
+      await runButtonCardFlow(deps, { kind: 'blasphemy', data: blasphemy });
+      expect(asked).toHaveLength(1);
+      expect(emitted.map(e => e.display.title)).toEqual([title + '|{"actor":"Ana"}']);
+    }
+  });
+});
+
+const exhaustion = { actorId: 'u1', actorName: 'Legion', charged: true };
+describe('runButtonCardFlow: exhaustion', () => {
+  it('Roll shows no extra toast (the exhaustion roll posts its own unit action toast)', async () => {
+    const { deps, asked, emitted } = makeDeps({ answers: [ans('roll')], results: [{ value: { done: true } }] });
+    await runButtonCardFlow({ ...deps, fallback: undefined }, { kind: 'exhaustion', data: exhaustion });
+    expect(asked).toHaveLength(1);
+    expect(asked[0].prompt.step).toBe('btn.exhaustion');
+    expect(asked[0].audience).toEqual(['gm']);
+    expect(emitted).toEqual([]);
+  });
+  it('Skip logs a skipped notice naming the unit', async () => {
+    const { deps, emitted } = makeDeps({ answers: [ans('skip')], results: [{ value: { skipped: true } }] });
+    await runButtonCardFlow({ ...deps, fallback: undefined }, { kind: 'exhaustion', data: exhaustion });
+    expect(emitted.map(e => e.display.title)).toEqual(['EX2E.LiveExhaustionSkipped|{"actor":"Legion"}']);
+  });
+  it('closing the prompt, a timeout or a missing unit logs a notice and asks once', async () => {
+    for (const [answer, results, title] of [
+      [{ cancelled: true }, [], 'EX2E.LiveExhaustionCancelled'],
+      [ans('roll'), [{ timedOut: true }], 'EX2E.LiveExhaustionTimedOut'],
+      [ans('roll'), [{ value: { missing: true } }], 'EX2E.LiveExhaustionMissing'],
+    ]) {
+      const { deps, asked, emitted } = makeDeps({ answers: [answer], results });
+      await runButtonCardFlow({ ...deps, fallback: undefined }, { kind: 'exhaustion', data: exhaustion });
+      expect(asked).toHaveLength(1);
+      expect(emitted.map(e => e.display.title)).toEqual([title + '|{"actor":"Legion"}']);
+    }
+  });
+});

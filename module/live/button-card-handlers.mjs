@@ -1,5 +1,5 @@
 // module/live/button-card-handlers.mjs
-// Foundry-only handlers for the ephemeral button card steps (DB flux, Gremlin Syndrome, Flurry). Each runs on
+// Foundry-only handlers for the ephemeral button card steps (DB flux, Gremlin Syndrome, Blasphemy, Exhaustion, Flurry). Each runs on
 // the client of whoever answered the prompt. Flux and Gremlin prompts go to GMs only (the same people who may
 // press those card buttons today), and write only things a GM may write. The Flurry prompt goes to the actor's
 // owners and GMs, and the attack is rolled by the answering user, as the chat button does.
@@ -9,6 +9,8 @@
 import { _applyFluxDamage } from "../hooks/actor-lifecycle.mjs";
 import { convertGremlinTokens } from "../combat/gremlin-syndrome.mjs";
 import { fireFlurryAttack } from "../combat/flurry-steps.mjs";
+import { rollBlasphemySensing } from "../rolls/blasphemy.mjs";
+import { rollExhaustion } from "../rolls/unit-action-roll.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
 import { resolveCardActor } from "../helpers/card-state.mjs";
 
@@ -36,6 +38,32 @@ export async function gremlinHandler({ event, choice }) {
   const tokens = await convertGremlinTokens(actor);
   await postNotice("gremlinConverted", { name: actor.name }, { actor });
   return { done: true, tokens };
+}
+
+/** Blasphemy alert: roll Perception + Occult for every Celestial Exalted in the scene. GM only, like the card button. */
+export async function blasphemyHandler({ event, choice }) {
+  if (choice !== "roll") return { skipped: true };
+  if (!game.user?.isGM) return { missing: true };
+  const { infernalId, essence } = event.payload.stepInput;
+  await rollBlasphemySensing(infernalId, Number(essence) || 1);
+  return { done: true };
+}
+
+/**
+ * Roll Exhaustion for a unit after a mass combat attack. Owners and GMs are prompted; the answering user must
+ * own the unit, as the card button requires. The roll posts its own unit action toast.
+ */
+export async function exhaustionHandler({ event, choice }) {
+  if (choice !== "roll") return { skipped: true };
+  const { actorId, charged } = event.payload.stepInput;
+  const actor = resolveCardActor(actorId);
+  if (!actor) return { missing: true };
+  if (!actor.isOwner) {
+    ui.notifications.warn(game.i18n.localize("EX2E.NotOwner"));
+    return { missing: true };
+  }
+  await rollExhaustion(actor, { charged: !!charged });
+  return { done: true };
 }
 
 /** One Flurry attack. The choice id is the action's index in the declared list. */

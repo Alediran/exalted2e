@@ -6,12 +6,16 @@ const applyFlux = vi.fn();
 const convertTokens = vi.fn();
 const fireAttack = vi.fn();
 const postNotice = vi.fn();
+const rollSensing = vi.fn();
+const rollExhaustion = vi.fn();
 vi.mock("../../module/hooks/actor-lifecycle.mjs", () => ({ _applyFluxDamage: (...a) => applyFlux(...a) }));
 vi.mock("../../module/combat/gremlin-syndrome.mjs", () => ({ convertGremlinTokens: (...a) => convertTokens(...a) }));
 vi.mock("../../module/combat/flurry-steps.mjs", () => ({ fireFlurryAttack: (...a) => fireAttack(...a) }));
+vi.mock("../../module/rolls/blasphemy.mjs", () => ({ rollBlasphemySensing: (...a) => rollSensing(...a) }));
+vi.mock("../../module/rolls/unit-action-roll.mjs", () => ({ rollExhaustion: (...a) => rollExhaustion(...a) }));
 vi.mock("../../module/helpers/notice-cards.mjs", () => ({ postNotice: (...a) => postNotice(...a) }));
 
-const { fluxHandler, gremlinHandler, flurryHandler } = await import("../../module/live/button-card-handlers.mjs");
+const { fluxHandler, gremlinHandler, flurryHandler, blasphemyHandler, exhaustionHandler } = await import("../../module/live/button-card-handlers.mjs");
 const { wireLiveButtonCards } = await import("../../module/live/button-card-wire.mjs");
 
 const warn = vi.fn();
@@ -23,7 +27,7 @@ const makeWorld = ({ a = actor, isGM = true, flurry = { dicePenalty: 1 } } = {})
   };
   globalThis.ui = { notifications: { warn } };
 };
-beforeEach(() => { [applyFlux, convertTokens, fireAttack, postNotice, warn].forEach(f => f.mockReset()); makeWorld(); });
+beforeEach(() => { [applyFlux, convertTokens, fireAttack, postNotice, rollSensing, rollExhaustion, warn].forEach(f => f.mockReset()); makeWorld(); });
 afterEach(() => { delete globalThis.game; delete globalThis.ui; });
 
 const ev = stepInput => ({ payload: { stepInput } });
@@ -112,5 +116,60 @@ describe("wireLiveButtonCards", () => {
   it("does nothing without a facade", () => {
     globalThis.game.exalted2e = undefined;
     expect(() => wireLiveButtonCards()).not.toThrow();
+  });
+});
+
+describe("blasphemyHandler", () => {
+  it("Roll Sensing runs the shared sensing roll for the infernal and essence", async () => {
+    rollSensing.mockResolvedValue(undefined);
+    expect(await blasphemyHandler({ event: ev({ infernalId: "i1", essence: 3 }), choice: "roll" })).toEqual({ done: true });
+    expect(rollSensing).toHaveBeenCalledWith("i1", 3);
+  });
+  it("Skip does nothing", async () => {
+    expect(await blasphemyHandler({ event: ev({ infernalId: "i1", essence: 3 }), choice: "skip" })).toEqual({ skipped: true });
+    expect(rollSensing).not.toHaveBeenCalled();
+  });
+  it("a non-GM answering is missing", async () => {
+    makeWorld({ isGM: false });
+    expect(await blasphemyHandler({ event: ev({ infernalId: "i1", essence: 3 }), choice: "roll" })).toEqual({ missing: true });
+    expect(rollSensing).not.toHaveBeenCalled();
+  });
+  it("is registered by wireLiveButtonCards", () => {
+    const registerStep = vi.fn();
+    globalThis.game.exalted2e = { live: { registerStep } };
+    wireLiveButtonCards();
+    expect(registerStep).toHaveBeenCalledWith("btn.blasphemy", blasphemyHandler);
+  });
+});
+
+describe("exhaustionHandler", () => {
+  it("Roll Exhaustion runs the shared exhaustion roll for the unit, passing charged", async () => {
+    rollExhaustion.mockResolvedValue({});
+    expect(await exhaustionHandler({ event: ev({ actorId: "a1", charged: true }), choice: "roll" })).toEqual({ done: true });
+    expect(rollExhaustion).toHaveBeenCalledWith(actor, { charged: true });
+  });
+  it("charged defaults to false", async () => {
+    await exhaustionHandler({ event: ev({ actorId: "a1" }), choice: "roll" });
+    expect(rollExhaustion).toHaveBeenCalledWith(actor, { charged: false });
+  });
+  it("Skip does nothing", async () => {
+    expect(await exhaustionHandler({ event: ev({ actorId: "a1", charged: false }), choice: "skip" })).toEqual({ skipped: true });
+    expect(rollExhaustion).not.toHaveBeenCalled();
+  });
+  it("a unit that is gone is missing", async () => {
+    expect(await exhaustionHandler({ event: ev({ actorId: "zz", charged: false }), choice: "roll" })).toEqual({ missing: true });
+    expect(rollExhaustion).not.toHaveBeenCalled();
+  });
+  it("an answering user who does not own the unit is missing and warned", async () => {
+    makeWorld({ a: { ...actor, isOwner: false } });
+    expect(await exhaustionHandler({ event: ev({ actorId: "a1", charged: false }), choice: "roll" })).toEqual({ missing: true });
+    expect(warn).toHaveBeenCalled();
+    expect(rollExhaustion).not.toHaveBeenCalled();
+  });
+  it("is registered by wireLiveButtonCards", () => {
+    const registerStep = vi.fn();
+    globalThis.game.exalted2e = { live: { registerStep } };
+    wireLiveButtonCards();
+    expect(registerStep).toHaveBeenCalledWith("btn.exhaustion", exhaustionHandler);
   });
 });
