@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "../apps/ex2e-dialog.mjs";
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
 import { presentCard, ghostSummonSpec } from "../live/declarations.mjs";
 import { ghostBindingTerm, formatBindingDuration } from "./summon-duration.mjs";
@@ -42,7 +43,7 @@ async function _showGhostSetupDialog() {
   <input type="number" name="ghostEss" value="2" min="1" max="10" style="width:5em">
 </div>`;
 
-  return foundry.applications.api.DialogV2.prompt({
+  return ex2ePrompt({
     window: { title: game.i18n.localize("EX2E.GhostSummonSetupTitle") },
     content,
     ok: {

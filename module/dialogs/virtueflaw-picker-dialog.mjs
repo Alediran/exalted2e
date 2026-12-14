@@ -11,7 +11,6 @@ export class VirtueFlawPickerDialog extends HandlebarsApplicationMixin(Applicati
 
   static DEFAULT_OPTIONS = {
     id:      "ex2e-virtueflaw-picker",
-    tag:     "dialog",
     classes: ["exalted2e", "roll-dialog", "virtueflaw-picker"],
     position: { width: 520, height: 520 },
     window: {

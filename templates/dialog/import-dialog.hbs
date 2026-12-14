@@ -74,15 +74,15 @@
   {{/if}}
 
   {{!-- Footer buttons --}}
-  <div class="form-footer import-footer">
-    <button type="button" data-action="parseText">
+  <footer class="ex2e-footer">
+    <button type="button" class="ex2e-btn" data-action="parseText">
       <i class="fas fa-search"></i> {{localize "EX2E.ImportParseText"}}
     </button>
     {{#if parsedCount}}
-    <button type="button" data-action="createDocuments" class="create-btn">
+    <button type="button" data-action="createDocuments" class="ex2e-btn ex2e-btn--primary">
       <i class="fas fa-plus"></i> {{createLabel}}
     </button>
     {{/if}}
-  </div>
+  </footer>
 
 </form>

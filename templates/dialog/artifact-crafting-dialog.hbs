@@ -129,14 +129,14 @@
     </div>
   </details>
 
-  <div class="crafting-dialog-footer">
-    <button type="button" data-action="roll" class="btn-roll">
+  <footer class="ex2e-footer">
+    <button type="button" data-action="roll" class="ex2e-btn ex2e-btn--primary">
       <i class="fa-solid fa-dice"></i> {{localize "EX2E.ArtifactRoll"}}
     </button>
-    <button type="button" data-action="abandon" class="btn-abandon">
+    <button type="button" data-action="abandon" class="ex2e-btn ex2e-btn--danger">
       {{localize "EX2E.CraftingAbandon"}}
     </button>
-  </div>
+  </footer>
 
   {{/if}}
 
@@ -165,8 +165,8 @@
     </div>
   </div>
 
-  <div class="crafting-dialog-footer">
-    <button type="button" data-action="save" class="btn-complete">
+  <footer class="ex2e-footer">
+    <button type="button" data-action="save" class="ex2e-btn ex2e-btn--primary">
       {{#if outcome.completed}}
         <i class="fa-solid fa-star"></i> {{localize "EX2E.ArtifactCompleteArtifact"}}
       {{else if (eq outcome.tier "botched")}}
@@ -176,11 +176,11 @@
       {{/if}}
     </button>
     {{#unless outcome.completed}}
-    <button type="button" data-action="abandon" class="btn-abandon">
+    <button type="button" data-action="abandon" class="ex2e-btn ex2e-btn--danger">
       {{localize "EX2E.CraftingAbandon"}}
     </button>
     {{/unless}}
-  </div>
+  </footer>
 
   {{/if}}
 

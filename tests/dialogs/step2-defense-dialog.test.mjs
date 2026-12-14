@@ -1,5 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { Step2DefenseDialog } from "../../module/dialogs/step2-defense-dialog.mjs";
+import { Ex2eDialog } from "../../module/apps/ex2e-dialog.mjs";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -74,9 +75,10 @@ describe("Step2DefenseDialog constructor", () => {
     expect(dialog._data.firstExcLabel).toBe("Custom Label");
   });
 
-  it("starts with _resolved = false", () => {
-    const { dialog } = makeDialog();
-    expect(dialog._resolved).toBe(false);
+  it("extends Ex2eDialog and no longer owns confirm/cancel/prompt", () => {
+    expect(Object.getPrototypeOf(Step2DefenseDialog)).toBe(Ex2eDialog);
+    expect(Object.hasOwn(Step2DefenseDialog, "prompt")).toBe(false);
+    expect(Object.hasOwn(Step2DefenseDialog.DEFAULT_OPTIONS.actions ?? {}, "confirm")).toBe(false);
   });
 });
 
@@ -171,11 +173,13 @@ describe("Step2DefenseDialog._onClose", () => {
     expect(resolve).toHaveBeenCalledWith(null);
   });
 
-  it("does not resolve again when dialog was already resolved", () => {
+  it("does not resolve twice when closed after a cancel", () => {
     const { dialog, resolve } = makeDialog();
-    dialog._resolved = true;
+    dialog.close = vi.fn();
+    Ex2eDialog.DEFAULT_OPTIONS.actions.cancel.call(dialog);
     dialog._onClose({});
-    expect(resolve).not.toHaveBeenCalled();
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledWith(null);
   });
 });
 

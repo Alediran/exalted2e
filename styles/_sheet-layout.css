@@ -994,13 +994,6 @@
   font-weight: bold;
 }
 
-.acd-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 4px;
-}
-
 /* ── Light mode overrides ─────────────────────────────────────────────────── */
 
 body.ex2e-light-mode .exalted2e.sheet {

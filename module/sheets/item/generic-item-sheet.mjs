@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "../../apps/ex2e-dialog.mjs";
 import { editImageAction } from "../_edit-image.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
 import { EX2E } from "../../config.mjs";
@@ -377,9 +378,9 @@ export class GenericItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       return;
     }
 
-    const chosenId = await foundry.applications.api.DialogV2.prompt({
+    const chosenId = await ex2ePrompt({
       window:      { title: game.i18n.localize("EX2E.SelectHearthstone") },
-      content:     `<div style="padding:8px"><select name="stoneId" style="width:100%">
+      content:     `<div class="ex2e-field"><select name="stoneId">
         ${available.map(s => `<option value="${s.id}">${s.name} (★${s.system.rating})</option>`).join("")}
       </select></div>`,
       ok:          { label: game.i18n.localize("EX2E.SocketHearthstone"), callback: (_ev, btn) => btn.form.elements.stoneId.value },
@@ -414,9 +415,9 @@ export class GenericItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   static async #onCreateFamiliarActor(_event, _target) {
-    const name = await foundry.applications.api.DialogV2.prompt({
+    const name = await ex2ePrompt({
       window:      { title: game.i18n.localize("EX2E.FamiliarNewActor") },
-      content:     `<div style="padding:8px"><input type="text" name="actorName" placeholder="${game.i18n.localize("EX2E.FamiliarNewActor")}" style="width:100%" autofocus></div>`,
+      content:     `<div class="ex2e-field"><input type="text" name="actorName" placeholder="${game.i18n.localize("EX2E.FamiliarNewActor")}" autofocus></div>`,
       ok:          { label: game.i18n.localize("EX2E.Create"), callback: (_ev, btn) => btn.form.elements.actorName.value },
       rejectClose: false
     });
@@ -511,7 +512,7 @@ export class GenericItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (item.type === "poison") {
       const parsed = parseInt(item.system.duration, 10);
       const def = Number.isNaN(parsed) ? 1 : Math.max(1, parsed);
-      const result = await foundry.applications.api.DialogV2.prompt({
+      const result = await ex2ePrompt({
         window:  { title: game.i18n.localize("EX2E.AfflictIntervalTitle") },
         content: `<div class="form-group"><label>${game.i18n.localize("EX2E.AfflictIntervalLabel")}</label>
                   <input type="number" name="intervals" value="${def}" min="1" autofocus></div>`,

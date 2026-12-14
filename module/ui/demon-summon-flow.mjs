@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "../apps/ex2e-dialog.mjs";
 import { ExaltedRoll } from "../rolls/exalted-roll.mjs";
 import { presentCard, demonSummonSpec } from "../live/declarations.mjs";
 import { demonSummonOutcome } from "../helpers/summon-math.mjs";
@@ -82,7 +83,7 @@ async function _showDemonSetupDialog() {
   <input type="number" name="bonusDice" value="0" min="0" max="20" style="width:5em">
 </div>`;
 
-  return foundry.applications.api.DialogV2.prompt({
+  return ex2ePrompt({
     window: { title: game.i18n.localize("EX2E.DemonSummonSetupTitle") },
     content,
     ok: {

@@ -170,6 +170,7 @@ import { registerCharmTreeBuilder, registerCharmTreeDialogIntegration, registerC
 import { registerCombatHudSmoke } from "./ui/combat-hud-smoke.mjs";
 import { registerComputedStyles } from "./ui/computed-styles.mjs";
 import { registerDialogShells } from "./ui/dialog-shells.mjs";
+import { registerUiKit } from "./ui/kit.mjs";
 
 // ── virtue ──────────────────────────────────────────────────
 import { registerVirtueChanneling } from "./virtue/channeling.mjs";
@@ -385,6 +386,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.chat-cards.click-social",       registerClickSocial,                { displayName: "Chat cards › Click handlers: social attack" });
   registerBatch("exalted2e.chat-cards.click-misc",         registerClickMisc,                  { displayName: "Chat cards › Click handlers: villainy, GM pool, flurry" });
   registerBatch("exalted2e.ui.dialog-shells",              registerDialogShells,               { displayName: "UI › Dialog shells" });
+  registerBatch("exalted2e.ui.kit",                         registerUiKit,                      { displayName: "UI › Shared kit" });
   registerBatch("exalted2e.ui.app-shells",                 registerAppShells,                  { displayName: "UI › App shells" });
   registerBatch("exalted2e.data.migration-runner",         registerMigrationRunner,            { displayName: "Data › Migration runner (smoke)" });
   registerBatch("exalted2e.ui.computed-styles",            registerComputedStyles,             { displayName: "UI › Computed styles (token resolution)" });

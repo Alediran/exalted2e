@@ -42,7 +42,7 @@
         </div>
       </div>
       {{/if}}
-      <button type="button" data-action="roll">
+      <button type="button" class="ex2e-btn" data-action="roll">
         <i class="fas fa-dice"></i> {{localize "EX2E.Roll"}}
       </button>
     </div>
@@ -107,12 +107,12 @@
   </div>
   {{/if}}
 
-  <div class="dialog-buttons">
-    <button type="button" data-action="confirm" {{#unless selectedAction}}disabled{{/unless}}>
+  <footer class="ex2e-footer">
+    <button type="button" class="ex2e-btn ex2e-btn--primary" data-action="confirm" {{#unless selectedAction}}disabled{{/unless}}>
       <i class="fas fa-check"></i> {{localize "Confirm"}}
     </button>
-    <button type="button" data-action="cancel">
+    <button type="button" class="ex2e-btn" data-action="cancel">
       <i class="fas fa-times"></i> {{localize "Cancel"}}
     </button>
-  </div>
+  </footer>
 </div>

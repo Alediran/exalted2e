@@ -9,7 +9,6 @@ export class ComboCharmPickerDialog extends HandlebarsApplicationMixin(Applicati
 
   static DEFAULT_OPTIONS = {
     id:       "ex2e-combo-charm-picker",
-    tag:      "dialog",
     classes:  ["exalted2e", "roll-dialog"],
     position: { width: 380, height: "auto" },
     window:   { title: "EX2E.ComboPickerTitle", resizable: false },

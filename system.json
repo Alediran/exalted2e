@@ -22,6 +22,7 @@
     "styles/_variables.css",
     "styles/_base.css",
     "styles/_components.css",
+    "styles/_kit.css",
     "styles/_sheet-layout.css",
     "styles/_actor-character.css",
     "styles/_actor-npc.css",

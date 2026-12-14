@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "../../apps/ex2e-dialog.mjs";
 import { EX2E } from "../../config.mjs";
 import { editImageAction } from "../_edit-image.mjs";
 import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
@@ -121,9 +122,9 @@ export class WeaponSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       return;
     }
 
-    const chosenId = await foundry.applications.api.DialogV2.prompt({
+    const chosenId = await ex2ePrompt({
       window:      { title: game.i18n.localize("EX2E.SelectHearthstone") },
-      content:     `<div style="padding:8px"><select name="stoneId" style="width:100%">
+      content:     `<div class="ex2e-field"><select name="stoneId">
         ${available.map(s => `<option value="${s.id}">${s.name} (★${s.system.rating})</option>`).join("")}
       </select></div>`,
       ok:          { label: game.i18n.localize("EX2E.SocketHearthstone"), callback: (_ev, btn) => btn.form.elements.stoneId.value },

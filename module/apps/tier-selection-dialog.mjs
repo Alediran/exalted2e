@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "./ex2e-dialog.mjs";
 import { parseTierSelection } from "../helpers/app-dialog-helpers.mjs";
 
 export class TierSelectionDialog {
@@ -14,7 +15,7 @@ export class TierSelectionDialog {
       "systems/exalted2e/templates/apps/tier-selection-dialog.hbs",
       { active }
     );
-    return foundry.applications.api.DialogV2.prompt({
+    return ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.ChooseActivationMode") },
       content,
       ok: {

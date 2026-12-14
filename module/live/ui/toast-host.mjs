@@ -1,4 +1,6 @@
 // module/live/ui/toast-host.mjs
+import { entryIcon } from "../log-filter.mjs";
+
 // Plain-DOM toast renderer. Subscribes to a ToastQueue. Uses textContent only (no HTML injection).
 
 const HOVER_GRACE_MS = 2000;
@@ -58,10 +60,17 @@ export class ToastHost {
     const el = document.createElement("div");
     el.className = "ex2e-live-toast";
     el.dataset.id = toast.id;
-    const title = document.createElement("div");
+    const family = toast.event?.family ?? toast.family;
+    if (family) el.dataset.family = family;
+    const head = document.createElement("div");
+    head.className = "ex2e-live-toast-head";
+    const icon = document.createElement("i");
+    icon.className = `ex2e-live-toast-icon ${entryIcon({ family, icon: toast.event?.icon ?? toast.icon })}`;
+    const title = document.createElement("span");
     title.className = "ex2e-live-toast-title";
     title.textContent = toast.title;
-    el.append(title);
+    head.append(icon, title);
+    el.append(head);
     for (const line of toast.lines ?? []) {
       const l = document.createElement("div");
       l.className = "ex2e-live-toast-line";
@@ -72,7 +81,7 @@ export class ToastHost {
     if (undo && this.#canUndo(undo)) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ex2e-live-toast-undo";
+      btn.className = "ex2e-btn ex2e-btn--ghost ex2e-live-toast-undo";
       btn.dataset.undoFor = toast.event.id;
       btn.textContent = game.i18n.localize("EX2E.LiveUndo");
       btn.hidden = this.#undoHidden(toast.event.id);
@@ -87,7 +96,7 @@ export class ToastHost {
     if (homingEntry && this.#canHoming(homingEntry)) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ex2e-live-toast-homing";
+      btn.className = "ex2e-btn ex2e-btn--ghost ex2e-live-toast-homing";
       btn.dataset.homingFor = toast.event.id;
       btn.textContent = game.i18n.localize("EX2E.LiveHomingButton");
       btn.hidden = !!this.#homingTracker?.isUndone(toast.event.id);

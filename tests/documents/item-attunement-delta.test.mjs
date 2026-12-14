@@ -127,4 +127,76 @@ describe("ExaltedItem._preUpdate (artifact attunement)", () => {
       "system.motes.peripheral.value": 13
     });
   });
+
+  it("a stale attunePool flag from an earlier attune does not skip the dialog on a fresh re-attune", async () => {
+    const actor = {
+      type: "character",
+      system: { motes: {
+        peripheral: { value: 20, max: 20 },
+        personal:   { value: 13, max: 13 }
+      } },
+      update: vi.fn().mockResolvedValue(true)
+    };
+    const item = {
+      actor,
+      type: "weapon",
+      system: { artifact: true, attuned: false, attunementCost: 5 },
+      getFlag: () => "peripheral"   // left behind by the first attune
+    };
+    const prompt = vi.fn().mockResolvedValue("personal");
+    const prev = foundry.applications.api.DialogV2;
+    foundry.applications.api.DialogV2 = { ...prev, prompt };
+    try {
+      await ExaltedItem.prototype._preUpdate.call(
+        item, { system: { attuned: true } }, {}, "user-id"
+      );
+    } finally { foundry.applications.api.DialogV2 = prev; }
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(actor.update).toHaveBeenCalledWith({ "system.motes.personal.value": 8 });
+  });
+
+  it("un-attuning clears the stored attunePool flag", async () => {
+    const actor = {
+      type: "character",
+      system: { motes: { peripheral: { value: 15, max: 20 }, personal: { value: 13, max: 13 } } },
+      update: vi.fn().mockResolvedValue(true)
+    };
+    const item = {
+      actor,
+      type: "weapon",
+      system: { artifact: true, attuned: true, attunementCost: 5 },
+      getFlag: () => "peripheral"
+    };
+    const changed = { system: { attuned: false } };
+    await ExaltedItem.prototype._preUpdate.call(item, changed, {}, "user-id");
+    expect(changed.flags?.exalted2e?.["-=attunePool"]).toBeNull();
+  });
+
+  it("cancelling the pool dialog blocks the update and re-renders the sheets", async () => {
+    const actor = {
+      type: "character",
+      system: { motes: { peripheral: { value: 20, max: 20 }, personal: { value: 13, max: 13 } } },
+      update: vi.fn().mockResolvedValue(true),
+      sheet: { render: vi.fn() }
+    };
+    const item = {
+      actor,
+      type: "weapon",
+      system: { artifact: true, attuned: false, attunementCost: 5 },
+      getFlag: () => undefined,
+      sheet: { render: vi.fn() }
+    };
+    const prev = foundry.applications.api.DialogV2;
+    foundry.applications.api.DialogV2 = { ...prev, prompt: vi.fn().mockResolvedValue(null) };
+    let out;
+    try {
+      out = await ExaltedItem.prototype._preUpdate.call(
+        item, { system: { attuned: true } }, {}, "user-id"
+      );
+    } finally { foundry.applications.api.DialogV2 = prev; }
+    expect(out).toBe(false);
+    expect(actor.update).not.toHaveBeenCalled();
+    expect(item.sheet.render).toHaveBeenCalled();
+    expect(actor.sheet.render).toHaveBeenCalled();
+  });
 });

@@ -162,8 +162,8 @@
 }
 
 .ex2e-action-quickbar .qb-abort {
-  color: var(--ex2e-dmg-lethal, #c0392b);
-  border-color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
+  border-color: var(--ex2e-danger);
 }
 
 .ex2e-action-quickbar .qb-abort:hover:not(:disabled) {
@@ -298,8 +298,8 @@
 }
 
 .ex2e-tick-wheel .tw-end-combat {
-  color: var(--ex2e-dmg-lethal, #c0392b);
-  border-color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
+  border-color: var(--ex2e-danger);
 }
 
 .ex2e-tick-wheel .tw-end-combat:hover {
@@ -351,7 +351,7 @@
 }
 
 .ex2e-tick-wheel .tw-combatant-pc  { fill: #6ec3ff; }
-.ex2e-tick-wheel .tw-combatant-npc { fill: #c0392b; }
+.ex2e-tick-wheel .tw-combatant-npc { fill: var(--ex2e-danger); }
 
 .ex2e-tick-wheel .tw-slot-overflow {
   fill: var(--ex2e-text-muted);

@@ -3,6 +3,7 @@
 // (module/hooks/chat-cards.mjs) and the ephemeral attack flow call these.
 // Moved out of chat-cards.mjs without behaviour change.
 
+import { ex2eWait } from "../apps/ex2e-dialog.mjs";
 import { evaluateCharmFormula } from "../documents/item.mjs";
 import { relayActorOp } from "./foreign-writes-game.mjs";
 import { computeAttackOutcome, computeDamageRollPool, tallyDamageDice, damageTypeLabelFor } from "../rolls/attack-math.mjs";
@@ -414,9 +415,9 @@ export function postSoakOfferFor({ attack, targetActor, inputs }) {
  */
 export async function askAndSpendPostSoakMotes(targetActor, offer) {
   const { rate, available, damage, maxSpend, periAvail } = offer;
-  const spent = await foundry.applications.api.DialogV2.wait({
+  const spent = await ex2eWait({
     window:  { title: game.i18n.format("EX2E.PostSoakMoteSpendTitle", { name: targetActor.name }) },
-    content: `<div style="padding:8px">
+    content: `<div>
       <p>${game.i18n.format("EX2E.PostSoakMoteSpendBody", { rate, available, damage })}</p>
       <div class="form-group">
         <label>${game.i18n.localize("EX2E.MotesToSpend")}</label>

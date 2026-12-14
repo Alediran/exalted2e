@@ -1,5 +1,6 @@
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+import { ex2eConfirm } from "../apps/ex2e-dialog.mjs";
 import {
   XP_COST_DEFAULTS,
   XP_COST_EXALT_ORDER
@@ -73,11 +74,11 @@ export class XpCostsConfigDialog extends HandlebarsApplicationMixin(ApplicationV
   }
 
   static async #onReset(event, target) {
-    const proceed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: "EX2E.XpCostsResetTitle" },
-      content: `<p>${game.i18n.localize("EX2E.XpCostsResetPrompt")}</p>`,
-      rejectClose: false,
-      modal:   true
+    const proceed = await ex2eConfirm({
+      title:  game.i18n.localize("EX2E.XpCostsResetTitle"),
+      body:   `<p>${game.i18n.localize("EX2E.XpCostsResetPrompt")}</p>`,
+      danger: true,
+      modal:  true
     });
     if (!proceed) return;
     await game.settings.set("exalted2e", "xpCosts", {});

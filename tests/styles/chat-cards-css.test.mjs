@@ -15,6 +15,8 @@ describe("_chat-cards.css", () => {
   });
 
   const css = fs.existsSync(CSS_PATH) ? fs.readFileSync(CSS_PATH, "utf8") : "";
+  // The .ex2e-btn family moved to _kit.css.
+  const kit = fs.readFileSync(path.join(ROOT, "styles/_kit.css"), "utf8");
 
   it("sets --ex2e-card-accent for every registered family", () => {
     for (const fam of Object.values(EX2E.chatCardFamilies)) {
@@ -24,8 +26,8 @@ describe("_chat-cards.css", () => {
 
   it("styles every banner state and button variant, and the reversed alias", () => {
     for (const s of ["success", "failure", "botch", "warning", "info"]) expect(css).toContain(`.ex2e-card__banner--${s}`);
-    for (const v of ["primary", "danger", "done"]) expect(css).toContain(`.ex2e-btn--${v}`);
-    expect(css).toContain(".ex2e-btn.is-reversed");
+    for (const v of ["primary", "danger", "done"]) expect(kit).toContain(`.ex2e-btn--${v}`);
+    expect(kit).toContain(".ex2e-btn.is-reversed");
   });
 
   it("does not override die-chip tint backgrounds", () => {
@@ -41,7 +43,8 @@ describe("_chat-cards.css", () => {
   it("has the Phase 1b shell components", () => {
     for (const sel of [
       ".ex2e-card__chips", ".ex2e-card__chip", ".ex2e-card__note--accent",
-      ".ex2e-card__section > .ex2e-card__actions", ".ex2e-btn--icon", ".ex2e-btn s",
+      ".ex2e-card__section > .ex2e-card__actions",
     ]) expect(css, sel).toContain(sel);
+    for (const sel of [".ex2e-btn--icon", ".ex2e-btn s"]) expect(kit, sel).toContain(sel);
   });
 });

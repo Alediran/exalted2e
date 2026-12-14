@@ -1,19 +1,33 @@
 <div class="ex2e-live-log-body">
+  {{#if families.length}}
+  <nav class="ex2e-live-log-filters">
+    <button type="button" class="ex2e-btn{{#if (eq filter "all")}} ex2e-btn--primary{{/if}}" data-action="setFilter" data-family="all">{{localize "EX2E.LiveSessionLogFilterAll"}}</button>
+    {{#each families}}
+    <button type="button" class="ex2e-btn{{#if (eq ../filter this.id)}} ex2e-btn--primary{{/if}}" data-action="setFilter" data-family="{{this.id}}">{{this.label}}</button>
+    {{/each}}
+  </nav>
+  {{/if}}
   {{#if entries.length}}
   <ul class="ex2e-live-log-list">
     {{#each entries}}
-    <li class="ex2e-live-log-item" data-event-id="{{id}}">
-      <span class="ex2e-live-log-time">{{time}}</span>{{title}}
+    <li class="ex2e-live-log-item ex2e-live-log-card{{#if undone}} is-undone{{/if}}" data-family="{{family}}" data-event-id="{{id}}">
+      <div class="ex2e-live-log-head">
+        <i class="ex2e-live-log-icon {{iconClass}}"></i>
+        <span class="ex2e-live-log-title">{{title}}</span>
+        <span class="ex2e-live-log-time">{{time}}</span>
+      </div>
       {{#each lines}}<div class="ex2e-live-toast-line">{{this}}</div>{{/each}}
-      {{#if canUndo}}<button type="button" class="ex2e-live-log-undo" data-action="undoEvent" data-event-id="{{id}}">{{localize "EX2E.LiveUndo"}}</button>{{/if}}
-      {{#if canHoming}}<button type="button" class="ex2e-live-log-homing" data-action="homingEvent" data-event-id="{{id}}">{{localize "EX2E.LiveHomingButton"}}</button>{{/if}}
-      {{#if homingUsed}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveHomingUsed"}}</span>{{/if}}
-      {{#if undone}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveUndoneLabel"}}</span>{{/if}}
+      <div class="ex2e-live-log-actions">
+        {{#if canUndo}}<button type="button" class="ex2e-btn ex2e-btn--ghost ex2e-live-log-undo" data-action="undoEvent" data-event-id="{{id}}">{{localize "EX2E.LiveUndo"}}</button>{{/if}}
+        {{#if canHoming}}<button type="button" class="ex2e-btn ex2e-btn--ghost ex2e-live-log-homing" data-action="homingEvent" data-event-id="{{id}}">{{localize "EX2E.LiveHomingButton"}}</button>{{/if}}
+        {{#if homingUsed}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveHomingUsed"}}</span>{{/if}}
+        {{#if undone}}<span class="ex2e-live-log-undone">{{localize "EX2E.LiveUndoneLabel"}}</span>{{/if}}
+      </div>
     </li>
     {{/each}}
   </ul>
   {{else}}
   <p class="ex2e-live-log-empty">{{localize "EX2E.LiveSessionLogEmpty"}}</p>
   {{/if}}
-  <footer><button type="button" data-action="clearLog">{{localize "EX2E.LiveSessionLogClear"}}</button></footer>
+  <footer class="ex2e-footer"><button type="button" class="ex2e-btn ex2e-btn--danger" data-action="clearLog">{{localize "EX2E.LiveSessionLogClear"}}</button></footer>
 </div>

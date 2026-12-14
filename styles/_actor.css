@@ -122,7 +122,7 @@
 /* status text colour */
 .tab-crafting .crafting-status-active .status-text    { color: var(--ex2e-text-secondary); }
 .tab-crafting .crafting-status-completed .status-text { color: var(--ex2e-success, #27ae60); }
-.tab-crafting .crafting-status-botched .status-text   { color: var(--ex2e-dmg-lethal, #c0392b); }
+.tab-crafting .crafting-status-botched .status-text   { color: var(--ex2e-danger); }
 
 .tab-crafting .crafting-row-actions {
   display:         flex;
@@ -158,8 +158,8 @@
                  border-color var(--ex2e-transition-fast);
 }
 .tab-crafting .btn-delete-project:hover {
-  color:        var(--ex2e-dmg-lethal, #c0392b);
-  border-color: var(--ex2e-dmg-lethal, #c0392b);
+  color:        var(--ex2e-danger);
+  border-color: var(--ex2e-danger);
 }
 
 .tab-crafting .crafting-empty {
@@ -235,7 +235,7 @@
 
 .crafting-roll-dialog .crafting-cap-warning {
   grid-column:    1 / -1;
-  color:          var(--ex2e-dmg-lethal, #c0392b);
+  color:          var(--ex2e-danger);
   font-size:      var(--ex2e-font-size-xs);
   font-family:    var(--ex2e-font-ui);
   letter-spacing: 0.04em;
@@ -348,72 +348,6 @@
   color: var(--ex2e-text-primary);
 }
 
-/* ── Dialog footer ──────────────────────────────────────────────────────── */
-
-.crafting-roll-dialog .crafting-dialog-footer,
-.artifact-crafting-dialog .crafting-dialog-footer {
-  display:         flex;
-  justify-content: flex-end;
-  gap:             var(--ex2e-gap-sm);
-  margin-top:      var(--ex2e-gap-md);
-  padding-top:     var(--ex2e-gap-md);
-  border-top:      1px solid var(--ex2e-gold-dark);
-}
-
-.crafting-roll-dialog .btn-roll {
-  padding:        5px var(--ex2e-gap-lg);
-  border:         1px solid var(--ex2e-gold-main);
-  border-radius:  var(--ex2e-border-radius);
-  background:     var(--ex2e-bg-darkest);
-  color:          var(--ex2e-gold-bright);
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-sm);
-  letter-spacing: 0.06em;
-  cursor:         pointer;
-  transition:     background var(--ex2e-transition-fast),
-                  box-shadow var(--ex2e-transition-fast);
-}
-.crafting-roll-dialog .btn-roll:hover {
-  background: var(--ex2e-bg-hover);
-  box-shadow: var(--ex2e-glow-gold);
-}
-
-.crafting-roll-dialog .btn-retry,
-.crafting-roll-dialog .btn-complete {
-  padding:       5px var(--ex2e-gap-md);
-  border:        1px solid var(--ex2e-gold-dark);
-  border-radius: var(--ex2e-border-radius);
-  background:    var(--ex2e-bg-darkest);
-  color:         var(--ex2e-text-secondary);
-  font-family:   var(--ex2e-font-ui);
-  font-size:     var(--ex2e-font-size-sm);
-  cursor:        pointer;
-  transition:    background var(--ex2e-transition-fast),
-                 color var(--ex2e-transition-fast);
-}
-.crafting-roll-dialog .btn-retry:hover,
-.crafting-roll-dialog .btn-complete:hover {
-  background: var(--ex2e-bg-hover);
-  color:      var(--ex2e-gold-bright);
-}
-
-.crafting-roll-dialog .btn-abandon {
-  padding:       5px var(--ex2e-gap-md);
-  border:        1px solid var(--ex2e-border-color);
-  border-radius: var(--ex2e-border-radius);
-  background:    transparent;
-  color:         var(--ex2e-text-muted);
-  font-family:   var(--ex2e-font-ui);
-  font-size:     var(--ex2e-font-size-sm);
-  cursor:        pointer;
-  transition:    color var(--ex2e-transition-fast),
-                 border-color var(--ex2e-transition-fast);
-}
-.crafting-roll-dialog .btn-abandon:hover {
-  color:        var(--ex2e-dmg-lethal, #c0392b);
-  border-color: var(--ex2e-dmg-lethal, #c0392b);
-}
-
 /* ── Post-roll result panel ─────────────────────────────────────────────── */
 
 .crafting-roll-dialog .crafting-result-panel {
@@ -451,7 +385,7 @@
 }
 .crafting-roll-dialog .crafting-outcome.tier-botched strong,
 .crafting-roll-dialog .crafting-outcome.tier-failed strong {
-  color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
 }
 
 .crafting-roll-dialog .crafting-outcome.tier-partial {
@@ -613,55 +547,6 @@
 
 .artifact-crafting-dialog .stunt-options label:hover { color: var(--ex2e-text-primary); }
 
-.artifact-crafting-dialog .btn-roll {
-  padding:        5px var(--ex2e-gap-lg);
-  border:         1px solid var(--ex2e-gold-main);
-  border-radius:  var(--ex2e-border-radius);
-  background:     var(--ex2e-bg-darkest);
-  color:          var(--ex2e-gold-bright);
-  font-family:    var(--ex2e-font-ui);
-  font-size:      var(--ex2e-font-size-sm);
-  letter-spacing: 0.06em;
-  cursor:         pointer;
-  transition:     background var(--ex2e-transition-fast), box-shadow var(--ex2e-transition-fast);
-}
-.artifact-crafting-dialog .btn-roll:hover {
-  background: var(--ex2e-bg-hover);
-  box-shadow: var(--ex2e-glow-gold);
-}
-
-.artifact-crafting-dialog .btn-complete {
-  padding:       5px var(--ex2e-gap-md);
-  border:        1px solid var(--ex2e-gold-dark);
-  border-radius: var(--ex2e-border-radius);
-  background:    var(--ex2e-bg-darkest);
-  color:         var(--ex2e-text-secondary);
-  font-family:   var(--ex2e-font-ui);
-  font-size:     var(--ex2e-font-size-sm);
-  cursor:        pointer;
-  transition:    background var(--ex2e-transition-fast), color var(--ex2e-transition-fast);
-}
-.artifact-crafting-dialog .btn-complete:hover {
-  background: var(--ex2e-bg-hover);
-  color:      var(--ex2e-gold-bright);
-}
-
-.artifact-crafting-dialog .btn-abandon {
-  padding:       5px var(--ex2e-gap-md);
-  border:        1px solid var(--ex2e-border-color);
-  border-radius: var(--ex2e-border-radius);
-  background:    transparent;
-  color:         var(--ex2e-text-muted);
-  font-family:   var(--ex2e-font-ui);
-  font-size:     var(--ex2e-font-size-sm);
-  cursor:        pointer;
-  transition:    color var(--ex2e-transition-fast), border-color var(--ex2e-transition-fast);
-}
-.artifact-crafting-dialog .btn-abandon:hover {
-  color:        var(--ex2e-dmg-lethal, #c0392b);
-  border-color: var(--ex2e-dmg-lethal, #c0392b);
-}
-
 /* ── Post-roll result panel ─────────────────────────────────────────────── */
 
 .artifact-crafting-dialog .crafting-result-panel {
@@ -697,7 +582,7 @@
   background:   rgba(80, 8, 8, 0.3);
 }
 .artifact-crafting-dialog .crafting-outcome.tier-botched strong {
-  color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
 }
 
 .artifact-crafting-dialog .crafting-outcome.tier-setback {

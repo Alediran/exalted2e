@@ -1,3 +1,4 @@
+import { ex2eConfirm } from "../../apps/ex2e-dialog.mjs";
 import { editImageAction } from "../_edit-image.mjs";
 import { ex2eCan } from "../../helpers/permissions.mjs";
 import { canEquipToSlot } from "../../helpers/equip-slots.mjs";
@@ -477,11 +478,12 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const log   = foundry.utils.deepClone(this.document.system.purchaseLog ?? []);
     const entry = log[idx];
     if (!entry) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: game.i18n.localize("EX2E.Delete") },
-      content: `<p>${game.i18n.format("EX2E.PurchaseLogDeleteConfirm", { xp: entry.xpCost })}</p>`,
-      yes: { label: game.i18n.localize("EX2E.Delete"), icon: "fa-solid fa-trash" },
-      no:  { label: game.i18n.localize("Cancel"),      icon: "fa-solid fa-xmark" }
+    const confirmed = await ex2eConfirm({
+      title:  game.i18n.localize("EX2E.Delete"),
+      body:   `<p>${game.i18n.format("EX2E.PurchaseLogDeleteConfirm", { xp: entry.xpCost })}</p>`,
+      danger: true,
+      yes: game.i18n.localize("EX2E.Delete"), yesIcon: "fa-solid fa-trash",
+      no:  game.i18n.localize("Cancel"),      noIcon:  "fa-solid fa-xmark"
     });
     if (!confirmed) return;
     log.splice(idx, 1);
@@ -550,10 +552,11 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const effectId = target.closest("[data-effect-id]")?.dataset.effectId;
     const effect   = this.document.effects.get(effectId);
     if (!effect) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize("EX2E.DeleteEffectConfirm").replace("{name}", effect.name) },
-      yes: { label: game.i18n.localize("Yes"), icon: "fa-solid fa-trash" },
-      no:  { label: game.i18n.localize("No"),  icon: "fa-solid fa-times" }
+    const confirmed = await ex2eConfirm({
+      title:   game.i18n.localize("EX2E.DeleteEffectConfirm").replace("{name}", effect.name),
+      danger:  true,
+      yesIcon: "fa-solid fa-trash",
+      noIcon:  "fa-solid fa-times"
     });
     if (confirmed) await effect.delete();
   }
@@ -610,11 +613,11 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const { computeXpCost } = await import("../../helpers/xp-costs.mjs");
     const xp = computeXpCost(actor, { kind: "item", item: charm }).xp ?? 0;
 
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: game.i18n.localize("EX2E.TrainingStartTitle") },
-      content: `<p>${game.i18n.format("EX2E.TrainingStartBody", { name: charm.name, xp })}</p>`,
-      yes: { label: game.i18n.localize("EX2E.TrainingConfirm") },
-      no:  { label: game.i18n.localize("EX2E.Cancel") },
+    const confirmed = await ex2eConfirm({
+      title: game.i18n.localize("EX2E.TrainingStartTitle"),
+      body:  `<p>${game.i18n.format("EX2E.TrainingStartBody", { name: charm.name, xp })}</p>`,
+      yes:   game.i18n.localize("EX2E.TrainingConfirm"),
+      no:    game.i18n.localize("EX2E.Cancel"),
     });
     if (!confirmed) return;
 

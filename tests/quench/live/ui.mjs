@@ -96,5 +96,43 @@ export function registerLiveUi(context) {
         assert.include(titles[1], "Older");
       });
     });
+
+    // Fails if: clicking a family pill stops narrowing the session log to that family's cards.
+    it("[LIVE-UI-06] a family pill filters the session log cards", async function () {
+      await withSetting(true, async () => {
+        await live().emit({ family: "roll", type: "roll.done", audience: [game.user.id], display: { title: "A roll" } });
+        await live().emit({ family: "attack", type: "attack.done", audience: [game.user.id], display: { title: "An attack" } });
+        await live().openLog();
+        await waitFor(() => $$("#ex2e-live-log .ex2e-live-log-card").length === 2);
+        const pill = document.querySelector("#ex2e-live-log [data-action='setFilter'][data-family='roll']");
+        assert.ok(pill, "a pill exists for the roll family");
+        pill.click();
+        await waitFor(() => $$("#ex2e-live-log .ex2e-live-log-card").length === 1);
+        assert.include(document.querySelector("#ex2e-live-log .ex2e-live-log-card").textContent, "A roll");
+        document.querySelector("#ex2e-live-log [data-action='setFilter'][data-family='all']").click();
+        await waitFor(() => $$("#ex2e-live-log .ex2e-live-log-card").length === 2);
+      });
+    });
+
+    // Fails if: Clear wipes the log without asking, or ignores a dismissed confirm.
+    it("[LIVE-UI-07] Clear asks first and keeps the log when dismissed", async function () {
+      await withSetting(true, async () => {
+        const DialogV2 = foundry.applications.api.DialogV2;
+        const original = DialogV2.confirm;
+        let asked = 0;
+        DialogV2.confirm = async () => { asked++; return false; };
+        try {
+          await live().emit({ family: "roll", type: "roll.done", audience: [game.user.id], display: { title: "Keep me" } });
+          await live().openLog();
+          await waitFor(() => $$("#ex2e-live-log .ex2e-live-log-card").length === 1);
+          document.querySelector("#ex2e-live-log [data-action='clearLog']").click();
+          await waitFor(() => asked === 1);
+          await new Promise(r => setTimeout(r, 100));
+          assert.equal($$("#ex2e-live-log .ex2e-live-log-card").length, 1, "entry survives a dismissed confirm");
+        } finally {
+          DialogV2.confirm = original;
+        }
+      });
+    });
   });
 }

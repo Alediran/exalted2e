@@ -48,7 +48,6 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     id:      "ex2e-roll-dialog",
-    tag:     "dialog",
     classes: ["exalted2e", "roll-dialog"],
     position: { width: 360, height: "auto" },
     window: {

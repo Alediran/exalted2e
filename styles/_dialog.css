@@ -19,15 +19,6 @@
   gap:            var(--ex2e-gap-md);
 }
 
-.ex2e-roll-dialog .form-footer {
-  display:         flex;
-  justify-content: center;
-  gap:             var(--ex2e-gap-md);
-  padding:         var(--ex2e-gap-md) var(--ex2e-gap-lg);
-  border-top:      1px solid var(--ex2e-gold-dark);
-  background:      var(--ex2e-bg-darkest);
-}
-
 /* ── Step 2 Defense Dialog ──────────────────────────────────────────────── */
 
 .step2-defense-dialog .defense-header {
@@ -618,31 +609,6 @@
 .flurry-dialog .flurry-preview strong { color: var(--ex2e-gold-bright); }
 
 
-.btn-roll,
-.import-footer button {
-  display:        inline-flex;
-  align-items:    center;
-  gap:            var(--ex2e-gap-sm);
-  padding:        6px 24px;
-  border:         1px solid var(--ex2e-gold-main);
-  border-radius:  20px;
-  background:     linear-gradient(135deg, var(--ex2e-bg-panel) 0%, var(--ex2e-bg-medium) 100%);
-  color:          var(--ex2e-gold-bright);
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-md);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor:         pointer;
-  transition:     all var(--ex2e-transition-fast);
-}
-
-.btn-roll:hover,
-.destiny-roll-steps button:hover:not(:disabled) {
-  background:  var(--ex2e-gold-dark);
-  box-shadow:  var(--ex2e-glow-gold);
-  transform:   translateY(-1px);
-}
-
 /* ── Excellency sections ─────────────────────────────────────────────────── */
 
 .exc-section-heading {
@@ -845,32 +811,7 @@
   border-top:     1px solid rgba(201,162,39,0.18);
 }
 
-.destiny-roll-steps button {
-  align-self:     center;
-  display:        inline-flex;
-  align-items:    center;
-  gap:            var(--ex2e-gap-sm);
-  padding:        6px 24px;
-  border:         1px solid var(--ex2e-gold-main);
-  border-radius:  20px;
-  background:     linear-gradient(135deg, var(--ex2e-bg-panel) 0%, var(--ex2e-bg-medium) 100%);
-  color:          var(--ex2e-gold-bright);
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-md);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor:         pointer;
-  transition:     all var(--ex2e-transition-fast);
-}
-
-/* merged into .btn-roll:hover above */
-
-.destiny-roll-steps button:disabled {
-  opacity: 0.4;
-  cursor:  not-allowed;
-  border-color: var(--ex2e-gold-shadow);
-  color:        var(--ex2e-text-muted);
-}
+.destiny-roll-steps .ex2e-btn { align-self: center; }
 
 .destiny-roll-steps .roll-result {
   padding:       var(--ex2e-gap-sm) var(--ex2e-gap-md);
@@ -884,55 +825,6 @@
 
 .destiny-roll-steps .roll-result strong {
   color: var(--ex2e-gold-bright);
-}
-
-/* Footer — Create Destiny button */
-
-.destiny-creation-form .form-footer {
-  display:         flex;
-  justify-content: center;
-  padding-top:     var(--ex2e-gap-md);
-  border-top:      1px solid var(--ex2e-gold-dark);
-  background:      var(--ex2e-bg-darkest);
-  margin:          0 calc(-1 * var(--ex2e-gap-lg)) calc(-1 * var(--ex2e-gap-lg));
-  padding-bottom:  var(--ex2e-gap-md);
-  padding-left:    var(--ex2e-gap-lg);
-  padding-right:   var(--ex2e-gap-lg);
-  border-radius:   0 0 var(--ex2e-border-radius-sm) var(--ex2e-border-radius-sm);
-}
-
-.destiny-creation-form .form-footer button {
-  display:        inline-flex;
-  align-items:    center;
-  gap:            var(--ex2e-gap-sm);
-  padding:        6px 32px;
-  border:         1px solid var(--ex2e-gold-main);
-  border-radius:  20px;
-  background:     linear-gradient(135deg, var(--ex2e-bg-panel) 0%, var(--ex2e-bg-medium) 100%);
-  color:          var(--ex2e-gold-bright);
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-md);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor:         pointer;
-  transition:     all var(--ex2e-transition-fast);
-}
-
-.destiny-creation-form .form-footer button:hover:not(:disabled),
-.eruption-confirm-btn:hover:not(:disabled),
-.import-footer button:hover,
-.ex2e-roll-dialog .form-footer .btn-confirm:hover,
-.countermagic-dialog .btn-confirm:hover {
-  background: var(--ex2e-gold-dark);
-  box-shadow: var(--ex2e-glow-gold);
-  transform:  translateY(-1px);
-}
-
-.destiny-creation-form .form-footer button:disabled {
-  opacity:      0.4;
-  cursor:       not-allowed;
-  border-color: var(--ex2e-gold-shadow);
-  color:        var(--ex2e-text-muted);
 }
 
 /* ── Eruption Allocation Dialog ─────────────────────────────────────── */
@@ -1041,36 +933,6 @@
   text-shadow: 0 0 6px var(--ex2e-gold-shadow);
 }
 
-.eruption-allocation-form .form-footer {
-  display:         flex;
-  justify-content: flex-end;
-  padding-top:     var(--ex2e-gap-sm);
-  border-top:      1px solid var(--ex2e-gold-shadow);
-}
-
-.eruption-confirm-btn {
-  padding:        6px 32px;
-  border:         1px solid var(--ex2e-gold-main);
-  border-radius:  20px;
-  background:     linear-gradient(135deg, var(--ex2e-bg-panel) 0%, var(--ex2e-bg-medium) 100%);
-  color:          var(--ex2e-gold-bright);
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-md);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor:         pointer;
-  transition:     all var(--ex2e-transition-fast);
-}
-
-/* merged into .destiny-creation-form .form-footer button:hover:not(:disabled) group above */
-
-.eruption-confirm-btn:disabled {
-  opacity:      0.4;
-  cursor:       not-allowed;
-  border-color: var(--ex2e-gold-shadow);
-  color:        var(--ex2e-text-muted);
-}
-
 /* ── GM Roll Pool dialog ──────────────────────────────────────────────────── */
 
 .gm-roll-pool-form .gm-roll-description-row,
@@ -1158,8 +1020,6 @@
 }
 
 /* ── Import Dialog ─────────────────────────────────────────────────────────── */
-
-/* merged into .destiny-creation-form group above */
 
 .import-controls-grid {
   display:               grid;
@@ -1316,37 +1176,6 @@
 .item-tag.tag-soak  { background: color-mix(in srgb, #3a4a7a 30%, transparent); color: #8a9ad4; border: 1px solid #3a4a7a; }
 .item-tag.tag-ess   { background: color-mix(in srgb, #5a3a7a 30%, transparent); color: #b48ad4; border: 1px solid #5a3a7a; }
 
-/* Footer */
-
-.import-footer {
-  display:         flex;
-  justify-content: center;
-  gap:             var(--ex2e-gap-md);
-  padding-top:     var(--ex2e-gap-md);
-  border-top:      1px solid var(--ex2e-gold-dark);
-  background:      var(--ex2e-bg-darkest);
-  margin:          0 calc(-1 * var(--ex2e-gap-lg)) calc(-1 * var(--ex2e-gap-lg));
-  padding-bottom:  var(--ex2e-gap-md);
-  padding-left:    var(--ex2e-gap-lg);
-  padding-right:   var(--ex2e-gap-lg);
-  border-radius:   0 0 var(--ex2e-border-radius-sm) var(--ex2e-border-radius-sm);
-}
-
-/* merged into .btn-roll above */
-
-/* merged into .destiny-creation-form .form-footer button:hover:not(:disabled) group above */
-
-.import-footer button.create-btn {
-  border-color: #5a9a5a;
-  color:        #8ad48a;
-  background:   linear-gradient(135deg, color-mix(in srgb, #2a5a2a 40%, var(--ex2e-bg-panel)) 0%, var(--ex2e-bg-medium) 100%);
-}
-
-.import-footer button.create-btn:hover {
-  background: color-mix(in srgb, #2a5a2a 60%, var(--ex2e-bg-medium));
-  box-shadow: 0 0 8px rgba(90, 154, 90, 0.5);
-}
-
 /* Sidebar toolbar button */
 
 .ex2e-import-btn {
@@ -1371,44 +1200,6 @@
   border-color: var(--ex2e-gold-main);
   color:        var(--ex2e-gold-bright);
   box-shadow:   var(--ex2e-glow-gold);
-}
-
-/* ── Shared form-footer action buttons (sorcery cast, etc.) ─────────────── */
-
-.ex2e-roll-dialog .form-footer .btn-confirm,
-.ex2e-roll-dialog .form-footer .btn-cancel,
-.countermagic-dialog .btn-confirm,
-.countermagic-dialog .btn-cancel {
-  display:        inline-flex;
-  align-items:    center;
-  gap:            var(--ex2e-gap-sm);
-  padding:        6px 24px;
-  border-radius:  20px;
-  font-family:    var(--ex2e-font-title);
-  font-size:      var(--ex2e-font-size-md);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor:         pointer;
-  transition:     all var(--ex2e-transition-fast);
-}
-
-.ex2e-roll-dialog .form-footer .btn-confirm {
-  border:     1px solid var(--ex2e-gold-main);
-  background: linear-gradient(135deg, var(--ex2e-bg-panel) 0%, var(--ex2e-bg-medium) 100%);
-  color:      var(--ex2e-gold-bright);
-}
-
-/* merged into .destiny-creation-form .form-footer button:hover:not(:disabled) group above */
-
-.ex2e-roll-dialog .form-footer .btn-cancel {
-  border:     1px solid var(--ex2e-gold-shadow);
-  background: transparent;
-  color:      var(--ex2e-text-muted);
-}
-
-.ex2e-roll-dialog .form-footer .btn-cancel:hover {
-  border-color: var(--ex2e-gold-dark);
-  color:        var(--ex2e-text-secondary);
 }
 
 /* ── Sorcery Cast Dialog content rows ───────────────────────────────────── */
@@ -1443,8 +1234,6 @@
 }
 
 /* ── Countermagic Dialog ─────────────────────────────────────────────────── */
-
-/* merged into .destiny-creation-form group above */
 
 .countermagic-dialog .spell-info {
   display:        flex;
@@ -1491,35 +1280,6 @@
   gap:       var(--ex2e-gap-sm) var(--ex2e-gap-md);
   font-size: var(--ex2e-font-size-sm);
   color:     var(--ex2e-text-secondary);
-}
-
-.countermagic-dialog .dialog-buttons {
-  display:         flex;
-  justify-content: center;
-  gap:             var(--ex2e-gap-md);
-  padding-top:     var(--ex2e-gap-sm);
-  border-top:      1px solid var(--ex2e-gold-dark);
-}
-
-/* merged into .ex2e-roll-dialog .form-footer .btn-confirm / .btn-cancel above */
-
-.countermagic-dialog .btn-confirm {
-  border:     1px solid var(--ex2e-gold-main);
-  background: linear-gradient(135deg, var(--ex2e-bg-panel) 0%, var(--ex2e-bg-medium) 100%);
-  color:      var(--ex2e-gold-bright);
-}
-
-/* merged into .destiny-creation-form .form-footer button:hover:not(:disabled) group above */
-
-.countermagic-dialog .btn-cancel {
-  border:     1px solid var(--ex2e-gold-shadow);
-  background: transparent;
-  color:      var(--ex2e-text-muted);
-}
-
-.countermagic-dialog .btn-cancel:hover {
-  border-color: var(--ex2e-gold-dark);
-  color:        var(--ex2e-text-secondary);
 }
 
 /* ── Resplendent Paradox dialog ─────────────────────────────────────────── */

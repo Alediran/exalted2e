@@ -6,6 +6,7 @@
  * of the earliest moved hook.
  */
 
+import { ex2eWait } from "../apps/ex2e-dialog.mjs";
 import { ex2eCan } from "../helpers/permissions.mjs";
 import { defaultNewCharmAbility } from "../helpers/charm-defaults.mjs";
 import { canLearnCelestialMA, canLearnSiderealMA } from "../helpers/ma-validation.mjs";
@@ -35,9 +36,9 @@ export function registerItemLifecycleHooks() {
     </label>`;
     }).join("");
 
-    const chosen = await foundry.applications.api.DialogV2.wait({
+    const chosen = await ex2eWait({
       window:      { title: game.i18n.format("EX2E.HGPickTitle", { name: item.name }) },
-      content:     `<div style="padding:8px">${rows}</div>`,
+      content:     `<div>${rows}</div>`,
       buttons:     [{
         action:    "confirm",
         label:     game.i18n.localize("EX2E.Confirm"),
@@ -74,9 +75,9 @@ export function registerItemLifecycleHooks() {
     </label>`;
     }).join("");
 
-    const chosen = await foundry.applications.api.DialogV2.wait({
+    const chosen = await ex2eWait({
       window:      { title: game.i18n.format("EX2E.SoakOptionPickTitle", { name: item.name }) },
-      content:     `<div style="padding:8px"><p>${game.i18n.localize("EX2E.SoakOptionPickPrompt")}</p>${rows}</div>`,
+      content:     `<div><p>${game.i18n.localize("EX2E.SoakOptionPickPrompt")}</p>${rows}</div>`,
       buttons:     [{
         action:    "confirm",
         label:     game.i18n.localize("EX2E.Confirm"),

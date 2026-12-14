@@ -1,5 +1,6 @@
 import { vi, describe, it, expect, afterEach } from "vitest";
 import { Step2DefenseDialog } from "../../module/dialogs/step2-defense-dialog.mjs";
+import { Ex2eDialog } from "../../module/apps/ex2e-dialog.mjs";
 import { fakeEl, fakeRoot, mockFormData } from "../_helpers/fake-dom.mjs";
 
 function setup(opts = {}, inputs = {}) {
@@ -78,37 +79,41 @@ describe("Step2DefenseDialog._onRender", () => {
   });
 });
 
-describe("Step2DefenseDialog actions", () => {
-  it("confirm resolves with checked charms and parsed excellency", async () => {
-    const { dialog, resolve } = setup();
+describe("Step2DefenseDialog._collect and base actions", () => {
+  it("_collect returns checked charms and parsed excellency", async () => {
+    const { dialog } = setup();
     dialog.element = { querySelector: sel => (sel === "form" ? {} : null) };
     dialog._charms = [{ id: "a" }, { id: "b" }];
     restore = mockFormData({ "charm-a": true, "charm-b": false, firstExcDice: "3", secondExcSucc: "x", moteType: "personal" });
-    Step2DefenseDialog.DEFAULT_OPTIONS.actions.confirm.call(dialog, {}, {});
-    expect(resolve).toHaveBeenCalledWith({
+    expect(await dialog._collect()).toEqual({
       charmIds: ["a"],
       charmActivations: [{ id: "a", motesOverride: undefined }],
       firstExcDice: 3, secondExcSucc: 0, moteType: "personal",
     });
-    expect(dialog._resolved).toBe(true);
-    expect(dialog.close).toHaveBeenCalled();
   });
 
-  it("confirm defaults moteType to peripheral and tolerates missing _charms", () => {
-    const { dialog, resolve } = setup();
+  it("_collect defaults moteType to peripheral and tolerates missing _charms", async () => {
+    const { dialog } = setup();
     dialog.element = { querySelector: () => ({}) };
     restore = mockFormData({});
-    Step2DefenseDialog.DEFAULT_OPTIONS.actions.confirm.call(dialog, {}, {});
-    expect(resolve).toHaveBeenCalledWith({
+    expect(await dialog._collect()).toEqual({
       charmIds: [], charmActivations: [], firstExcDice: 0, secondExcSucc: 0, moteType: "peripheral",
     });
   });
 
-  it("cancel resolves null, marks resolved and closes", () => {
+  it("base confirm resolves with the _collect value and closes", async () => {
     const { dialog, resolve } = setup();
-    Step2DefenseDialog.DEFAULT_OPTIONS.actions.cancel.call(dialog, {}, {});
+    dialog.element = { querySelector: () => ({}) };
+    restore = mockFormData({});
+    await Ex2eDialog.DEFAULT_OPTIONS.actions.confirm.call(dialog);
+    expect(resolve).toHaveBeenCalledWith(expect.objectContaining({ moteType: "peripheral" }));
+    expect(dialog.close).toHaveBeenCalled();
+  });
+
+  it("base cancel resolves null and closes", () => {
+    const { dialog, resolve } = setup();
+    Ex2eDialog.DEFAULT_OPTIONS.actions.cancel.call(dialog);
     expect(resolve).toHaveBeenCalledWith(null);
-    expect(dialog._resolved).toBe(true);
     expect(dialog.close).toHaveBeenCalled();
   });
 });

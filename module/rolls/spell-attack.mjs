@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "../apps/ex2e-dialog.mjs";
 import { ExaltedRoll }           from "./exalted-roll.mjs";
 import { evaluateCharmFormula }  from "../documents/item.mjs";
 import { pickTargetActor }       from "../helpers/targeting.mjs";
@@ -60,17 +61,17 @@ export async function rollSpellAttack(actor, spell) {
   const stuntOpts = [0,1,2,3].map(n =>
     `<option value="${n}">${n} — ${game.i18n.localize("EX2E.Stunt")} ${n}</option>`
   ).join("");
-  const dialogResult = await foundry.applications.api.DialogV2.prompt({
+  const dialogResult = await ex2ePrompt({
     window: { title: game.i18n.format("EX2E.SpellAttackStuntTitle", { spell: spell.name }) },
     content: `
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.Stunt")}</label>
-  <select name="stunt" style="flex:1">${stuntOpts}</select>
+  <select name="stunt">${stuntOpts}</select>
 </div>
 ${hasTargets ? `
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.SpellAttackDVTypeLabel")}</label>
-  <select name="dvType" style="flex:1">
+  <select name="dvType">
     <option value="dodge">${game.i18n.localize("EX2E.DodgeDV")}</option>
     <option value="parry">${game.i18n.localize("EX2E.ParryDV")}</option>
   </select>
