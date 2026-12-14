@@ -2,9 +2,9 @@
   {{#if header}}<p class="ex2e-live-prompt-header">{{header}}</p>{{/if}}
   <h3 class="ex2e-live-prompt-title">{{title}}</h3>
   {{#each lines}}<p class="ex2e-live-prompt-line">{{this}}</p>{{/each}}
-  <div class="ex2e-live-prompt-choices">
+  <div class="ex2e-live-prompt-choices ex2e-footer">
     {{#each choices}}
-    <button type="button" data-action="choose" data-choice="{{id}}" {{#if @root.busy}}disabled{{/if}}>{{label}}</button>
+    <button type="button" class="ex2e-btn{{#if @first}} ex2e-btn--primary{{/if}}" data-action="choose" data-choice="{{id}}" {{#if @root.busy}}disabled{{/if}}>{{label}}</button>
     {{/each}}
   </div>
 </div>

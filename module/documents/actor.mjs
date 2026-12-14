@@ -1,3 +1,4 @@
+import { ex2eConfirm } from "../apps/ex2e-dialog.mjs";
 import { EX2E } from "../config.mjs";
 import { GRACE_CASTE_ABILITIES } from "../data/actor/fairfolk-data.mjs";
 import { clampDamage, healInOrder } from "../rolls/health-math.mjs";
@@ -1223,11 +1224,13 @@ export class ExaltedActor extends Actor {
       i => i.type === "charm" && isCharmPassivelyActive(i) && i.system.convertsOverdriveToAttunement
     );
     if (hasSER && amount > 0) {
-      const toAttunement = await foundry.applications.api.DialogV2.confirm({
-        window:  { title: game.i18n.localize("EX2E.OverdriveOrAttunementTitle") },
-        content: `<p>${game.i18n.format("EX2E.OverdriveOrAttunementBody", { amount })}</p>`,
-        yes: { label: game.i18n.localize("EX2E.GainAttunementMotes"), icon: "fa-solid fa-gem"  },
-        no:  { label: game.i18n.localize("EX2E.GainOverdriveMotes"),  icon: "fa-solid fa-bolt" }
+      const toAttunement = await ex2eConfirm({
+        title:   game.i18n.localize("EX2E.OverdriveOrAttunementTitle"),
+        body:    `<p>${game.i18n.format("EX2E.OverdriveOrAttunementBody", { amount })}</p>`,
+        yes:     game.i18n.localize("EX2E.GainAttunementMotes"),
+        yesIcon: "fa-solid fa-gem",
+        no:      game.i18n.localize("EX2E.GainOverdriveMotes"),
+        noIcon:  "fa-solid fa-bolt"
       });
       if (toAttunement) {
         const cur = this.system.attunementMotes ?? 0;
@@ -1316,9 +1319,9 @@ export class ExaltedActor extends Actor {
       );
       return;
     }
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: label },
-      content: `<p>${game.i18n.format("EX2E.SuppressVirtue", { cost: result.successes, virtue: label })}</p>`
+    const confirmed = await ex2eConfirm({
+      title: label,
+      body:  `<p>${game.i18n.format("EX2E.SuppressVirtue", { cost: result.successes, virtue: label })}</p>`
     });
     if (!confirmed) return;
     await applyVirtueSuppression(this, virtueName, result.successes);
@@ -1362,9 +1365,9 @@ export class ExaltedActor extends Actor {
 
     const commitment = charm.system.essenceCommitment ?? 0;
     if (commitment > 0) {
-      const confirmed = await foundry.applications.api.DialogV2.confirm({
-        window:  { title: game.i18n.localize("EX2E.InstallCharm") },
-        content: game.i18n.format("EX2E.InstallCharmConfirm", { name: charm.name, cost: commitment }),
+      const confirmed = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.InstallCharm"),
+        body:  game.i18n.format("EX2E.InstallCharmConfirm", { name: charm.name, cost: commitment }),
       });
       if (!confirmed) return;
     }

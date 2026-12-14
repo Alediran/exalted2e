@@ -17,7 +17,6 @@ export class PurchaseConfirmDialog extends HandlebarsApplicationMixin(Applicatio
 
   static DEFAULT_OPTIONS = {
     id:       "ex2e-purchase-confirm",
-    tag:      "dialog",
     classes:  ["exalted2e", "roll-dialog"],
     position: { width: 420, height: "auto" },
     window:   { title: "EX2E.PurchaseConfirmTitle", resizable: false },

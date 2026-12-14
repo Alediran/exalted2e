@@ -3,6 +3,7 @@
  * The Circle party helpers, extracted from the main entry point.
  */
 
+import { ex2eConfirm, ex2ePrompt, ex2eWait } from "../apps/ex2e-dialog.mjs";
 import { CharmTreeDialog } from "../apps/charm-tree-dialog.mjs";
 import { ImportDialog }    from "../apps/import-dialog.mjs";
 import { _getTheCircleFolder, _isInTheCircle } from "../setup/seeders.mjs";
@@ -22,18 +23,18 @@ async function _onCirclePartyRoll() {
   const chars = await _circleCharacters();
   if (!chars.length) return;
 
-  const result = await foundry.applications.api.DialogV2.prompt({
+  const result = await ex2ePrompt({
     window: { title: game.i18n.localize("EX2E.CirclePartyRoll") },
     content: `
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.CirclePartyRollPool")}</label>
-  <select name="attribute" style="flex:1">
+  <select name="attribute">
     ${["strength","dexterity","stamina","charisma","manipulation","appearance",
        "perception","intelligence","wits"].map(a =>
       `<option value="${a}">${game.i18n.localize("EX2E.Attr" + a.charAt(0).toUpperCase() + a.slice(1))}</option>`
     ).join("")}
   </select>
-  <select name="ability" style="flex:1">
+  <select name="ability">
     ${["athletics","awareness","craft","dodge","integrity","investigation","larceny","linguistics",
        "lore","martialarts","medicine","melee","occult","performance","presence","resistance",
        "ride","sail","socialize","stealth","survival","thrown","war"].map(ab =>
@@ -65,16 +66,16 @@ async function _onCircleAwardXp() {
   const chars = await _circleCharacters();
   if (!chars.length) return;
 
-  const result = await foundry.applications.api.DialogV2.prompt({
+  const result = await ex2ePrompt({
     window: { title: game.i18n.localize("EX2E.CircleAwardXP") },
     content: `
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.CircleAwardXPAmount")}</label>
   <input type="number" name="xp" value="1" min="1" max="99" style="width:5em" autofocus>
 </div>
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.CircleAwardXPNote")}</label>
-  <input type="text" name="note" value="" style="flex:1">
+  <input type="text" name="note" value="">
 </div>`,
     ok: {
       label: game.i18n.localize("EX2E.Award"),
@@ -104,10 +105,10 @@ async function _onCircleRest() {
   const chars = await _circleCharacters();
   if (!chars.length) return;
 
-  const confirmed = await foundry.applications.api.DialogV2.confirm({
-    window:  { title: game.i18n.localize("EX2E.CircleRest") },
-    content: `<p>${game.i18n.format("EX2E.CircleRestConfirm", { n: chars.length })}</p>`,
-    yes: { label: game.i18n.localize("EX2E.CircleRest") },
+  const confirmed = await ex2eConfirm({
+    title: game.i18n.localize("EX2E.CircleRest"),
+    body:  `<p>${game.i18n.format("EX2E.CircleRestConfirm", { n: chars.length })}</p>`,
+    yes:   game.i18n.localize("EX2E.CircleRest"),
   });
   if (!confirmed) return;
 
@@ -148,23 +149,23 @@ async function _openHazardDialog(tool) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px">
       <label style="grid-column:1/-1">
         ${game.i18n.localize("EX2E.Name")}
-        <input type="text" name="hazardName" value="Hazard" style="width:100%">
+        <input type="text" name="hazardName" value="Hazard">
       </label>
       <label>
         ${game.i18n.localize("EX2E.DamagePool")}
-        <input type="text" name="damagePool" value="5" style="width:100%">
+        <input type="text" name="damagePool" value="5">
       </label>
       <label>
         ${game.i18n.localize("EX2E.DamageType")}
-        <select name="traumaType" style="width:100%">${traumaOptions}</select>
+        <select name="traumaType">${traumaOptions}</select>
       </label>
       <label>
         ${game.i18n.localize("EX2E.AreaResistDifficulty")} (0 = auto)
-        <input type="number" name="resistDifficulty" value="3" min="0" style="width:100%">
+        <input type="number" name="resistDifficulty" value="3" min="0">
       </label>
       <label>
         ${game.i18n.localize("EX2E.TerrainCost")} (1 = normal)
-        <input type="number" name="terrainCost" value="1" min="1" style="width:100%">
+        <input type="number" name="terrainCost" value="1" min="1">
       </label>
       <label style="grid-column:1/-1;display:flex;align-items:center;gap:6px">
         <input type="checkbox" name="damageOnEntry">
@@ -176,7 +177,7 @@ async function _openHazardDialog(tool) {
       </label>
     </div>`;
 
-  const config = await foundry.applications.api.DialogV2.wait({
+  const config = await ex2eWait({
     window:  { title: game.i18n.localize("EX2E.HazardConfigTitle") },
     content: formHtml,
     buttons: [
@@ -212,27 +213,27 @@ async function _openTerrainDialog() {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px">
       <label style="grid-column:1/-1">
         ${game.i18n.localize("EX2E.TerrainLabel")}
-        <input type="text" name="label" style="width:100%" placeholder="${game.i18n.localize("EX2E.TerrainModifier")}">
+        <input type="text" name="label" placeholder="${game.i18n.localize("EX2E.TerrainModifier")}">
       </label>
       <label>
         ${game.i18n.localize("EX2E.TerrainType")}
-        <select name="terrainType" style="width:100%">${typeOptions}</select>
+        <select name="terrainType">${typeOptions}</select>
       </label>
       <label>
         ${game.i18n.localize("EX2E.TerrainAccuracyBonus")}
-        <input type="number" name="accuracyBonus" value="0" min="0" style="width:100%">
+        <input type="number" name="accuracyBonus" value="0" min="0">
       </label>
       <label>
         ${game.i18n.localize("EX2E.TerrainDVBonus")}
-        <input type="number" name="dvBonus" value="0" min="0" style="width:100%">
+        <input type="number" name="dvBonus" value="0" min="0">
       </label>
       <label>
         ${game.i18n.localize("EX2E.TerrainSoakBonus")}
-        <input type="number" name="soakBonus" value="0" min="0" style="width:100%">
+        <input type="number" name="soakBonus" value="0" min="0">
       </label>
     </div>`;
 
-  const config = await foundry.applications.api.DialogV2.wait({
+  const config = await ex2eWait({
     window:  { title: game.i18n.localize("EX2E.PlaceTerrainTitle") },
     content: formHtml,
     buttons: [

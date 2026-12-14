@@ -1,8 +1,8 @@
 import { EX2E } from "../config.mjs";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+import { Ex2eDialog } from "../apps/ex2e-dialog.mjs";
 
-export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) {
+export class GmRollPoolDialog extends Ex2eDialog {
 
   static DEFAULT_OPTIONS = {
     id:       "ex2e-gm-roll-pool-dialog",
@@ -12,10 +12,6 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
       title:       "EX2E.GmRollPool",
       resizable:   false,
       minimizable: false
-    },
-    actions: {
-      confirm: GmRollPoolDialog.#onConfirm,
-      cancel:  GmRollPoolDialog.#onCancel
     }
   };
 
@@ -24,9 +20,7 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
   };
 
   constructor(options = {}, resolve) {
-    super(options);
-    this._resolve  = resolve;
-    this._resolved = false;
+    super(options, resolve);
     this._description = options.description ?? "";
     this._difficulty  = options.difficulty  ?? 1;
     // Populated during _prepareContext so #onConfirm can build trait labels.
@@ -73,9 +67,9 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
     };
   }
 
-  static async #onConfirm(event, target) {
+  async _collect() {
     const form = this.element?.querySelector("form");
-    if (!form) return;
+    if (!form) return undefined;
 
     const fd          = new foundry.applications.ux.FormDataExtended(form);
     const description = String(fd.object.description ?? "").trim();
@@ -87,7 +81,7 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
 
     if (traits.length === 0) {
       ui.notifications.warn(game.i18n.localize("EX2E.GmRollNoTraits"));
-      return;
+      return undefined;
     }
 
     const traitLabels = traits.map(t => this._traitLabelMap[t] ?? t);
@@ -98,12 +92,7 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
     // Ephemeral UI: one roll prompt per user and a GM board in the log. false = post the card as usual.
     // Loaded here (not at the top) so this module and the flow do not import each other.
     const { startGmPoolFlow } = await import("../live/gmpool-start.mjs");
-    if (await startGmPoolFlow(cardData)) {
-      this._resolved = true;
-      this._resolve(true);
-      this.close();
-      return;
-    }
+    if (await startGmPoolFlow(cardData)) return true;
 
     const content = await foundry.applications.handlebars.renderTemplate(
       "systems/exalted2e/templates/chat/gm-roll-pool-card.hbs",
@@ -116,26 +105,7 @@ export class GmRollPoolDialog extends HandlebarsApplicationMixin(ApplicationV2) 
       speaker: ChatMessage.getSpeaker({ user: game.user })
     });
 
-    this._resolved = true;
-    this._resolve(true);
-    this.close();
-  }
-
-  static #onCancel(event, target) {
-    this._resolved = true;
-    this._resolve(null);
-    this.close();
-  }
-
-  _onClose(options) {
-    if (!this._resolved) this._resolve(null);
-  }
-
-  static async prompt(options = {}) {
-    return new Promise(resolve => {
-      const dialog = new GmRollPoolDialog(options, resolve);
-      dialog.render({ force: true });
-    });
+    return true;
   }
 }
 

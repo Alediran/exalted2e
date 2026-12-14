@@ -27,12 +27,12 @@
   {{/if}}
 
   <div class="destiny-roll-steps">
-    <button type="button" data-action="runPrayerRoll" {{#unless college}}disabled{{/unless}}>
+    <button type="button" class="ex2e-btn" data-action="runPrayerRoll" {{#unless college}}disabled{{/unless}}>
       {{localize "EX2E.PrayerRoll"}} (Charisma + Performance)
     </button>
     {{#if prayerDone}}
     <div class="roll-result">Bonus dice for Effect Roll: <strong>{{bonusDice}}</strong></div>
-    <button type="button" data-action="runEffectRoll">
+    <button type="button" class="ex2e-btn" data-action="runEffectRoll">
       {{localize "EX2E.EffectRoll"}} (Essence + College + {{bonusDice}})
     </button>
     {{#if effectPoints}}
@@ -42,11 +42,11 @@
   </div>
 
   {{#if canCreate}}
-  <div class="form-footer">
-    <button type="button" data-action="createDestiny">
+  <footer class="ex2e-footer">
+    <button type="button" class="ex2e-btn ex2e-btn--primary" data-action="createDestiny">
       {{localize "EX2E.DestinyCreateButton"}}
     </button>
-  </div>
+  </footer>
   {{/if}}
 
 </form>

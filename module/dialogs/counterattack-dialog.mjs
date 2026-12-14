@@ -1,5 +1,5 @@
 import { moteCostString } from "../rolls/activation-ledger.mjs";
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+import { Ex2eDialog } from "../apps/ex2e-dialog.mjs";
 
 /**
  * CounterattackDialog — Step 9. The defender picks which Counterattack-
@@ -9,20 +9,15 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * Resolves to `{ charmId, weaponId, modeIndex }` on confirm, or `null` if
  * cancelled.
  */
-export class CounterattackDialog extends HandlebarsApplicationMixin(ApplicationV2) {
+export class CounterattackDialog extends Ex2eDialog {
 
   static DEFAULT_OPTIONS = {
     id:      "ex2e-counterattack-dialog",
-    tag:     "dialog",
     classes: ["exalted2e", "roll-dialog"],
     position: { width: 400, height: "auto" },
     window: {
       title:     "EX2E.CounterattackDialogTitle",
       resizable: false
-    },
-    actions: {
-      confirm: CounterattackDialog.#onConfirm,
-      cancel:  CounterattackDialog.#onCancel
     }
   };
 
@@ -31,9 +26,7 @@ export class CounterattackDialog extends HandlebarsApplicationMixin(ApplicationV
   };
 
   constructor(options = {}, resolve) {
-    super(options);
-    this._resolve  = resolve;
-    this._resolved = false;
+    super(options, resolve);
     this._data = {
       charms:       options.charms       ?? [],
       weaponModes:  options.weaponModes  ?? [],
@@ -56,7 +49,7 @@ export class CounterattackDialog extends HandlebarsApplicationMixin(ApplicationV
     };
   }
 
-  static #onConfirm(event, target) {
+  _collect() {
     const form = this.element.querySelector("form");
     const fd   = new foundry.applications.ux.FormDataExtended(form);
     const data = fd.object;
@@ -65,32 +58,13 @@ export class CounterattackDialog extends HandlebarsApplicationMixin(ApplicationV
     const weaponMode = data.weaponMode;  // encoded as "<weaponId>::<modeIndex>"
     if (!charmId || !weaponMode) {
       ui.notifications.warn(game.i18n.localize("EX2E.CounterattackPickRequired"));
-      return;
+      return undefined;
     }
     const [weaponId, modeIdxStr] = weaponMode.split("::");
-    this._resolved = true;
-    this._resolve({
+    return {
       charmId,
       weaponId,
       modeIndex: parseInt(modeIdxStr) || 0
-    });
-    this.close();
-  }
-
-  static #onCancel(event, target) {
-    this._resolved = true;
-    this._resolve(null);
-    this.close();
-  }
-
-  _onClose(options) {
-    if (!this._resolved) this._resolve(null);
-  }
-
-  static async prompt(options = {}) {
-    return new Promise(resolve => {
-      const dialog = new CounterattackDialog(options, resolve);
-      dialog.render({ force: true });
-    });
+    };
   }
 }

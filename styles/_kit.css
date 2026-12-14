@@ -1,0 +1,127 @@
+/* Shared UI kit. Buttons, footers, fields, sections, choice lists, notes.
+   Loaded after _components.css. Selectors for buttons use :is() so they beat
+   the `.exalted2e button:not(.header-control)` reset in _base.css. */
+
+:is(.ex2e-btn, .exalted2e button.ex2e-btn) {
+  flex:            1 1 auto;
+  min-width:       70px;
+  height:          auto;
+  min-height:      0;
+  margin:          0;
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  gap:             5px;
+  padding:         5px 8px;
+  border:          1px solid var(--ex2e-gold-dark);
+  border-radius:   3px;
+  background:      var(--ex2e-bg-medium);
+  box-shadow:      none;
+  color:           var(--ex2e-gold-main);
+  font-family:     var(--ex2e-font-title);
+  font-size:       11px;
+  line-height:     1.2;
+  letter-spacing:  0.06em;
+  text-transform:  uppercase;
+  white-space:     nowrap;
+  cursor:          pointer;
+  transition:      border-color var(--ex2e-transition-fast), color var(--ex2e-transition-fast), background var(--ex2e-transition-fast);
+}
+:is(.ex2e-btn, .exalted2e button.ex2e-btn):hover:not(:disabled) {
+  border-color: var(--ex2e-gold-bright);
+  color:        var(--ex2e-gold-bright);
+}
+:is(.ex2e-btn, .exalted2e button.ex2e-btn):focus-visible {
+  outline: 2px solid var(--ex2e-gold-bright);
+  outline-offset: 1px;
+}
+:is(.ex2e-btn--primary, .exalted2e button.ex2e-btn--primary) {
+  background:   var(--ex2e-gold-main);
+  border-color: var(--ex2e-gold-bright);
+  color:        var(--ex2e-bg-darkest);
+  font-weight:  700;
+}
+:is(.ex2e-btn--primary, .exalted2e button.ex2e-btn--primary):hover:not(:disabled) {
+  background: var(--ex2e-gold-bright);
+  color:      var(--ex2e-bg-darkest);
+}
+:is(.ex2e-btn--danger, .exalted2e button.ex2e-btn--danger) {
+  border-color: color-mix(in srgb, var(--ex2e-danger) 70%, transparent);
+  color:        color-mix(in srgb, var(--ex2e-danger) 60%, var(--ex2e-text-primary));
+}
+:is(.ex2e-btn--danger, .exalted2e button.ex2e-btn--danger):hover:not(:disabled) {
+  border-color: var(--ex2e-danger);
+  color:        var(--ex2e-text-primary);
+}
+:is(.ex2e-btn--ghost, .exalted2e button.ex2e-btn--ghost) {
+  background:   transparent;
+  border-color: transparent;
+}
+:is(.ex2e-btn--ghost, .exalted2e button.ex2e-btn--ghost):hover:not(:disabled) {
+  border-color: var(--ex2e-gold-dark);
+}
+/* Done = a one-shot action already used. `.is-reversed` is added by the
+   Reverse handlers in hooks/chat-cards.mjs. */
+:is(.ex2e-btn--done, .exalted2e button.ex2e-btn--done),
+:is(.ex2e-btn.is-reversed, .exalted2e button.ex2e-btn.is-reversed) {
+  background:   transparent;
+  border-style: dashed;
+  color:        var(--ex2e-text-muted);
+  cursor:       default;
+}
+:is(.ex2e-btn, .exalted2e button.ex2e-btn):disabled {
+  opacity: 0.45;
+  cursor:  default;
+}
+:is(.ex2e-btn--done, .exalted2e button.ex2e-btn--done):disabled, :is(.ex2e-btn.is-reversed, .exalted2e button.ex2e-btn.is-reversed):disabled { opacity: 0.8; }
+
+/* Icon-only button (Skip step). */
+:is(.ex2e-btn--icon, .exalted2e button.ex2e-btn--icon) {
+  flex:      0 0 auto;
+  min-width: 0;
+  padding:   5px 9px;
+}
+/* Unblockable / Undodgeable: the base DV shows struck through before the 0. */
+.ex2e-btn s { opacity: 0.55; }
+
+/* Footer: the button row of a dialog. Dialog-size buttons. */
+.ex2e-footer {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: var(--ex2e-gap-sm); margin-top: var(--ex2e-gap-md);
+  padding-top: var(--ex2e-gap-md); border-top: 1px solid var(--ex2e-gold-dark);
+}
+.ex2e-footer :is(.ex2e-btn, button.ex2e-btn) {
+  flex: 0 1 auto; min-width: 96px; padding: 7px 16px; font-size: 13px; border-radius: var(--ex2e-border-radius);
+}
+
+/* Field: label above control. */
+.ex2e-field { display: flex; flex-direction: column; gap: var(--ex2e-gap-xs); }
+.ex2e-field > label {
+  font-family: var(--ex2e-font-title); font-size: 10px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ex2e-text-label);
+}
+
+/* Section: titled group. */
+.ex2e-section { display: flex; flex-direction: column; gap: var(--ex2e-gap-sm); margin-block: var(--ex2e-gap-md); }
+.ex2e-section > h4 {
+  margin: 0; padding-bottom: var(--ex2e-gap-xs); border-bottom: 1px solid var(--ex2e-gold-dark);
+  font-family: var(--ex2e-font-title); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ex2e-gold-main);
+}
+
+/* Choice list: radio or checkbox rows, whole row clickable. */
+.ex2e-choice-list { display: flex; flex-direction: column; gap: 2px; }
+.ex2e-choice-list > label {
+  display: flex; align-items: center; gap: var(--ex2e-gap-sm);
+  padding: 4px 6px; border-radius: var(--ex2e-border-radius); cursor: pointer;
+}
+.ex2e-choice-list > label:hover { background: var(--ex2e-bg-hover); }
+
+/* Note: info / warning / danger callout. */
+.ex2e-note {
+  padding: 6px 10px; border-left: 3px solid var(--ex2e-gold-main);
+  background: var(--ex2e-bg-medium); color: var(--ex2e-text-secondary); font-size: 12px;
+}
+.ex2e-note--info    { border-left-color: var(--ex2e-gold-main); }
+.ex2e-note--warning { border-left-color: var(--ex2e-warning); }
+.ex2e-note--danger  { border-left-color: var(--ex2e-danger); }

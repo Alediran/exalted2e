@@ -1,6 +1,6 @@
 import { moteCostString, charmVariableCostCtx, extractCharmActivations } from "../rolls/activation-ledger.mjs";
 import { computeExcellencyBudget } from "../rolls/excellency-math.mjs";
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+import { Ex2eDialog } from "../apps/ex2e-dialog.mjs";
 
 /**
  * Step2DefenseDialog — opens when the defender clicks Dodge or Parry on an
@@ -15,20 +15,15 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  *     moteType: "personal" | "peripheral" }
  * or `null` if cancelled.
  */
-export class Step2DefenseDialog extends HandlebarsApplicationMixin(ApplicationV2) {
+export class Step2DefenseDialog extends Ex2eDialog {
 
   static DEFAULT_OPTIONS = {
     id:      "ex2e-step2-defense-dialog",
-    tag:     "dialog",
     classes: ["exalted2e", "roll-dialog"],
     position: { width: 400, height: "auto" },
     window: {
       title:     "EX2E.Step2DefenseDialogTitle",
       resizable: false
-    },
-    actions: {
-      confirm: Step2DefenseDialog.#onConfirm,
-      cancel:  Step2DefenseDialog.#onCancel
     }
   };
 
@@ -37,9 +32,7 @@ export class Step2DefenseDialog extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   constructor(options = {}, resolve) {
-    super(options);
-    this._resolve  = resolve;
-    this._resolved = false;
+    super(options, resolve);
     this._data = {
       charms:         options.charms         ?? [],
       defenseType:    options.defenseType    ?? "dodge",
@@ -82,6 +75,7 @@ export class Step2DefenseDialog extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   _onRender(context, options) {
+    super._onRender?.(context, options);
     const el             = this.element;
     const firstExcInput  = el.querySelector("[name='firstExcDice']");
     const secondExcInput = el.querySelector("[name='secondExcSucc']");
@@ -121,7 +115,7 @@ export class Step2DefenseDialog extends HandlebarsApplicationMixin(ApplicationV2
     updateTotal();
   }
 
-  static #onConfirm(event, target) {
+  _collect() {
     const form = this.element.querySelector("form");
     const fd   = new foundry.applications.ux.FormDataExtended(form);
     const data = fd.object;
@@ -129,31 +123,12 @@ export class Step2DefenseDialog extends HandlebarsApplicationMixin(ApplicationV2
     const charmActivations = extractCharmActivations(data, this._charms ?? []);
     const charmIds = charmActivations.map(a => a.id);
 
-    this._resolved = true;
-    this._resolve({
+    return {
       charmIds,
       charmActivations,
       firstExcDice:  parseInt(data.firstExcDice)  || 0,
       secondExcSucc: parseInt(data.secondExcSucc) || 0,
       moteType:      data.moteType || "peripheral"
-    });
-    this.close();
-  }
-
-  static #onCancel(event, target) {
-    this._resolved = true;
-    this._resolve(null);
-    this.close();
-  }
-
-  _onClose(options) {
-    if (!this._resolved) this._resolve(null);
-  }
-
-  static async prompt(options = {}) {
-    return new Promise(resolve => {
-      const dialog = new Step2DefenseDialog(options, resolve);
-      dialog.render({ force: true });
-    });
+    };
   }
 }

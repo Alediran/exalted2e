@@ -1,3 +1,4 @@
+import { ex2eConfirm, ex2ePrompt, ex2eWait } from "../apps/ex2e-dialog.mjs";
 import { normalizeCost, parseCostFormula, moteCostString } from "../rolls/activation-ledger.mjs";
 import { buildCharmWeaponData } from "./charm-weapon-data.mjs";
 import { getOutOfAspectSurcharge, getForeignCharmSurcharge, getCelestialMASurcharge } from "../helpers/aspect-surcharge.mjs";
@@ -118,7 +119,12 @@ export class ExaltedItem extends Item {
       // The dialog is gated on a fresh attune so programmatic attune flips
       // (cost changes, SER, drag-in, automated tests) never block on it.
       const isFreshAttune = !oldAttuned && newAttuned;
-      let chosenPool = options?.attunePool ?? this.getFlag?.("exalted2e", "attunePool") ?? null;
+      // The stored flag only applies to a cost change on an already-attuned artifact.
+      // A fresh attune must ask again: the flag is cleared on un-attune, and this
+      // guard also covers items that still carry a stale one.
+      let chosenPool = options?.attunePool
+        ?? (oldAttuned ? this.getFlag?.("exalted2e", "attunePool") : null)
+        ?? null;
 
       if (!chosenPool) {
         const peripheral = actor.system.motes.peripheral ?? { value: 0, max: 0 };
@@ -129,13 +135,13 @@ export class ExaltedItem extends Item {
         if (isFreshAttune && periAvail > 0 && persAvail > 0) {
           const periLabel = `${game.i18n.localize("EX2E.MotesPeripheral")} (${periAvail} ${game.i18n.localize("EX2E.Available")})`;
           const persLabel = `${game.i18n.localize("EX2E.MotesPersonal")} (${persAvail} ${game.i18n.localize("EX2E.Available")})`;
-          const result = await foundry.applications.api.DialogV2.prompt({
+          const result = await ex2ePrompt({
             window: { title: game.i18n.format("EX2E.AttunementPoolTitle", { name: this.name, cost: delta }) },
             content: `
 <p>${game.i18n.format("EX2E.AttunementPoolBody", { cost: delta })}</p>
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.AttunementPoolChoose")}</label>
-  <select name="pool" style="flex:1">
+  <select name="pool">
     <option value="peripheral">${periLabel}</option>
     <option value="personal">${persLabel}</option>
   </select>
@@ -145,7 +151,13 @@ export class ExaltedItem extends Item {
               callback: (_ev, button) => button.form.elements.pool?.value ?? "peripheral"
             }
           });
-          if (!result) return false; // user cancelled
+          if (!result) {
+            // User cancelled: the update is blocked, but a submitOnChange sheet
+            // still shows the checkbox ticked. Re-render so it matches the data.
+            this.sheet?.render?.();
+            this.actor?.sheet?.render?.();
+            return false;
+          }
           chosenPool = result;
         } else if (persAvail > 0 && periAvail <= 0) {
           chosenPool = "personal";
@@ -167,6 +179,10 @@ export class ExaltedItem extends Item {
       const pool     = actor.system.motes[attunePool];
       const newValue = Math.min(pool.max ?? 0, Math.max(0, (pool.value ?? 0) - delta)); // delta < 0, so subtracting a negative = adding
       await actor.update({ [`system.motes.${attunePool}.value`]: newValue });
+      // Forget the pool so the next attune asks again.
+      if (foundry.utils?.mergeObject) {
+        foundry.utils.mergeObject(changed, { flags: { exalted2e: { "-=attunePool": null } } });
+      }
     }
   }
 
@@ -367,9 +383,9 @@ export class ExaltedItem extends Item {
         );
         if (oldCharm) {
           const { deactivateForm } = await import("../combat/form-charms.mjs");
-          const confirmed = await foundry.applications.api.DialogV2.confirm({
-            window:  { title: game.i18n.localize("EX2E.FormSwapTitle") },
-            content: game.i18n.format("EX2E.FormSwapContent", {
+          const confirmed = await ex2eConfirm({
+            title: game.i18n.localize("EX2E.FormSwapTitle"),
+            body:  game.i18n.format("EX2E.FormSwapContent", {
               old: oldCharm.name,
               new: this.name
             })
@@ -425,7 +441,7 @@ export class ExaltedItem extends Item {
          min="0" max="${maxCommit === 9999 ? "" : maxCommit}" style="width:5em">
 </div>
 ${capWarning}`;
-      const result = await foundry.applications.api.DialogV2.prompt({
+      const result = await ex2ePrompt({
         window: { title: game.i18n.format("EX2E.MasteryCommitDialog", { name: this.name }) },
         content,
         ok: { callback: (_ev, button) => Math.min(maxCommit, Math.max(0, parseInt(button.form.elements.commitment.value) || 0)) }
@@ -657,7 +673,7 @@ ${capWarning}`;
           const radioHtml = allies.map(a =>
             `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
           ).join("");
-          const pickedId = await foundry.applications.api.DialogV2.prompt({
+          const pickedId = await ex2ePrompt({
             window:  { title: game.i18n.localize("EX2E.SelectAllyTitle") },
             content: `<p>${game.i18n.localize("EX2E.SelectAllyPrompt")}</p><form>${radioHtml}</form>`,
             ok: {
@@ -707,7 +723,7 @@ ${capWarning}`;
           <label>${game.i18n.localize("EX2E.EssenceRating")}</label>
           <input type="number" name="essenceRating" value="1" min="1" max="10" style="width:60px">
         </div>`;
-      const result = await foundry.applications.api.DialogV2.prompt({
+      const result = await ex2ePrompt({
         window:  { title: game.i18n.localize("EX2E.CapturesMaladosTitle") },
         content: html,
         ok: {
@@ -746,7 +762,7 @@ ${capWarning}`;
           const allyRadio = allies.map(a =>
             `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
           ).join("");
-          const result = await foundry.applications.api.DialogV2.prompt({
+          const result = await ex2ePrompt({
             window:  { title: game.i18n.localize("EX2E.TransfersMaladosTitle") },
             content: `<p><b>${game.i18n.localize("EX2E.SelectMaladosPrompt")}</b></p>
               <form>${maladosRadio}</form>
@@ -789,14 +805,14 @@ ${capWarning}`;
         const allyRadio = allies.map(a =>
           `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
         ).join("");
-        const result = await foundry.applications.api.DialogV2.prompt({
+        const result = await ex2ePrompt({
           window:  { title: game.i18n.localize("EX2E.GrantBackgroundTitle") },
           content: `<p><b>${game.i18n.localize("EX2E.SelectAllyPrompt")}</b></p>
             <form>${allyRadio}</form>
             <hr>
             <div class="form-group" style="margin-top:8px">
               <label>${game.i18n.localize("EX2E.BackgroundName")}</label>
-              <input type="text" name="bgName" style="width:100%">
+              <input type="text" name="bgName">
             </div>
             <div class="form-group" style="margin-top:6px">
               <label>${game.i18n.localize("EX2E.Rating")}</label>
@@ -846,10 +862,10 @@ ${capWarning}`;
         ui.notifications.warn(game.i18n.localize("EX2E.NoNpcsFound"));
       } else {
         const opts = npcs.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
-        const pickedId = await foundry.applications.api.DialogV2.prompt({
+        const pickedId = await ex2ePrompt({
           window:  { title: game.i18n.localize("EX2E.LinkNpcTitle") },
           content: `<p>${game.i18n.localize("EX2E.LinkNpcPrompt")}</p>
-            <select name="npcId" style="width:100%">${opts}</select>`,
+            <div class="ex2e-field"><select name="npcId">${opts}</select></div>`,
           ok: {
             callback: (_event, _button, dialog) =>
               dialog.element.querySelector("select[name='npcId']")?.value ?? null
@@ -1184,13 +1200,13 @@ ${capWarning}`;
 
     // XP is irrecoverable in-world — confirm before touching anything.
     if (!skipXpConfirm && xpCost > 0) {
-      const confirmed = await foundry.applications.api.DialogV2.confirm({
-        window: { title: game.i18n.localize("EX2E.CharmXPConfirmTitle") },
-        content: `<p>${game.i18n.format("EX2E.CharmXPConfirmBody", {
+      const confirmed = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.CharmXPConfirmTitle"),
+        body: `<p>${game.i18n.format("EX2E.CharmXPConfirmBody", {
           name: this.name, xp: xpCost
         })}</p>`,
-        yes: { label: game.i18n.localize("EX2E.Confirm"), icon: "fa-solid fa-check" },
-        no:  { label: game.i18n.localize("EX2E.Cancel"),  icon: "fa-solid fa-xmark"  }
+        yes: game.i18n.localize("EX2E.Confirm"), yesIcon: "fa-solid fa-check",
+        no:  game.i18n.localize("EX2E.Cancel"),  noIcon:  "fa-solid fa-xmark"
       });
       if (!confirmed) return null;
     }
@@ -1203,10 +1219,10 @@ ${capWarning}`;
 
       let newEntry = null;
       if (allOptions.length === 0) {
-        const customLabel = await foundry.applications.api.DialogV2.prompt({
+        const customLabel = await ex2ePrompt({
           window:  { title: game.i18n.localize("EX2E.FoiCustomLabel") },
-          content: `<div class="field-group"><label>${game.i18n.localize("EX2E.FoiCustomLabel")}</label>
-                    <input type="text" name="result" value="" style="width:100%" autofocus></div>`,
+          content: `<div class="ex2e-field"><label>${game.i18n.localize("EX2E.FoiCustomLabel")}</label>
+                    <input type="text" name="result" value="" autofocus></div>`,
           ok: { label: game.i18n.localize("EX2E.Confirm"), icon: "fa-solid fa-check" }
         });
         if (!customLabel) return null;
@@ -1219,9 +1235,9 @@ ${capWarning}`;
         return null;
       } else {
         const options = available.map(o => `<option value="${o.key}">${o.label}</option>`).join("");
-        const selectedKey = await foundry.applications.api.DialogV2.prompt({
+        const selectedKey = await ex2ePrompt({
           window:  { title: game.i18n.localize("EX2E.FoiSelectPrompt") },
-          content: `<div class="field-group"><label>${game.i18n.localize("EX2E.FoiSelectPrompt")}</label>
+          content: `<div class="ex2e-field"><label>${game.i18n.localize("EX2E.FoiSelectPrompt")}</label>
                     <select name="result">${options}</select></div>`,
           ok: { label: game.i18n.localize("EX2E.Confirm"), icon: "fa-solid fa-check" }
         });
@@ -1288,9 +1304,9 @@ ${capWarning}`;
     if (!parsed?.gossamerVar) return parsed?.gossamer ?? 0;
     const actor   = this.actor;
     const current = actor?.system?.gossamer?.value ?? 0;
-    const result  = await foundry.applications.api.DialogV2.wait({
+    const result  = await ex2eWait({
       window:  { title: game.i18n.format("EX2E.VariableGossamerPromptTitle", { name: this.name }) },
-      content: `<div style="padding:8px">
+      content: `<div>
         <p>${game.i18n.localize("EX2E.SelectGossamerPrompt")}</p>
         <div class="form-group">
           <label>${game.i18n.localize("EX2E.Gossamer")}</label>
@@ -1340,11 +1356,11 @@ ${capWarning}`;
         const opt    = available[0];
         const label  = opt.label ?? moteCostString(opt.cost);
         const prefix = opt.relative ? "+" : "";
-        const confirmed = await foundry.applications.api.DialogV2.confirm({
-          window:  { title: game.i18n.format("EX2E.SurchargeConfirmTitle", { name: this.name }) },
-          content: `<p>${game.i18n.format("EX2E.SurchargeConfirmBody", { cost: prefix + label })}</p>`,
-          yes: { label: game.i18n.localize("EX2E.Confirm"), icon: "fa-solid fa-check" },
-          no:  { label: game.i18n.localize("EX2E.Skip"),   icon: "fa-solid fa-xmark"  }
+        const confirmed = await ex2eConfirm({
+          title: game.i18n.format("EX2E.SurchargeConfirmTitle", { name: this.name }),
+          body:  `<p>${game.i18n.format("EX2E.SurchargeConfirmBody", { cost: prefix + label })}</p>`,
+          yes: game.i18n.localize("EX2E.Confirm"), yesIcon: "fa-solid fa-check",
+          no:  game.i18n.localize("EX2E.Skip"),    noIcon:  "fa-solid fa-xmark"
         });
         if (confirmed) { selectedMotes += opt.cost.motes; surchargeExtra = opt.cost; }
       } else if (available.length > 1) {
@@ -1356,9 +1372,9 @@ ${capWarning}`;
             <input class="ex2e-radio" type="radio" name="surcharge" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(prefix + label)}
           </label>`;
         }).join("");
-        const optIdx = await foundry.applications.api.DialogV2.wait({
+        const optIdx = await ex2eWait({
           window:  { title: game.i18n.format("EX2E.SurchargeConfirmTitle", { name: this.name }) },
-          content: `<div style="padding:8px">${rows}</div>`,
+          content: `<div>${rows}</div>`,
           buttons: [
             { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
               callback: (_ev, _btn, dialog) => parseInt(dialog.element.querySelector("input[name=surcharge]:checked")?.value ?? "0", 10) },
@@ -1383,9 +1399,9 @@ ${capWarning}`;
           <input class="ex2e-radio" type="radio" name="tier" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(t.label || String(t.moteCost) + "m")} (${t.moteCost}m)
         </label>`
       ).join("");
-      const tierId = await foundry.applications.api.DialogV2.wait({
+      const tierId = await ex2eWait({
         window:  { title: game.i18n.format("EX2E.VariableMotePromptTitle", { name: this.name }) },
-        content: `<div style="padding:8px"><p>${game.i18n.localize("EX2E.SelectTierPrompt")}</p>${tierRows}</div>`,
+        content: `<div><p>${game.i18n.localize("EX2E.SelectTierPrompt")}</p>${tierRows}</div>`,
         buttons: [
           { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
             callback: (_ev, _btn, dialog) => parseInt(dialog.element.querySelector("input[name=tier]:checked")?.value ?? "0", 10) },
@@ -1408,9 +1424,9 @@ ${capWarning}`;
       const rateN       = isPerUnit ? (moteVar.rateN ?? 1) : 1;
       const rateNote    = rateN > 1 ? ` (${rate}m per ${rateN} ${unitLabel})` : ` (${rate}m/${unitLabel})`;
 
-      const units = await foundry.applications.api.DialogV2.wait({
+      const units = await ex2eWait({
         window:  { title: game.i18n.format("EX2E.VariableMotePromptTitle", { name: this.name }) },
-        content: `<div style="padding:8px">
+        content: `<div>
           <p>${game.i18n.format("EX2E.SelectUnitsPrompt", { unit: foundry.utils.escapeHTML(unitLabel), cost: rate })}${rateNote}</p>
           <div class="form-group">
             <label>${foundry.utils.escapeHTML(unitLabel)}</label>
@@ -1640,11 +1656,11 @@ ${capWarning}`;
       ${foiNote}
     `;
 
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: game.i18n.format("EX2E.ComboPreflightTitle", { name: this.name }) },
-      content,
-      yes: { label: game.i18n.localize("EX2E.ComboActivate"), icon: "fa-solid fa-bolt" },
-      no:  { label: game.i18n.localize("EX2E.Cancel"),        icon: "fa-solid fa-xmark" }
+    const confirmed = await ex2eConfirm({
+      title: game.i18n.format("EX2E.ComboPreflightTitle", { name: this.name }),
+      body:  content,
+      yes: game.i18n.localize("EX2E.ComboActivate"), yesIcon: "fa-solid fa-bolt",
+      no:  game.i18n.localize("EX2E.Cancel"),        noIcon:  "fa-solid fa-xmark"
     });
     if (!confirmed) return { success: false, activatedCharms: [] };
 

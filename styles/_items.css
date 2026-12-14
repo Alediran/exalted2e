@@ -468,7 +468,7 @@ body.ex2e-light-mode .exalted2e.item.charm[data-exalt-type="mortal"]      { --ex
 
 
 .charm-prereq-missing {
-  color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
   margin-right: 4px;
   font-size: 11px;
 }
@@ -718,7 +718,7 @@ details.charm-group > summary.charm-group-header {
 }
 
 .exalted2e.item.martial-arts-style .weapon-tags li button:hover {
-  color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
 }
 
 .exalted2e.item.martial-arts-style .add-weapon-row {
@@ -1178,11 +1178,11 @@ details.charm-group > summary.charm-group-header {
 }
 .exalted2e.item.generic .manse-cp-breakdown.budget-over,
 .exalted2e.item.generic .manse-effective-hs.budget-over {
-  color:       var(--ex2e-dmg-lethal, #c0392b);
+  color:       var(--ex2e-danger);
   font-weight: bold;
 }
 .exalted2e.item.generic .manse-powers-table tr.power-over-cap td {
-  color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
 }
 
 .exalted2e.item.generic .manse-power select[multiple] { min-height: 5em; width: 100%; }
@@ -1191,7 +1191,7 @@ details.charm-group > summary.charm-group-header {
 .exalted2e.item.generic .mpw-status-cell { white-space: nowrap; display: flex; align-items: center; gap: var(--ex2e-gap-sm); }
 .exalted2e.item.generic .mpw-status { font-family: var(--ex2e-font-ui); font-size: var(--ex2e-font-size-xs); text-transform: uppercase; letter-spacing: 0.04em; }
 .exalted2e.item.generic .mpw-status.designed { color: var(--ex2e-success, #2e8b57); }
-.exalted2e.item.generic .mpw-status.damaged  { color: var(--ex2e-dmg-lethal, #c0392b); }
+.exalted2e.item.generic .mpw-status.damaged  { color: var(--ex2e-danger); }
 .exalted2e.item.generic .mpw-status.pending  { color: var(--ex2e-text-muted); }
 .exalted2e.item.generic .manse-construction-section .manse-construction-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0; font-size: var(--ex2e-font-size-sm); }
 .exalted2e.item.generic .manse-construction-section .manse-construction-row input[type="number"] { background: var(--ex2e-bg-medium); border: 1px solid var(--ex2e-gold-dark); border-radius: var(--ex2e-border-radius-sm); color: var(--ex2e-text-primary); text-align: center; }
@@ -1746,3 +1746,10 @@ details.charm-group > summary.charm-group-header {
 }
 
 .exalted2e .item-row:has(> .item-sockets) > .item-name { flex: 0 1 auto; }
+
+/* Generic item sheet (hearthstone etc.): the description editor fills the window instead of leaving empty space below it. */
+.exalted2e.item.generic .generic-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.exalted2e.item.generic .generic-body > .editor-container { flex: 1; display: flex; flex-direction: column; min-height: 120px; }
+.exalted2e.item.generic .generic-body .ex2e-desc-langs { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.exalted2e.item.generic .generic-body .ex2e-desc-editor:not([hidden]) { flex: 1; display: flex; min-height: 0; }
+.exalted2e.item.generic .generic-body .ex2e-desc-editor prose-mirror { flex: 1; min-height: 0; }

@@ -8,7 +8,6 @@ export class AddSpecialtyDialog extends HandlebarsApplicationMixin(ApplicationV2
 
   static DEFAULT_OPTIONS = {
     id:      "ex2e-add-specialty-dialog",
-    tag:     "dialog",
     classes: ["exalted2e", "roll-dialog"],
     position: { width: 320, height: "auto" },
     window: {

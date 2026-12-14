@@ -151,6 +151,7 @@ export const TAG_AREAS = {
   "UI-CHARMTREE": { folder: "ui", file: "charm-tree-dialog.mjs", meaning: "Charm tree builder, dialog and Fair Folk support" },
   "UI-CHARMTREEACT": { folder: "ui", file: "charm-tree-dialog-actions.mjs", meaning: "Charm tree dialog actions: selects, MA groups, card click, Learn and XP confirm" },
   "UI-DIALOGS": { folder: "ui", file: "dialog-shells.mjs", meaning: "Dialog shells render" },
+  "UI-KIT": { folder: "ui", file: "kit.mjs", meaning: "Shared UI kit: ex2eConfirm, ex2ePick, kit button styles, live prompt buttons, GM pool dialog" },
   "UI-STYLES": { folder: "ui", file: "computed-styles.mjs", meaning: "Computed style token resolution" },
   "VIRTUE-CHANNEL": { folder: "virtue", file: "channeling.mjs", meaning: "Virtue channeling: Willpower and virtue spend on rolls and attacks" },
   "VIRTUE-LIMITBREAK": { folder: "virtue", file: "limit-break.mjs", meaning: "Limit Break card, resolve, break effect active effect" },

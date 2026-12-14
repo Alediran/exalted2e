@@ -1,3 +1,4 @@
+import { ex2eConfirm, ex2ePrompt } from "../../apps/ex2e-dialog.mjs";
 import { EX2E }          from "../../config.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
 import { ExaltedRoll }   from "../../rolls/exalted-roll.mjs";
@@ -1484,10 +1485,11 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const itemId = target.closest("[data-item-id]")?.dataset.itemId;
     const item   = this.document.items.get(itemId);
     if (!item) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize("EX2E.DeleteItemConfirm").replace("{name}", item.name) },
-      yes: { label: game.i18n.localize("Yes"), icon: "fa-solid fa-trash" },
-      no:  { label: game.i18n.localize("No"),  icon: "fa-solid fa-times" }
+    const confirmed = await ex2eConfirm({
+      title:   game.i18n.localize("EX2E.DeleteItemConfirm").replace("{name}", item.name),
+      danger:  true,
+      yesIcon: "fa-solid fa-trash",
+      noIcon:  "fa-solid fa-times"
     });
     if (confirmed) await item.delete();
   }
@@ -1579,13 +1581,14 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const entry = log[idx];
     if (!entry) return;
 
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: game.i18n.localize("EX2E.Delete") },
-      content: `<p>${game.i18n.format("EX2E.PurchaseLogDeleteConfirm", {
+    const confirmed = await ex2eConfirm({
+      title: game.i18n.localize("EX2E.Delete"),
+      body:  `<p>${game.i18n.format("EX2E.PurchaseLogDeleteConfirm", {
         xp: entry.xpCost
       })}</p>`,
-      yes: { label: game.i18n.localize("EX2E.Delete"), icon: "fa-solid fa-trash" },
-      no:  { label: game.i18n.localize("Cancel"),     icon: "fa-solid fa-xmark"  }
+      danger: true,
+      yes: game.i18n.localize("EX2E.Delete"), yesIcon: "fa-solid fa-trash",
+      no:  game.i18n.localize("Cancel"),      noIcon:  "fa-solid fa-xmark"
     });
     if (!confirmed) return;
 
@@ -1671,10 +1674,11 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const effectId = target.closest("[data-effect-id]")?.dataset.effectId;
     const effect   = this.document.effects.get(effectId);
     if (!effect) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize("EX2E.DeleteEffectConfirm").replace("{name}", effect.name) },
-      yes: { label: game.i18n.localize("Yes"), icon: "fa-solid fa-trash" },
-      no:  { label: game.i18n.localize("No"),  icon: "fa-solid fa-times" }
+    const confirmed = await ex2eConfirm({
+      title:   game.i18n.localize("EX2E.DeleteEffectConfirm").replace("{name}", effect.name),
+      danger:  true,
+      yesIcon: "fa-solid fa-trash",
+      noIcon:  "fa-solid fa-times"
     });
     if (confirmed) await effect.delete();
   }
@@ -1835,9 +1839,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const locked = !!this.actor.system.purchaseLocked;
     if (locked) {
       const cost = priceAlchemicalCharmSlot("dedicated").xp;
-      const confirmed = await foundry.applications.api.DialogV2.confirm({
-        window:  { title: game.i18n.localize("EX2E.SlotAddDedicated") },
-        content: game.i18n.format("EX2E.SlotAddDedicatedConfirm", { cost }),
+      const confirmed = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.SlotAddDedicated"),
+        body:  game.i18n.format("EX2E.SlotAddDedicatedConfirm", { cost }),
       });
       if (!confirmed) return;
       await this.actor.update({
@@ -1855,9 +1859,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const locked = !!this.actor.system.purchaseLocked;
     if (locked) {
       const cost = priceAlchemicalCharmSlot("general").xp;
-      const confirmed = await foundry.applications.api.DialogV2.confirm({
-        window:  { title: game.i18n.localize("EX2E.SlotAddGeneral") },
-        content: game.i18n.format("EX2E.SlotAddGeneralConfirm", { cost }),
+      const confirmed = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.SlotAddGeneral"),
+        body:  game.i18n.format("EX2E.SlotAddGeneralConfirm", { cost }),
       });
       if (!confirmed) return;
       await this.actor.update({
@@ -1875,9 +1879,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const locked = !!this.actor.system.purchaseLocked;
     if (locked) {
       const cost = priceAlchemicalCharmSlot("upgrade").xp;
-      const confirmed = await foundry.applications.api.DialogV2.confirm({
-        window:  { title: game.i18n.localize("EX2E.SlotUpgrade") },
-        content: game.i18n.format("EX2E.SlotUpgradeConfirm", { cost }),
+      const confirmed = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.SlotUpgrade"),
+        body:  game.i18n.format("EX2E.SlotUpgradeConfirm", { cost }),
       });
       if (!confirmed) return;
       await this.actor.update({
@@ -2008,7 +2012,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const content = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
       itemDescription(item), { secrets: item.isOwner, relativeTo: item }
     );
-    await foundry.applications.api.DialogV2.prompt({
+    await ex2ePrompt({
       window: { title: item.name },
       content,
       ok: { label: game.i18n.localize("Close") }
@@ -2030,7 +2034,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       { virtues }
     );
 
-    const result = await foundry.applications.api.DialogV2.prompt({
+    const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.RollActOfVillainy") },
       content,
       ok: {
@@ -2132,7 +2136,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return;
     }
 
-    const description = await foundry.applications.api.DialogV2.prompt({
+    const description = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SanctifyOath") },
       content: `<div style="margin-bottom:4px"><label>${game.i18n.localize("EX2E.OathDescription")}</label></div>
                 <input name="description" type="text"
@@ -2170,9 +2174,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return;
     }
 
-    const chosenId = await foundry.applications.api.DialogV2.prompt({
+    const chosenId = await ex2ePrompt({
       window:      { title: game.i18n.localize("EX2E.SelectHearthstone") },
-      content:     `<div style="padding:8px"><select name="stoneId" style="width:100%">
+      content:     `<div class="ex2e-field"><select name="stoneId">
         ${available.map(s => `<option value="${s.id}">${s.name} (★${s.system.rating})</option>`).join("")}
       </select></div>`,
       ok:          {
@@ -2272,7 +2276,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <input type="checkbox" name="isPerfect">
       </div>`;
 
-    const result = await foundry.applications.api.DialogV2.prompt({
+    const result = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.CraftingNewProject") },
       content,
       ok: {
@@ -2357,7 +2361,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <input type="text" name="material" placeholder="${game.i18n.localize("EX2E.ArtifactMaterialPlaceholder")}">
       </div>`;
 
-    const result = await foundry.applications.api.DialogV2.prompt({
+    const result = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.ArtifactNewProject") },
       content,
       ok: {
@@ -2389,9 +2393,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const project   = (actor.system.artifactProjects ?? []).find(p => p.id === projectId);
     if (!project || project.status !== "active") return;
     if (!project.hasIngredients) {
-      const proceed = await foundry.applications.api.DialogV2.confirm({
-        window:  { title: game.i18n.localize("EX2E.ArtifactIngredientsWarnTitle") },
-        content: `<p>${game.i18n.localize("EX2E.ArtifactIngredientsWarnBody")}</p>`,
+      const proceed = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.ArtifactIngredientsWarnTitle"),
+        body:  `<p>${game.i18n.localize("EX2E.ArtifactIngredientsWarnBody")}</p>`,
       });
       if (!proceed) return;
     }
@@ -2433,7 +2437,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const options = sceneVehicles
       .map(v => `<option value="${v.id}">${v.name}</option>`)
       .join("");
-    const selected = await foundry.applications.api.DialogV2.prompt({
+    const selected = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.MountSection") },
       content: `<div class="form-group">
         <label>${game.i18n.localize("EX2E.MountSelectVehicle")}</label>
@@ -2574,7 +2578,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       : 0;
     if (!difficulty) return;
 
-    const specialtyDice = await foundry.applications.api.DialogV2.prompt({
+    const specialtyDice = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.FatigueRollTitle") },
       content: `<form>
         <div class="form-group">
@@ -2633,11 +2637,11 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const { computeXpCost } = await import("../../helpers/xp-costs.mjs");
     const xp = computeXpCost(actor, { kind: "item", item: charm }).xp ?? 0;
 
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window:  { title: game.i18n.localize("EX2E.TrainingStartTitle") },
-      content: `<p>${game.i18n.format("EX2E.TrainingStartBody", { name: charm.name, xp })}</p>`,
-      yes: { label: game.i18n.localize("EX2E.TrainingConfirm") },
-      no:  { label: game.i18n.localize("EX2E.Cancel") },
+    const confirmed = await ex2eConfirm({
+      title: game.i18n.localize("EX2E.TrainingStartTitle"),
+      body:  `<p>${game.i18n.format("EX2E.TrainingStartBody", { name: charm.name, xp })}</p>`,
+      yes:   game.i18n.localize("EX2E.TrainingConfirm"),
+      no:    game.i18n.localize("EX2E.Cancel"),
     });
     if (!confirmed) return;
 
@@ -2676,7 +2680,6 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onAddCripplingInjury() {
-    const { DialogV2 } = foundry.applications.api;
     const typeOptions = [
       ["arm-left",  "EX2E.CripplingTypeArmLeft"],
       ["arm-right", "EX2E.CripplingTypeArmRight"],
@@ -2702,7 +2705,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       </div>
     </div>`;
 
-    const result = await DialogV2.prompt({
+    const result = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.CripplingInjuryAdd") },
       content,
       ok: { label: game.i18n.localize("EX2E.CripplingInjuryAdd"), icon: "fa-solid fa-plus",

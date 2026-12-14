@@ -1,6 +1,7 @@
 // module/dialogs/permissions-config-dialog.mjs
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+import { ex2eConfirm } from "../apps/ex2e-dialog.mjs";
 import {
   PERMISSION_DEFAULTS,
   PERMISSION_KEY_ORDER
@@ -80,11 +81,11 @@ export class PermissionsConfigDialog extends HandlebarsApplicationMixin(Applicat
   }
 
   static async #onReset(event, target) {
-    const proceed = await foundry.applications.api.DialogV2.confirm({
-      window:      { title: "EX2E.PermissionsResetTitle" },
-      content:     `<p>${game.i18n.localize("EX2E.PermissionsResetPrompt")}</p>`,
-      rejectClose: false,
-      modal:       true
+    const proceed = await ex2eConfirm({
+      title:  game.i18n.localize("EX2E.PermissionsResetTitle"),
+      body:   `<p>${game.i18n.localize("EX2E.PermissionsResetPrompt")}</p>`,
+      danger: true,
+      modal:  true
     });
     if (!proceed) return;
     await game.settings.set("exalted2e", "permissions", {});

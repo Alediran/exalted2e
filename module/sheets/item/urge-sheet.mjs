@@ -1,3 +1,4 @@
+import { ex2eConfirm } from "../../apps/ex2e-dialog.mjs";
 import { editImageAction } from "../_edit-image.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
 
@@ -73,10 +74,11 @@ export class UrgeSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const effectId = target.closest("[data-effect-id]")?.dataset.effectId;
     const effect   = this.document.effects.get(effectId);
     if (!effect) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize("EX2E.DeleteEffectConfirm").replace("{name}", effect.name) },
-      yes: { label: game.i18n.localize("Yes"), icon: "fa-solid fa-trash" },
-      no:  { label: game.i18n.localize("No"),  icon: "fa-solid fa-times" }
+    const confirmed = await ex2eConfirm({
+      title:   game.i18n.localize("EX2E.DeleteEffectConfirm").replace("{name}", effect.name),
+      danger:  true,
+      yesIcon: "fa-solid fa-trash",
+      noIcon:  "fa-solid fa-times"
     });
     if (confirmed) await effect.delete();
   }

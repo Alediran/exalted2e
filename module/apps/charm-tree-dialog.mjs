@@ -1,3 +1,4 @@
+import { ex2eConfirm } from "./ex2e-dialog.mjs";
 import { matchesFilter, deduplicateCharms, buildTree, splitIntoBranches, getCharmState, getPipData, getVirtualNodeState } from '../helpers/charm-tree-builder.mjs';
 import { renderTree, drawConnectors } from '../helpers/charm-tree-renderer.mjs';
 
@@ -446,9 +447,9 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const uid = charm.system?.charmUid ?? charm.id;
 
     if (state === 'purchasable' && xpCost > 0) {
-      const confirmed = await foundry.applications.api.DialogV2.confirm({
-        window: { title: game.i18n.localize('EX2E.CharmTree.Learn') },
-        content: `<p>Spend ${xpCost} XP to learn ${charm.name}?</p>`,
+      const confirmed = await ex2eConfirm({
+        title: game.i18n.localize('EX2E.CharmTree.Learn'),
+        body: `<p>${game.i18n.format('EX2E.CharmTree.LearnConfirm', { xp: xpCost, name: charm.name })}</p>`,
       });
       if (!confirmed) return;
     }

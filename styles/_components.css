@@ -225,7 +225,7 @@
   transition: background var(--ex2e-transition-fast);
 }
 .limit-pip.filled {
-  background:   #c0392b;
+  background:   var(--ex2e-danger);
   border-color: #e74c3c;
   box-shadow:   0 0 4px rgba(231,76,60,0.5);
 }
@@ -779,10 +779,6 @@
 
 .ex2e-purchase-confirm-dialog .purchase-overdraft {
   margin: 6px 0;
-  padding: 4px 6px;
-  color: var(--ex2e-dmg-lethal, #c0392b);
-  font-weight: 600;
-  font-size: 12px;
 }
 
 /* ── Purchase Log table (Experience tab) ─────────────────────────────── */
@@ -801,7 +797,7 @@
 }
 
 .purchase-log-table .xp-overdraft {
-  color: var(--ex2e-dmg-lethal, #c0392b);
+  color: var(--ex2e-danger);
   font-weight: 600;
 }
 
@@ -867,19 +863,8 @@
 .ex2e-xp-costs-config-body input[type="number"] {
   text-align: right;
 }
-.ex2e-xp-costs-config .form-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
+.ex2e-xp-costs-config .ex2e-footer {
   flex: 0 0 auto;          /* pin to the bottom even when content scrolls */
-}
-.ex2e-xp-costs-config .form-footer button.ex2e-danger {
-  background: rgba(180, 40, 40, 0.15);
-  border-color: rgba(180, 40, 40, 0.4);
-}
-.ex2e-xp-costs-config .form-footer button.ex2e-danger:hover {
-  background: rgba(180, 40, 40, 0.3);
 }
 
 /* ── Permissions Config Dialog ─────────────────────────────────────── */
@@ -926,19 +911,8 @@
   font-size: 0.8rem;
   color: var(--color-text-dark-secondary, #6a5a4a);
 }
-.ex2e-permissions-config .form-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
+.ex2e-permissions-config .ex2e-footer {
   flex: 0 0 auto;          /* pin to the bottom even when content scrolls */
-}
-.ex2e-permissions-config .form-footer button.ex2e-danger {
-  background: rgba(180, 40, 40, 0.15);
-  border-color: rgba(180, 40, 40, 0.4);
-}
-.ex2e-permissions-config .form-footer button.ex2e-danger:hover {
-  background: rgba(180, 40, 40, 0.3);
 }
 
 /* ── Action Bar Config Dialog ──────────────────────────────────────── */
@@ -1028,15 +1002,8 @@
   cursor: pointer;
 }
 .ex2e-action-bar-config-body .ex2e-pin-arrow:hover { color: var(--ex2e-gold-bright); }
-.ex2e-action-bar-config .form-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
+.ex2e-action-bar-config .ex2e-footer {
   flex: 0 0 auto;
-}
-.ex2e-action-bar-config .form-footer button[type="submit"] {
-  color: var(--ex2e-gold-bright);
-  border-color: var(--ex2e-gold-mid);
 }
 
 /* Pinned-actions menu relocated directly under the Combat Action Bar Style
@@ -1098,14 +1065,6 @@
   outline:      none;
   box-shadow:   var(--ex2e-glow-gold);
 }
-.ex2e-native-ma-styles-config .form-footer {
-  display:         flex;
-  justify-content: flex-end;
-  padding-top:     var(--ex2e-gap-sm);
-  border-top:      1px solid var(--ex2e-gold-dark);
-  flex:            0 0 auto;
-}
-.ex2e-native-ma-styles-config .form-footer button[type="submit"] {
-  color:        var(--ex2e-gold-bright);
-  border-color: var(--ex2e-gold-mid);
+.ex2e-native-ma-styles-config .ex2e-footer {
+  flex: 0 0 auto;
 }

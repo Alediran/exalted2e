@@ -1,17 +1,17 @@
 <form class="ex2e-purchase-confirm-dialog" autocomplete="off">
   <div class="dialog-content">
 
-    <div class="field-group">
+    <div class="field-group ex2e-field">
       <label>{{localize "EX2E.PurchaseConfirmTrait"}}</label>
       <div class="readonly-value">{{traitLabel}}</div>
     </div>
 
-    <div class="field-group">
+    <div class="field-group ex2e-field">
       <label>{{localize "EX2E.PurchaseConfirmChange"}}</label>
       <div class="readonly-value">{{oldValue}} → {{newValue}}</div>
     </div>
 
-    <div class="field-group">
+    <div class="field-group ex2e-field">
       <label>{{localize "EX2E.PurchaseConfirmXPCost"}}</label>
       <input type="number" name="xpCost" value="{{initialXp}}" min="0" step="1" autofocus>
       {{#if stubHint}}
@@ -19,20 +19,20 @@
       {{/if}}
     </div>
 
-    <div class="purchase-overdraft" hidden></div>
+    <div class="purchase-overdraft ex2e-note ex2e-note--danger" hidden></div>
 
-    <div class="field-group">
+    <div class="field-group ex2e-field">
       <label>{{localize "EX2E.PurchaseConfirmNote"}}</label>
       <input type="text" name="note" value="{{initialNote}}">
     </div>
 
   </div>
-  <footer class="form-footer">
-    <button type="button" class="btn-roll" data-action="confirmPurchase">
+  <footer class="ex2e-footer">
+    <button type="button" class="ex2e-btn ex2e-btn--primary" data-action="confirmPurchase">
       <i class="fa-solid fa-check"></i> {{localize "EX2E.PurchaseConfirmButton"}}
     </button>
     {{#if isGM}}
-    <button type="button" class="btn-roll purchase-bypass-btn" data-action="bypassPurchase"
+    <button type="button" class="ex2e-btn purchase-bypass-btn" data-action="bypassPurchase"
             data-tooltip="{{localize 'EX2E.PurchaseBypassTooltip'}}">
       <i class="fa-solid fa-forward"></i> {{localize "EX2E.PurchaseBypassButton"}}
     </button>

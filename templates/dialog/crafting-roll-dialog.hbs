@@ -122,11 +122,11 @@
     </div>
   </details>
 
-  <div class="crafting-dialog-footer">
-    <button type="button" data-action="roll" class="btn-roll">
+  <footer class="ex2e-footer">
+    <button type="button" data-action="roll" class="ex2e-btn ex2e-btn--primary">
       {{localize "EX2E.Roll"}}
     </button>
-  </div>
+  </footer>
 
   {{/if}}
 
@@ -155,24 +155,24 @@
     </div>
   </div>
 
-  <div class="crafting-dialog-footer">
+  <footer class="ex2e-footer">
     {{#if outcome.canRetry}}
-    <button type="button" data-action="retry" class="btn-retry">
+    <button type="button" data-action="retry" class="ex2e-btn">
       {{localize "EX2E.CraftingRetry"}} ({{localize "EX2E.CraftingBonusDice"}}: {{successes}})
     </button>
-    <button type="button" data-action="abandon" class="btn-abandon">
+    <button type="button" data-action="abandon" class="ex2e-btn ex2e-btn--danger">
       {{localize "EX2E.CraftingAbandon"}}
     </button>
     {{else if (eq outcome.tier "botched")}}
-    <button type="button" data-action="abandon" class="btn-abandon">
+    <button type="button" data-action="abandon" class="ex2e-btn ex2e-btn--danger">
       {{localize "EX2E.CraftingDismiss"}}
     </button>
     {{else}}
-    <button type="button" data-action="complete" class="btn-complete">
+    <button type="button" data-action="complete" class="ex2e-btn ex2e-btn--primary">
       {{localize "EX2E.CraftingComplete"}}
     </button>
     {{/if}}
-  </div>
+  </footer>
 
   {{/if}}
 

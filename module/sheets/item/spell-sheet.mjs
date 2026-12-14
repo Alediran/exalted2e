@@ -1,3 +1,4 @@
+import { ex2ePrompt } from "../../apps/ex2e-dialog.mjs";
 import { EX2E } from "../../config.mjs";
 import { computeSpellCastButtonState } from "../../ui/spell-cast-button.mjs";
 import { editImageAction } from "../_edit-image.mjs";
@@ -160,7 +161,7 @@ export class SpellSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   <label>${game.i18n.localize("EX2E.SpellQuickAddSoakHardness")}</label>
   <input type="number" name="hardness" value="0" min="0" style="width:5em">
 </div>`;
-    const result = await foundry.applications.api.DialogV2.prompt({
+    const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SpellQuickAddSoakTitle") },
       content,
       ok: {
@@ -222,7 +223,7 @@ export class SpellSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   <label>${game.i18n.localize("EX2E.SpellQuickAddPenaltyValue")}</label>
   <input type="number" name="penaltyValue" value="2" min="1" max="10" style="width:5em">
 </div>`;
-    const result = await foundry.applications.api.DialogV2.prompt({
+    const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SpellQuickAddPenaltyTitle") },
       content,
       ok: {
@@ -269,7 +270,7 @@ export class SpellSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   <input type="number" name="attrValue" value="0" min="0" max="10" style="width:5em"
          data-tooltip="${game.i18n.localize('EX2E.SpellQuickAddAttrValueTooltip')}">
 </div>`;
-    const result = await foundry.applications.api.DialogV2.prompt({
+    const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SpellQuickAddAttrTitle") },
       content,
       ok: {

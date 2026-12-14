@@ -1,3 +1,4 @@
+import { ex2eConfirm } from "../apps/ex2e-dialog.mjs";
 import { MIGRATIONS } from "./migrations.mjs";
 import { unarmedWeaponData } from "./unarmed-weapon.mjs";
 
@@ -129,9 +130,9 @@ export async function runMigrations() {
   const pending = selectPendingMigrations(stored, current, MIGRATIONS);
   if (pending.length === 0) return { migrated: false, reason: "up-to-date" };
 
-  const proceed = await foundry.applications.api.DialogV2.confirm({
-    window:  { title: game.i18n.localize("EX2E.Migration.BackupTitle") },
-    content: `<p>${game.i18n.localize("EX2E.Migration.BackupBody")}</p>`,
+  const proceed = await ex2eConfirm({
+    title: game.i18n.localize("EX2E.Migration.BackupTitle"),
+    body:  `<p>${game.i18n.localize("EX2E.Migration.BackupBody")}</p>`,
   });
   if (!proceed) return { migrated: false, reason: "declined" };
 

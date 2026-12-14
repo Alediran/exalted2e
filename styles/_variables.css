@@ -37,6 +37,10 @@
   --ex2e-failure:        #7f8c8d;
   --ex2e-botch:          #8e44ad;
 
+  /* ── Status colors ── */
+  --ex2e-danger:         #c0392b;
+  --ex2e-warning:        #e0a526;
+
   /* ── Borders / Glows ─────────────────────────────────────────────────────── */
   --ex2e-border-color:   rgba(92, 69, 16, 0.6);
   --ex2e-glow-gold:      0 0 8px rgba(201, 162, 39, 0.5);
@@ -94,4 +98,8 @@ body.ex2e-light-mode {
   --ex2e-border-color: rgba(120, 90, 20, 0.45);
   --ex2e-glow-gold:    0 0 8px rgba(160, 120, 32, 0.4);
   --ex2e-shadow-md:    0 2px 8px rgba(80, 60, 10, 0.25);
+
+  /* Status colors */
+  --ex2e-danger:       #9b2c1f;
+  --ex2e-warning:      #8a5a00;
 }
