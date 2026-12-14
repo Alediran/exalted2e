@@ -117,6 +117,7 @@ export const TAG_AREAS = {
   "SHEET-ACTOR": { folder: "sheets", file: "actor.mjs", meaning: "Every actor subtype sheet renders and round-trips its name" },
   "SHEET-CHARACT": { folder: "sheets", file: "character-actions.mjs", meaning: "Character sheet DOM interactions: drag, ammo selector, collapse memory, item-row and craft dots, form select, Greater Sign helpers" },
   "SHEET-CHARCTX": { folder: "sheets", file: "character-context.mjs", meaning: "Character sheet context: multi-purchase groups, styles, spells, ammo, slots, linked actors, crafting, signs" },
+  "SHEET-CHARMCTL": { folder: "sheets", file: "charm-controls.mjs", meaning: "Charm row controls: icon per state, locked and unaffordable buttons, committed chip, activate click" },
   "SHEET-FAIRFOLK": { folder: "sheets", file: "fairfolk.mjs", meaning: "Fair Folk sheet: caste grace abilities and charms tab" },
   "SHEET-FFACT": { folder: "sheets", file: "fairfolk-actions.mjs", meaning: "Fair Folk sheet context (charm groups, prerequisites, submodules, ledger) and dot clicks" },
   "SHEET-ITEM": { folder: "sheets", file: "item.mjs", meaning: "Every item subtype sheet renders; charm, combo, manse and description editors" },

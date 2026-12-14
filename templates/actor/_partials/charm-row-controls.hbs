@@ -1,0 +1,98 @@
+{{!--
+  Shared charm row controls (.item-controls content).
+  Params:
+    item        the charm / spell / knack / combo document (needs .id; install uses .system.installed)
+    state       buttonState from @root.charmButtonStates (charm rows only; omit for no activate control)
+    alchemical  true: install / uninstall (+ add submodule when installed and editable)
+    healing     true: show the healing-roll button when item.system.healingRoll.enabled
+    training    true: show the training badge / start-training button
+    isSpell     true: spell cast button (spell = @root.spellCastButton entry)
+    combo       true: activate-combo button (canActivate = combo.canActivate)
+    noChat      true: hide send-to-chat
+  Every data-action / data-item-id selector used by the sheets is kept.
+--}}
+{{#if alchemical}}
+  {{#if item.system.installed}}
+  <button type="button" data-action="uninstallCharm" data-charm-id="{{item.id}}"
+          data-tooltip="{{localize 'EX2E.Uninstall'}}" aria-label="{{localize 'EX2E.Uninstall'}}"><i class="fa-solid fa-plug-circle-xmark"></i></button>
+  {{else}}
+  <button type="button" data-action="installCharm" data-charm-id="{{item.id}}"
+          data-tooltip="{{localize 'EX2E.Install'}} ({{item.system.essenceCommitment}}m)" aria-label="{{localize 'EX2E.Install'}}"><i class="fa-solid fa-plug"></i></button>
+  {{/if}}
+  {{#if item.system.installed}}{{#if @root.isEditable}}
+  <button type="button" data-action="createSubmodule" data-charm-id="{{item.id}}"
+          data-tooltip="{{localize 'EX2E.AddSubmodule'}}" aria-label="{{localize 'EX2E.AddSubmodule'}}">
+    <i class="fa-solid fa-plus"></i>
+  </button>
+  {{/if}}{{/if}}
+{{/if}}
+{{#if healing}}{{#if item.system.healingRoll.enabled}}
+<button type="button" data-action="rollHealingCharm"
+        data-tooltip="{{localize 'EX2E.RollHeal'}}" aria-label="{{localize 'EX2E.RollHeal'}}">
+  <i class="fa-solid fa-heart-pulse"></i>
+</button>
+{{/if}}{{/if}}
+{{#if training}}
+  {{#if (lookup @root.trainingCharmIds item.id)}}
+  <span class="training-badge" data-tooltip="{{localize 'EX2E.TrainingInProgress'}}">
+    <i class="fa-solid fa-lock"></i>
+  </span>
+  {{/if}}
+  {{#if (lookup @root.trainableCharmIds item.id)}}{{#if @root.isEditable}}
+  <button type="button" data-action="startTraining" data-item-id="{{item.id}}"
+          data-tooltip="{{localize 'EX2E.TrainingStart'}}" aria-label="{{localize 'EX2E.TrainingStart'}}">
+    <i class="fa-solid fa-graduation-cap"></i>
+  </button>
+  {{/if}}{{/if}}
+{{/if}}
+{{#if state}}
+  {{#if state.committedTotal}}
+  <span class="charm-commit-chip" data-tooltip="{{state.commitTooltip}}">
+    <i class="fa-solid fa-link"></i> {{state.committedTotal}}
+  </span>
+  {{/if}}
+  {{#if (eq state.kind "permanent")}}
+  <span class="charm-permanent-badge" data-tooltip="{{state.tooltip}}" aria-label="{{state.tooltip}}">
+    <i class="fa-solid fa-infinity"></i>
+  </span>
+  {{else}}
+  <button type="button" data-action="activateCharm"
+          class="charm-activate charm-kind-{{state.kind}}{{#if state.active}} charm-power-on{{/if}}{{#if state.cannotAfford}} charm-cannot-afford{{/if}}{{#if state.blocked}} charm-blocked{{/if}}"
+          data-tooltip="{{state.tooltip}}" aria-label="{{state.tooltip}}"
+          {{#if state.locked}}disabled{{/if}}{{#if state.ariaDisabled}} aria-disabled="true"{{/if}}>
+    <i class="{{state.icon}}"></i>
+  </button>
+  {{/if}}
+{{/if}}
+{{#if isSpell}}
+  {{#if spell}}
+  <button type="button" data-action="activateCharm" class="charm-activate charm-kind-spell"
+          data-tooltip="{{#if spell.tooltip}}{{spell.tooltip}}{{else}}{{localize 'EX2E.CastSpell'}}{{/if}}"
+          aria-label="{{localize 'EX2E.CastSpell'}}"
+          {{#unless spell.enabled}}disabled{{/unless}}>
+    <i class="fa-solid fa-hat-wizard"></i>
+  </button>
+  {{else}}
+  <button type="button" data-action="activateCharm" class="charm-activate charm-kind-spell"
+          data-tooltip="{{localize 'EX2E.CastSpell'}}" aria-label="{{localize 'EX2E.CastSpell'}}">
+    <i class="fa-solid fa-hat-wizard"></i>
+  </button>
+  {{/if}}
+{{/if}}
+{{#if combo}}
+<button type="button" data-action="activateCombo"
+        {{#unless canActivate}}disabled{{/unless}}
+        data-tooltip="{{localize 'EX2E.ComboActivate'}}" aria-label="{{localize 'EX2E.ComboActivate'}}">
+  <i class="fa-solid fa-bolt"></i>
+</button>
+{{/if}}
+{{#unless noChat}}
+<button type="button" data-action="sendItemToChat"
+        data-tooltip="{{localize 'EX2E.SendToChat'}}" aria-label="{{localize 'EX2E.SendToChat'}}"><i class="fa-solid fa-comment"></i></button>
+{{/unless}}
+{{#if @root.isEditable}}
+<button type="button" data-action="editItem"
+        data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+<button type="button" class="charm-delete-btn" data-action="deleteItem"
+        data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
+{{/if}}

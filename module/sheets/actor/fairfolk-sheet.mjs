@@ -10,6 +10,7 @@ import { evaluateCharmPrereqs } from "../../helpers/charm-prereqs.mjs";
 import { evalMaxPurchases } from "../../helpers/charm-tree-builder.mjs";
 import { buildComboPreviewRows } from "../../helpers/combo-display.mjs";
 import { postNotice } from "../../helpers/notice-cards.mjs";
+import { buildCharmButtonStates } from "./charm-button-context.mjs";
 
 const { ActorSheetV2, HandlebarsApplicationMixin } = (() => {
   const sheets = foundry.applications.sheets;
@@ -177,6 +178,7 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     const { stackCounts, stackHidden } = dedupStackableCharms(charms);
+    const charmButtonStates = buildCharmButtonStates(actor, charms);
 
     const isGroupable = c =>
       (c.system?.soakBonus?.enabled  && (c.system?.soakBonus?.options?.length  ?? 0) > 0) ||
@@ -320,6 +322,7 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       charmGroups,
       charmPrereqs,
       stackCounts,
+      charmButtonStates,
       submodulesByParent,
       trainingCharmIds,
       trainableCharmIds,
@@ -401,6 +404,7 @@ export class FairFolkSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onActivateCharm(event, target) {
+    if (target.getAttribute?.("aria-disabled") === "true") return;
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (item?.type === "charm") await item.activateCharm();
   }

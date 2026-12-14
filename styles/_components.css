@@ -456,6 +456,23 @@
   color:       var(--ex2e-gold-main);
   background:  var(--ex2e-bg-hover);
 }
+.item-controls button:focus-visible {
+  outline:        2px solid var(--ex2e-gold-bright);
+  outline-offset: 1px;
+}
+.item-controls button:disabled,
+.item-controls button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor:  not-allowed;
+}
+.item-controls button:disabled:hover,
+.item-controls button[aria-disabled="true"]:hover {
+  color:      var(--ex2e-text-muted);
+  background: none;
+}
+.item-controls button.charm-delete-btn:hover {
+  color: var(--ex2e-danger);
+}
 
 /* ── ALCHEMICAL MODULES ─────────────────────────────────────────────────────── */
 .module-slots {
@@ -613,6 +630,7 @@
 }
 /* Lethal red alone is ≈3.9:1 on the dark chip; lift it toward the text colour (≈5.6:1). */
 .mote-pool-committed .pool-label { color: color-mix(in srgb, var(--ex2e-dmg-lethal) 70%, var(--ex2e-text-primary)); }
+.mote-pool-committed .pool-commit-icon { font-size: var(--ex2e-font-size-xs); color: var(--ex2e-text-muted); }
 
 .mote-value-input {
   width:       40px !important;

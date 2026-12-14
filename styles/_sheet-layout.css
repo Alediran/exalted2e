@@ -363,7 +363,6 @@
 }
 
 
-.charm-active { border-left: 3px solid var(--ex2e-gold-main); }
 .charm-meta   { font-size: var(--ex2e-font-size-xs); color: var(--ex2e-text-muted); margin-left: 6px; }
 .charm-commit { color: var(--ex2e-text-secondary); }
 
@@ -782,8 +781,9 @@
 
 /* ── CHARM ACTIVE GLOW ───────────────────────────────────────────────────── */
 .charm-active {
-  box-shadow: inset 2px 0 0 var(--ex2e-gold-main);
-  background: rgba(201,162,39,0.04);
+  border-left: 3px solid var(--ex2e-gold-main);
+  box-shadow:  inset 2px 0 0 var(--ex2e-gold-main);
+  background:  color-mix(in srgb, var(--ex2e-gold-main) 4%, transparent);
 }
 
 /* ── Anima Color Configure Button ────────────────────────────────── */
@@ -1024,8 +1024,44 @@ body.ex2e-light-mode .item-name-input {
 
 /* A charm that is on: the activate button turns into a lit power icon, easier to see than the row edge. */
 .charm-row .item-controls button.charm-power-on {
-  color:       var(--ex2e-gold-main, gold);
-  background:  rgba(201, 162, 39, 0.2);
-  border:      1px solid var(--ex2e-gold-main, gold);
-  box-shadow:  0 0 6px rgba(201, 162, 39, 0.65);
+  color:       var(--ex2e-gold-main);
+  background:  color-mix(in srgb, var(--ex2e-gold-main) 20%, transparent);
+  border:      1px solid var(--ex2e-gold-main);
+  box-shadow:  0 0 6px color-mix(in srgb, var(--ex2e-gold-main) 65%, transparent);
+}
+
+/* Charm activate button states (templates/actor/_partials/charm-row-controls.hbs) */
+.charm-row .item-controls button.charm-kind-instant,
+.charm-row .item-controls button.charm-kind-stackable,
+.charm-row .item-controls button.charm-kind-spell {
+  color: var(--ex2e-gold-main);
+}
+.charm-row .item-controls button.charm-cannot-afford {
+  color: var(--ex2e-danger);
+}
+.charm-row .item-controls button.charm-blocked {
+  opacity: 0.5;
+}
+.charm-permanent-badge {
+  display:     inline-flex;
+  align-items: center;
+  padding:     2px 4px;
+  font-size:   var(--ex2e-font-size-sm);
+  color:       var(--ex2e-gold-dark);
+  cursor:      help;
+}
+
+/* Committed motes chip on an active charm row */
+.charm-commit-chip {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           var(--ex2e-gap-xs);
+  padding:       0 6px;
+  font-size:     var(--ex2e-font-size-xs);
+  color:         var(--ex2e-gold-main);
+  border:        1px solid var(--ex2e-gold-dark);
+  border-radius: 999px;
+  background:    color-mix(in srgb, var(--ex2e-gold-main) 10%, transparent);
+  cursor:        help;
+  white-space:   nowrap;
 }
