@@ -27,6 +27,7 @@ import { postNotice } from "../../helpers/notice-cards.mjs";
 import { presentCard } from "../../live/declarations.mjs";
 import { startLimitFlow } from "../../live/limit-start.mjs";
 import { greaterSignSpec } from "../../live/sorcery-cards.mjs";
+import { buildCharmButtonStates } from "./charm-button-context.mjs";
 import { exceedsCraftCap, artifactSuccessTarget, effectiveArtifactAbilityReqs, meetsArtifactAbilityReqs, workshopDiceMod, assistantBonusSuccesses, actorHasWordsAsWorkshop } from "../../helpers/crafting-helpers.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -615,6 +616,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // for: insufficient initiation, busy with another action, busy
     // shaping a different spell, ready-to-cast (this spell), mid-shape
     // (this spell), insufficient motes, insufficient willpower.
+    // Per-charm activate-button state (icons, locked / unaffordable / blocked) for charm-row-controls.hbs.
+    const charmButtonStates = buildCharmButtonStates(actor, charms);
     const spellCastButton = {};
     for (const s of spells) {
       spellCastButton[s.id] = computeSpellCastButtonState(s);
@@ -1033,6 +1036,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       submodulesByParent,
       charmPrereqs,
       stackCounts,
+      charmButtonStates,
       spells,
       spellSections,
       spellInitStatus,
@@ -1496,6 +1500,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onActivateCharm(event, target) {
+    if (target.getAttribute?.("aria-disabled") === "true") return;
     const itemId = target.closest("[data-item-id]")?.dataset.itemId;
     const item   = this.document.items.get(itemId);
     if (item?.type === "charm") {

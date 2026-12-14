@@ -4,6 +4,7 @@ import { itemDescription } from "../../helpers/localize-description.mjs";
 import { editImageAction } from "../_edit-image.mjs";
 import { ex2eCan } from "../../helpers/permissions.mjs";
 import { parseCostFormula } from "../../rolls/activation-ledger.mjs";
+import { buildCharmButtonStates } from "./charm-button-context.mjs";
 import { resolveNewDotValue } from "../../helpers/dot-rating.mjs";
 import { buildItemChatHtml } from "../../helpers/inline-cards.mjs";
 
@@ -133,7 +134,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const enrichOpts = { secrets: this.document.isOwner, relativeTo: this.document };
     return {
-      ...context, actor, system: sys, charms, combos: comboRows, isEditable: this.isEditable,
+      ...context, actor, system: sys, charms, charmButtonStates: buildCharmButtonStates(actor, charms), combos: comboRows, isEditable: this.isEditable,
       isExtra: sys.isExtra,
       attributeGroups, abilityColumns, extraHealthLevels,
       enrichedPowers:    await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.powers,    enrichOpts),
@@ -252,6 +253,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onActivateCharm(event, target) {
+    if (target.getAttribute?.("aria-disabled") === "true") return;
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (item?.type === "charm") await item.activateCharm();
   }

@@ -98,6 +98,7 @@ import { registerWeaponSheet } from "./sheets/weapon-sheet.mjs";
 import { registerCharacterContext } from "./sheets/character-context.mjs";
 import { registerCharacterActions } from "./sheets/character-actions.mjs";
 import { registerFairfolkActions } from "./sheets/fairfolk-actions.mjs";
+import { registerCharmControls } from "./sheets/charm-controls.mjs";
 import { registerNpcActions } from "./sheets/npc-actions.mjs";
 import { registerItemSheetActions } from "./sheets/item-sheet-actions.mjs";
 
@@ -375,6 +376,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.sheets.character-context",      registerCharacterContext,           { displayName: "Sheets › Character sheet context" });
   registerBatch("exalted2e.sheets.character-actions",      registerCharacterActions,           { displayName: "Sheets › Character sheet interactions" });
   registerBatch("exalted2e.sheets.fairfolk-actions",       registerFairfolkActions,            { displayName: "Sheets › Fair Folk sheet context and clicks" });
+  registerBatch("exalted2e.sheets.charm-controls",        registerCharmControls,              { displayName: "Sheets › Charm row controls (icons, states, chip)" });
   registerBatch("exalted2e.sheets.npc-actions",            registerNpcActions,                 { displayName: "Sheets › NPC sheet context and clicks" });
   registerBatch("exalted2e.sheets.item-sheet-actions",     registerItemSheetActions,           { displayName: "Sheets › Charm and generic item sheet drops" });
   registerBatch("exalted2e.chat-cards.shell",              registerChatCardShell,              { displayName: "Chat cards › Shell" });

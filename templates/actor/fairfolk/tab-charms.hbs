@@ -64,12 +64,7 @@
               <span class="charm-meta">{{moteCostString inst.item.system.cost}} · {{inst.item.system.duration}}</span>
             </span>
             <div class="item-controls">
-              <button type="button" data-action="activateCharm" class="{{#if inst.item.system.active}}charm-power-on{{/if}}" title="{{#if inst.item.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}">{{#if inst.item.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
-              <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
-              {{#if @root.isEditable}}
-              <button data-action="editItem"   title="Edit">✏️</button>
-              <button data-action="deleteItem" title="Delete">🗑</button>
-              {{/if}}
+              {{> "systems/exalted2e/templates/actor/_partials/charm-row-controls.hbs" item=inst.item state=(lookup @root.charmButtonStates inst.item.id)}}
             </div>
           </div>
           {{/each}}
@@ -109,25 +104,7 @@
         </span>
         {{/if}}
         <div class="item-controls">
-          {{#if (lookup @root.trainingCharmIds charm.id)}}
-          <span class="training-badge" title="{{localize 'EX2E.TrainingInProgress'}}">
-            <i class="fa-solid fa-lock"></i>
-          </span>
-          {{/if}}
-          {{#if (lookup @root.trainableCharmIds charm.id)}}
-          {{#if @root.isEditable}}
-          <button type="button" data-action="startTraining" data-item-id="{{charm.id}}"
-                  title="{{localize 'EX2E.TrainingStart'}}">
-            <i class="fa-solid fa-graduation-cap"></i>
-          </button>
-          {{/if}}
-          {{/if}}
-          <button type="button" data-action="activateCharm" class="{{#if charm.system.active}}charm-power-on{{/if}}" title="{{#if charm.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}">{{#if charm.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
-          <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
-          {{#if @root.isEditable}}
-          <button data-action="editItem"   title="Edit">✏️</button>
-          <button data-action="deleteItem" title="Delete">🗑</button>
-          {{/if}}
+          {{> "systems/exalted2e/templates/actor/_partials/charm-row-controls.hbs" item=charm state=(lookup @root.charmButtonStates charm.id) training=true}}
         </div>
       </div>
       {{#with (lookup @root.submodulesByParent charm.id) as |subs|}}
@@ -147,14 +124,7 @@
             {{/if}}
           </span>
           <div class="item-controls">
-            {{#unless (eq sub.system.charmType "permanent")}}
-            <button data-action="activateCharm" class="{{#if sub.system.active}}charm-power-on{{/if}}" title="{{#if sub.system.active}}{{localize 'EX2E.DeactivateCharm'}}{{else}}{{localize 'EX2E.ActivateCharm'}}{{/if}}" {{#unless sub.system.effectivelyActive}}disabled{{/unless}}>{{#if sub.system.active}}<i class="fa-solid fa-power-off"></i>{{else}}⚡{{/if}}</button>
-            {{/unless}}
-            <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
-            {{#if @root.isEditable}}
-            <button data-action="editItem"   title="Edit">✏️</button>
-            <button data-action="deleteItem" title="Delete">🗑</button>
-            {{/if}}
+            {{> "systems/exalted2e/templates/actor/_partials/charm-row-controls.hbs" item=sub state=(lookup @root.charmButtonStates sub.id)}}
           </div>
         </div>
         {{/each}}
@@ -179,10 +149,7 @@
           {{sub.name}}
         </span>
         <div class="item-controls">
-          {{#if @root.isEditable}}
-          <button data-action="editItem"   title="Edit">✏️</button>
-          <button data-action="deleteItem" title="Delete">🗑</button>
-          {{/if}}
+          {{> "systems/exalted2e/templates/actor/_partials/charm-row-controls.hbs" item=sub noChat=true}}
         </div>
       </div>
       {{/each}}
@@ -226,14 +193,7 @@
           {{/each}}
         </span>
         <div class="item-controls">
-          <button data-action="activateCombo"
-                  {{#unless combo.canActivate}}disabled{{/unless}}
-                  title="{{localize 'EX2E.ComboActivate'}}">⚡</button>
-          <button data-action="sendItemToChat" title="{{localize 'EX2E.SendToChat'}}">💬</button>
-          {{#if @root.isEditable}}
-          <button data-action="editItem"   title="Edit">✏️</button>
-          <button data-action="deleteItem" title="Delete">🗑</button>
-          {{/if}}
+          {{> "systems/exalted2e/templates/actor/_partials/charm-row-controls.hbs" item=combo combo=true canActivate=combo.canActivate}}
         </div>
       </div>
       {{/each}}
