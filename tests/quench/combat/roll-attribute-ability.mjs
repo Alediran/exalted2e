@@ -172,5 +172,73 @@ export function registerRollAttributeAbility(context) {
       }
       assert.ok(actor.effects.get(servitude.id), "Servitude is GM-lifted, not deleted by the player's resist");
     });
+
+    // Fails if: callers that pass abilityChoice stop getting the Ability list and the per-ability data, or locked callers start getting a dropdown.
+    it("[ATTACK-ROLLABILITY-11] abilityChoice sends the dropdown data; without it the dialog stays locked", async function () {
+      const actor = await createTempCharacter({ name: "Q-RA-Choice", dex: 3, abilities: { melee: 5, ride: 2, archery: 1 } });
+      const open = await captureRollDialog(rollResult({ attribute: "dexterity" }));
+      await roll(actor, "dexterity", "melee", { abilityChoice: true });
+      const values = open.options.abilityChoices.map(c => c.value);
+      assert.ok(values.includes("melee") && values.includes("archery") && values.includes("ride"), "plain abilities listed");
+      assert.ok(values.includes("craft:base") && !values.includes("craft"), "craft is split into base and variants");
+      assert.equal(open.options.ability, "melee", "the passed ability is preselected");
+      assert.equal(open.options.basisByAbility.archery.abilityValue, 1, "per-ability data is sent");
+      assert.equal(open.options.basisByAbility.melee.abilityValue, 5);
+      const locked = await captureRollDialog(rollResult({ attribute: "dexterity" }));
+      await roll(actor, "dexterity", "melee");
+      assert.notOk(locked.options.abilityChoices?.length, "no dropdown data for locked callers");
+    });
+
+    // Fails if: the mounted Ride cap is not reported to the dialog, so the user gets a short pool with no explanation.
+    it("[ATTACK-ROLLABILITY-12] mounted: the Ride cap is reported for capped abilities, not for Ride itself", async function () {
+      const actor = await createTempCharacter({ name: "Q-RA-RideNote", dex: 3, abilities: { melee: 5, ride: 2 } });
+      await actor.setFlag("exalted2e", "mountedOn", { vehicleActorId: "quench-mount" });
+      const cap = await captureRollDialog(rollResult({ attribute: "dexterity" }));
+      await roll(actor, "dexterity", "melee", { abilityChoice: true });
+      assert.equal(cap.options.rideCapped, true);
+      assert.equal(cap.options.rideVal, 2);
+      assert.equal(cap.options.abilityRaw, 5);
+      assert.equal(cap.options.basisByAbility.melee.rideCapped, true);
+      assert.equal(cap.options.basisByAbility.ride.rideCapped, false, "Ride itself is never capped");
+    });
+
+    // Fails if: switching the Ability in the real dialog stops updating the pool line, the hidden pool and the Ride notice.
+    it("[ATTACK-ROLLABILITY-13] real dialog: switching Ability updates the pool and the Ride notice", async function () {
+      const { RollDialog } = await import("../../../module/rolls/roll-dialog.mjs");
+      const actor = await createTempCharacter({ name: "Q-RA-Switch", dex: 3, abilities: { melee: 5, ride: 2, archery: 1 } });
+      await actor.setFlag("exalted2e", "mountedOn", { vehicleActorId: "quench-mount" });
+      const cap = await captureRollDialog(rollResult({ attribute: "dexterity" }));
+      await roll(actor, "dexterity", "melee", { abilityChoice: true });
+      const dialog = new RollDialog(cap.options, () => {});
+      try {
+        await dialog.render({ force: true });
+        await waitFor(() => dialog.rendered && dialog.element?.querySelector("select[name=ability]"));
+        const el = dialog.element;
+        const notice = el.querySelector(".roll-ride-notice");
+        const pool = () => Number(el.querySelector("input[name=pool]").value);
+        assert.equal(notice.hidden, false, "notice shown for the capped ability");
+        assert.equal(pool(), 3 + 2, "Dexterity 3 + capped Melee 2");
+        const select = el.querySelector("select[name=ability]");
+        select.value = "archery";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        assert.equal(pool(), 3 + 1, "Dexterity 3 + Archery 1 (also capped value is 1)");
+        select.value = "ride";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        assert.equal(pool(), 3 + 2, "Dexterity 3 + Ride 2");
+        assert.equal(notice.hidden, true, "no notice for Ride itself");
+        assert.ok(el.querySelector(".roll-pool-line").textContent.includes("="), "pool line shows a total");
+      } finally {
+        await dialog.close();
+      }
+    });
+
+    // Fails if: rolling Craft from its plain ability button preselects the wrong dropdown entry (Archery, the first option) because Craft is split into craft:base and variants.
+    it("[ATTACK-ROLLABILITY-14] Craft without a variant preselects the base Craft entry", async function () {
+      const actor = await createTempCharacter({ name: "Q-RA-CraftSel", int: 3, abilities: { craft: 2 } });
+      const cap = await captureRollDialog(rollResult({ attribute: "intelligence" }));
+      await roll(actor, "intelligence", "craft", { abilityChoice: true });
+      assert.equal(cap.options.ability, "craft:base");
+      assert.ok(cap.options.abilityChoices.some(c => c.value === cap.options.ability), "the preselected value exists in the list");
+    });
   });
 }

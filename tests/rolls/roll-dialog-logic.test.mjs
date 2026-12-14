@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, afterEach } from "vitest";
-import { RollDialog, parseMentalInfluenceSelections } from "../../module/rolls/roll-dialog.mjs";
+import { RollDialog, parseMentalInfluenceSelections, buildPoolLine } from "../../module/rolls/roll-dialog.mjs";
 import { fakeEl, fakeRoot, mockFormData } from "../_helpers/fake-dom.mjs";
 
 const actions = RollDialog.DEFAULT_OPTIONS.actions;
@@ -64,6 +64,7 @@ function renderSetup(options = {}, over = {}) {
     total: fakeEl(), firstTrack: pipTrack([1, 2, 3, 4]), secondTrack: pipTrack([1, 2]),
     motivRow: fakeEl(), rewardRow: fakeEl(),
     firstSec: fakeEl(), secondSec: fakeEl(), thirdSec: fakeEl(), virtueRow: fakeEl(),
+    ability: null, flavor: null, poolLine: null, rideNotice: null, specGroup: null, specChips: null,
     ...over,
   };
   const modeRadios = over.modeRadios ?? [];
@@ -76,6 +77,9 @@ function renderSetup(options = {}, over = {}) {
     ".stunt-motivation-row": els.motivRow, ".stunt-reward-pref-row": els.rewardRow,
     ".exc-first-section": els.firstSec, ".exc-second-section": els.secondSec, ".exc-third-section": els.thirdSec,
     ".virtue-select-row": els.virtueRow,
+    "[name='ability']": els.ability, "[name='flavor']": els.flavor,
+    ".roll-pool-line": els.poolLine, ".roll-ride-notice": els.rideNotice, ".roll-specialty-group": els.specGroup,
+    ".roll-specialty-chips": els.specChips,
     "[name='virtueChannelMode']:checked": over.checkedMode ?? null,
   }, { "[name='virtueChannelMode']": modeRadios });
   return { d, els };
@@ -167,6 +171,17 @@ describe("RollDialog._onRender stunt and cost", () => {
   });
 });
 
+function chip(i) {
+  const c = fakeEl({ dataset: { index: String(i) } });
+  c.attrs = {}; c.setAttribute = (k, v) => { c.attrs[k] = v; };
+  return c;
+}
+function chipBox(chips) {
+  const box = fakeEl({ children: chips, ownerDocument: { createElement: () => chip(-1) } });
+  box.replaceChildren = vi.fn((...next) => { box.children = next; });
+  return box;
+}
+
 describe("RollDialog._onRender pool updates", () => {
   const base = {
     attributeValues: { strength: 3, dexterity: 2 }, abilityValue: 4,
@@ -175,18 +190,43 @@ describe("RollDialog._onRender pool updates", () => {
   };
 
   it("pool = attribute + ability + specialty + external penalty, floored at 0", () => {
-    const { d, els } = renderSetup(base);
+    const specChips = chipBox([]);
+    const { d, els } = renderSetup(base, { specChips });
+    const pick = n => specChips.fire("click", { target: { closest: () => chip(n) } });
     d._onRender({}, {});
     els.attr.value = "dexterity"; els.attr.fire("change");
     expect(els.pool.value).toBe(2 + 4 - 1);
-    els.specialty.value = "0"; els.specialty.fire("change");
+    pick(0);
     expect(els.pool.value).toBe(2 + 4 + 2 - 1);
-    els.specialty.value = "1"; els.specialty.fire("change");
+    pick(1);
     expect(els.pool.value).toBe(2 + 4 + 1 - 1);   // missing value defaults to 1
-    els.specialty.value = "9"; els.specialty.fire("change");
+    pick(9);
     expect(els.pool.value).toBe(5);
     els.attr.value = "unknown"; els.attr.fire("change");
     expect(els.pool.value).toBe(4);
+  });
+
+  it("chip click selects one specialty, switches, and clears on a second click", () => {
+    const chips = [0, 1].map(i => chip(i));
+    const specChips = chipBox(chips);
+    const { d, els } = renderSetup(base, { specChips });
+    d._onRender({}, {});
+    els.attr.value = "dexterity"; els.attr.fire("change");
+    specChips.fire("click", { target: { closest: () => chips[0] } });
+    expect(els.specialty.value).toBe("0");
+    expect(chips[0].classList.contains("is-active")).toBe(true);
+    expect(chips[0].attrs["aria-pressed"]).toBe("true");
+    expect(els.pool.value).toBe(2 + 4 + 2 - 1);
+    specChips.fire("click", { target: { closest: () => chips[1] } });
+    expect(els.specialty.value).toBe("1");
+    expect(chips[0].classList.contains("is-active")).toBe(false);
+    expect(chips[0].attrs["aria-pressed"]).toBe("false");
+    expect(els.pool.value).toBe(2 + 4 + 1 - 1);
+    specChips.fire("click", { target: { closest: () => chips[1] } });
+    expect(els.specialty.value).toBe("");
+    expect(els.pool.value).toBe(2 + 4 - 1);
+    specChips.fire("click", { target: { closest: () => null } });
+    expect(els.specialty.value).toBe("");
   });
 
   it("floors the pool at zero", () => {
@@ -238,6 +278,193 @@ describe("RollDialog._onRender virtue channel", () => {
     const { d, els } = renderSetup();
     d._onRender({}, {});
     expect(els.virtueRow.style.display).toBe("none");
+  });
+});
+
+// ── ability dropdown, pool line, Ride notice ───────────────────────────────────
+
+const i18nStub = { localize: k => k, format: (k, d) => k + "|" + d.parts + "|" + d.total + "|" + d.unit };
+
+describe("buildPoolLine", () => {
+  it("omits zero specialty/perception/penalty parts", () => {
+    expect(buildPoolLine({ attrLabel: "Dex", attrValue: 3, abilityLabel: "Melee", abilityValue: 5, total: 8 }, i18nStub))
+      .toBe("EX2E.RollPoolLine|Dex 3 + Melee 5|8|EX2E.Dice");
+  });
+  it("includes specialty, perception bonus and a signed penalty; singular die", () => {
+    const out = buildPoolLine({ attrLabel: "Per", attrValue: 3, perceptionBonus: 1, abilityLabel: "Awareness", abilityValue: 2,
+      specBonus: 1, penalty: -2, total: 1 }, i18nStub);
+    expect(out).toBe("EX2E.RollPoolLine|Per 3 + EX2E.RollPerceptionBonus 1 + Awareness 2 + EX2E.Specialty 1 - 2 (EX2E.RollPoolPenalty)|1|EX2E.Die");
+  });
+});
+
+describe("RollDialog ability support", () => {
+  const specChipsBox = () => chipBox([]);
+  const basis = {
+    melee: { abilityLabel: "Melee", abilityValue: 5, abilityRaw: 5, rideCapped: false, rideVal: 0,
+      specialties: [{ name: "Swords", value: 2 }], poolPenaltyByAttr: { dexterity: -1 },
+      excellency: { first: true, second: false, third: false }, firstExcMax: 8, secondExcMax: 4,
+      essenceFlowActive: false, masteryDiscount: 0, defaultFlavor: "dexterity + melee" },
+    ride: { abilityLabel: "Ride", abilityValue: 1, abilityRaw: 1, rideCapped: false, rideVal: 1,
+      specialties: [], poolPenaltyByAttr: {}, excellency: { first: false, second: true, third: true },
+      firstExcMax: 4, secondExcMax: 2, essenceFlowActive: false, masteryDiscount: 1, defaultFlavor: "dexterity + ride" },
+    war: { abilityLabel: "War", abilityValue: 1, abilityRaw: 4, rideCapped: true, rideVal: 1,
+      specialties: [], poolPenaltyByAttr: {}, excellency: { first: true, second: false, third: false },
+      firstExcMax: 4, secondExcMax: 2, essenceFlowActive: false, masteryDiscount: 0, defaultFlavor: "dexterity + war" },
+  };
+  const opts = (o = {}) => ({
+    attribute: "dexterity", attributeChoices: [{ value: "dexterity", label: "Dexterity" }],
+    attributeValues: { dexterity: 3 }, abilityValue: 5, abilityLabel: "Melee", abilityRaw: 5, pool: 8,
+    flavor: "dexterity + melee", ability: "melee", basisByAbility: basis,
+    abilityChoices: [{ value: "melee", label: "Melee" }, { value: "ride", label: "Ride" }, { value: "war", label: "War" }],
+    firstExcMax: 8, secondExcMax: 4, excellency: basis.melee.excellency,
+    poolPenaltyByAttr: { dexterity: -1 }, specialties: basis.melee.specialties, ...o,
+  });
+  const mk = (o, over = {}) => renderSetup(o, {
+    ability: fakeEl({ value: "melee" }), flavor: fakeEl({ value: "dexterity + melee" }),
+    poolLine: fakeEl(), rideNotice: fakeEl({ hidden: true }), specGroup: fakeEl(), specChips: specChipsBox(), specialty: fakeEl({ value: "" }),
+    attr: fakeEl({ value: "dexterity" }), ...over,
+  });
+
+  it("locked mode (no select): pool line shown, Ride notice hidden", () => {
+    const { d, els } = mk(opts({ abilityChoices: [], basisByAbility: {} }), { ability: null });
+    els.pool.value = "8";
+    d._onRender({}, {});
+    expect(els.poolLine.textContent).toContain("Dexterity 3 + Melee 5");
+    expect(els.rideNotice.hidden).toBe(true);
+  });
+
+  it("locked mode shows the Ride notice when capped", () => {
+    const { d, els } = mk(opts({ abilityChoices: [], rideCapped: true, rideVal: 1, abilityRaw: 4, abilityLabel: "War", abilityValue: 1 }), { ability: null });
+    d._onRender({}, {});
+    expect(els.rideNotice.hidden).toBe(false);
+    expect(els.rideNotice.textContent).toContain("EX2E.RollRideNotice");
+    expect(els.rideNotice.textContent).toContain('"raw":4');
+  });
+
+  it("switching ability swaps pool, specialties, caps, sections and Ride notice", () => {
+    const { d, els } = mk(opts());
+    els.first.value = "2";
+    d._onRender({}, {});
+    els.ability.value = "war"; els.ability.fire("change");
+    expect(d._data.abilityValue).toBe(1);
+    expect(els.pool.value).toBe(3 + 1);
+    expect(els.rideNotice.hidden).toBe(false);
+    expect(els.first.value).toBe(0);
+    expect(els.specGroup.style.display).toBe("none");
+    els.ability.value = "melee"; els.ability.fire("change");
+    expect(els.pool.value).toBe(3 + 5 - 1);
+    expect(els.rideNotice.hidden).toBe(true);
+    expect(els.specGroup.style.display).toBe("");
+    expect(els.specChips.children.map(c => c.dataset.index)).toEqual(["0"]);
+    expect(els.specChips.children[0].textContent).toBe("Swords +2");
+    expect(els.specChips.children[0].attrs["aria-pressed"]).toBe("false");
+    els.specChips.fire("click", { target: { closest: () => els.specChips.children[0] } });
+    expect(els.pool.value).toBe(3 + 5 + 2 - 1);
+    expect(els.poolLine.textContent).toContain("EX2E.Specialty 2");
+  });
+
+  it("switching ability swaps Excellency section visibility and caps", () => {
+    const { d, els } = mk(opts());
+    d._onRender({}, {});
+    els.ability.value = "ride"; els.ability.fire("change");
+    expect(els.firstSec.style.display).toBe("none");
+    expect(els.secondSec.style.display).toBe("");
+    expect(els.thirdSec.style.display).toBe("");
+    expect(els.firstTrack.pips.map(p => p.disabled)).toEqual([false, false, false, false]);
+    expect(els.secondTrack.pips.map(p => p.disabled)).toEqual([false, false]);
+    expect(d._data.masteryDiscount).toBe(1);
+  });
+
+  it("flavor follows the ability until the user edits it", () => {
+    const a = mk(opts());
+    a.d._onRender({}, {});
+    a.els.ability.value = "ride"; a.els.ability.fire("change");
+    expect(a.els.flavor.value).toBe("dexterity + ride");
+    a.els.ability.value = "war"; a.els.ability.fire("change");
+    expect(a.els.flavor.value).toBe("dexterity + war");
+    const b = mk(opts());
+    b.d._onRender({}, {});
+    b.els.flavor.value = "My own"; b.els.flavor.fire("input");
+    b.els.ability.value = "ride"; b.els.ability.fire("change");
+    expect(b.els.flavor.value).toBe("My own");
+  });
+
+  it("flavor is kept when it no longer equals the previous default", () => {
+    const { d, els } = mk(opts());
+    d._onRender({}, {});
+    els.flavor.value = "Changed without input event";
+    els.ability.value = "ride"; els.ability.fire("change");
+    expect(els.flavor.value).toBe("Changed without input event");
+  });
+
+  it("switching ability clears the selected specialty", () => {
+    const { d, els } = mk(opts());
+    d._onRender({}, {});
+    els.ability.value = "war"; els.ability.fire("change");
+    els.ability.value = "melee"; els.ability.fire("change");
+    els.specChips.fire("click", { target: { closest: () => els.specChips.children[0] } });
+    expect(els.specialty.value).toBe("0");
+    els.ability.value = "ride"; els.ability.fire("change");
+    expect(els.specialty.value).toBe("");
+    expect(els.pool.value).toBe(3 + 1);
+  });
+
+  it("Enter in the description input rolls once and blocks the native submit", () => {
+    const { d, els } = mk(opts());
+    const { resolve } = { resolve: d._resolve };
+    const q = d.element.querySelector;
+    d.element.querySelector = sel => (sel === "form" ? {} : q(sel));
+    d._onRender({}, {});
+    const pd = vi.fn();
+    const restoreFd = mockFormData({});
+    els.flavor.fire("keydown", { key: "a", preventDefault: pd });
+    expect(pd).not.toHaveBeenCalled();
+    els.flavor.fire("keydown", { key: "Enter", preventDefault: pd });
+    els.flavor.fire("keydown", { key: "Enter", preventDefault: pd });
+    restoreFd();
+    expect(pd).toHaveBeenCalledTimes(2);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it("unknown ability key is ignored", () => {
+    const { d, els } = mk(opts());
+    d._onRender({}, {});
+    els.ability.value = "nope"; els.ability.fire("change");
+    expect(d._data.abilityValue).toBe(5);
+  });
+
+  it("live pool includes the Perception bonus", () => {
+    const { d, els } = mk(opts({ attributeValues: { dexterity: 3, perception: 2 }, perceptionBonus: 1, abilityValue: 4, poolPenaltyByAttr: null }));
+    d._onRender({}, {});
+    els.attr.value = "perception"; els.attr.fire("change");
+    expect(els.pool.value).toBe(2 + 1 + 4);
+  });
+
+  it("total cost subtracts the mastery discount from the Excellency part, never below 0", () => {
+    const { d, els } = renderSetup({ firstExcMax: 6, secondExcMax: 3, masteryDiscount: 2 });
+    els.moteCost.value = "1"; els.first.value = "3";
+    d._onRender({}, {});
+    expect(els.total.textContent).toBe("2 m");           // 1 + (3 - 2)
+    els.first.value = "1"; els.moteCost.fire("input");
+    expect(els.total.textContent).toBe("1 m");           // discount exceeds Excellency cost
+  });
+});
+
+describe("RollDialog confirmRoll ability", () => {
+  it("returns the chosen ability only when the select exists", () => {
+    const { d, resolve } = make({});
+    d.element = { querySelector: () => ({ querySelector: () => ({}) }) };
+    restore = mockFormData({ ability: "craft:1" });
+    actions.confirmRoll.call(d, {}, {});
+    expect(resolve.mock.calls[0][0].ability).toBe("craft:1");
+  });
+
+  it("leaves ability undefined when there is no select", () => {
+    const { d, resolve } = make({});
+    d.element = { querySelector: () => ({ querySelector: () => null }) };
+    restore = mockFormData({ ability: "craft:1" });
+    actions.confirmRoll.call(d, {}, {});
+    expect("ability" in resolve.mock.calls[0][0]).toBe(false);
   });
 });
 

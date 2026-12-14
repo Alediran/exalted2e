@@ -1353,7 +1353,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const defaultAttr = attrKey || sys.abilities[abilKey]?.defaultAttribute || "dexterity";
 
     await ExaltedRoll.rollAttributeAbility(actor, defaultAttr, abilKey, {
-      flavor: `${game.i18n.localize(EX2E.abilityLabels[abilKey] ?? abilKey)}`
+      flavor: `${game.i18n.localize(EX2E.abilityLabels[abilKey] ?? abilKey)}`,
+      abilityChoice: true
     });
   }
 
@@ -2246,6 +2247,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await ExaltedRoll.rollAttributeAbility(actor, "intelligence", "craft", {
       effectiveAbilityValue,
       flavor: variantLabel,
+      abilityChoice: true,
+      craftVariant: variantIndex
     });
   }
 

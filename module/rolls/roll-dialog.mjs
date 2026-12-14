@@ -35,6 +35,31 @@ export function parseMentalInfluenceSelections(data, effects) {
 }
 
 /**
+ * Build the visible pool line, e.g. "Dexterity 3 + Melee 5 + Specialty 1 = 9 dice".
+ * Zero parts are omitted (except attribute and ability). A non-zero penalty
+ * is shown last, with its sign.
+ *
+ * @param {object} p  { attrLabel, attrValue, abilityLabel, abilityValue, specBonus,
+ *                      perceptionBonus, penalty, total }
+ * @param {object} [i18n]  localize/format provider (defaults to game.i18n)
+ */
+export function buildPoolLine(p, i18n = game.i18n) {
+  const parts = [`${p.attrLabel} ${p.attrValue}`];
+  if (p.perceptionBonus) parts.push(`${i18n.localize("EX2E.RollPerceptionBonus")} ${p.perceptionBonus}`);
+  parts.push(`${p.abilityLabel} ${p.abilityValue}`);
+  if (p.specBonus) parts.push(`${i18n.localize("EX2E.Specialty")} ${p.specBonus}`);
+  let text = parts.join(" + ");
+  if (p.penalty) {
+    text += ` ${p.penalty < 0 ? "-" : "+"} ${Math.abs(p.penalty)} (${i18n.localize("EX2E.RollPoolPenalty")})`;
+  }
+  return i18n.format("EX2E.RollPoolLine", {
+    parts: text,
+    total: p.total,
+    unit:  i18n.localize(p.total === 1 ? "EX2E.Die" : "EX2E.Dice")
+  });
+}
+
+/**
  * RollDialog – A pre-roll configuration dialog letting players set:
  *   - stunt bonus (0-3)
  *   - mote cost and pool
@@ -102,6 +127,16 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       secondExcCostPerSucc: options.secondExcCostPerSucc ?? 2,
       mentalInfluenceEffects: options.mentalInfluenceEffects ?? [],
       essenceFlowActive:    options.essenceFlowActive    ?? false,
+      masteryDiscount:      options.masteryDiscount      ?? 0,
+      perceptionBonus:      options.perceptionBonus      ?? 0,
+      // Ability dropdown (open only when abilityChoices is non-empty)
+      abilityChoices:       options.abilityChoices       ?? [],
+      ability:              options.ability              ?? "",
+      basisByAbility:       options.basisByAbility       ?? {},
+      abilityLabel:         options.abilityLabel         ?? "",
+      abilityRaw:           options.abilityRaw           ?? options.abilityValue ?? 0,
+      rideCapped:           options.rideCapped           ?? false,
+      rideVal:              options.rideVal              ?? 0,
     };
   }
 
@@ -138,7 +173,8 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const attrSelect      = el.querySelector("[name='attribute']");
     const poolHidden      = el.querySelector("[name='pool']");
-    const specialtySelect = el.querySelector("[name='specialty']");
+    const specialtyInput  = el.querySelector("[name='specialty']");
+    const specChipsEl     = el.querySelector(".roll-specialty-chips");
     const moteCostInput   = el.querySelector("[name='moteCost']");
     const stuntSelect     = el.querySelector("[name='stunt']");
     const firstHidden     = el.querySelector("[name='firstExcDice']");
@@ -149,9 +185,23 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const secondPipTrack  = el.querySelector(".exc-pip-track[data-exc='second']");
     const motivationRow   = el.querySelector(".stunt-motivation-row");
     const rewardPrefRow   = el.querySelector(".stunt-reward-pref-row");
+    const abilitySelect   = el.querySelector("[name='ability']");
+    const flavorInput     = el.querySelector("[name='flavor']");
+    const poolLineEl      = el.querySelector(".roll-pool-line");
+    const rideNoticeEl    = el.querySelector(".roll-ride-notice");
+    const specGroupEl     = el.querySelector(".roll-specialty-group");
 
     let currentFirstExcMax  = this._data.firstExcMax;
     let currentSecondExcMax = this._data.secondExcMax;
+    let currentDefaultFlavor = this._data.flavor;
+    let flavorDirty = false;
+    flavorInput?.addEventListener("input", () => { flavorDirty = true; });
+    // Enter in the description field rolls once; stop the native form submit.
+    flavorInput?.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      RollDialog.#onConfirmRoll.call(this, e, flavorInput);
+    });
 
     // ── Stunt sub-fields ─────────────────────────────────────────────────
     const updateStuntFields = () => {
@@ -202,7 +252,8 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       const firstCost  = firstDice  * (this._data.firstExcCostPerDie   ?? 1);
       const secondCost = secondSucc * (this._data.secondExcCostPerSucc ?? 2);
       const thirdCost  = thirdExcCheck?.checked ? 4 : 0;
-      totalCostEl.textContent = base + firstCost + secondCost + thirdCost + ' m';
+      const excCost    = Math.max(0, firstCost + secondCost + thirdCost - (this._data.masteryDiscount ?? 0));
+      totalCostEl.textContent = base + excCost + ' m';
     };
 
     // ── Pip click handlers for excellencies ──────────────────────────────
@@ -224,40 +275,151 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     });
 
     // ── Pool / attribute updates ─────────────────────────────────────────
+    const refreshPoolLine = (p) => {
+      if (poolLineEl) poolLineEl.textContent = buildPoolLine(p);
+      if (rideNoticeEl) {
+        const capped = !!this._data.rideCapped;
+        rideNoticeEl.hidden = !capped;
+        rideNoticeEl.textContent = capped
+          ? game.i18n.format("EX2E.RollRideNotice", {
+              ability: this._data.abilityLabel, raw: this._data.abilityRaw, ride: this._data.rideVal })
+          : "";
+      }
+    };
+
     const updatePool = () => {
-      if (!attrSelect) return;
-      const attrVal    = this._data.attributeValues?.[attrSelect.value] ?? 0;
-      const specIdx    = parseInt(specialtySelect?.value);
+      const attr       = attrSelect ? attrSelect.value : this._data.attribute;
+      const attrVal    = this._data.attributeValues?.[attr] ?? 0;
+      const specIdx    = parseInt(specialtyInput?.value);
       const specBonus  = (!isNaN(specIdx) && this._data.specialties[specIdx])
         ? (this._data.specialties[specIdx].value ?? 1) : 0;
-      const extPenalty = this._data.poolPenaltyByAttr?.[attrSelect.value] ?? 0;
-      const newPool    = Math.max(0, attrVal + this._data.abilityValue + specBonus + extPenalty);
-      if (poolHidden) poolHidden.value = newPool;
+      const extPenalty = this._data.poolPenaltyByAttr?.[attr] ?? 0;
+      const percBonus  = attr === "perception" ? (this._data.perceptionBonus ?? 0) : 0;
+      const newPool    = Math.max(0, attrVal + percBonus + this._data.abilityValue + specBonus + extPenalty);
+      if (poolHidden && attrSelect) poolHidden.value = newPool;
+      refreshPoolLine({
+        attrLabel: this._data.attributeChoices?.find(c => c.value === attr)?.label ?? attr,
+        attrValue: attrVal, perceptionBonus: percBonus,
+        abilityLabel: this._data.abilityLabel, abilityValue: this._data.abilityValue,
+        specBonus, penalty: extPenalty, total: newPool
+      });
+      if (!attrSelect) return;
 
       if (this._data.isAttrBased) {
-        const exc = this._data.excellencyPerAttr?.[attrSelect.value] ?? {};
+        const exc = this._data.excellencyPerAttr?.[attr] ?? {};
         const firstSec  = el.querySelector(".exc-first-section");
         const secondSec = el.querySelector(".exc-second-section");
         const thirdSec  = el.querySelector(".exc-third-section");
         if (firstSec)  firstSec.style.display  = exc.first  ? "" : "none";
         if (secondSec) secondSec.style.display = exc.second ? "" : "none";
         if (thirdSec)  thirdSec.style.display  = exc.third  ? "" : "none";
-        currentFirstExcMax  = this._data.firstExcMaxPerAttr?.[attrSelect.value]  ?? 0;
-        currentSecondExcMax = this._data.secondExcMaxPerAttr?.[attrSelect.value] ?? 0;
+        currentFirstExcMax  = this._data.firstExcMaxPerAttr?.[attr]  ?? 0;
+        currentSecondExcMax = this._data.secondExcMaxPerAttr?.[attr] ?? 0;
         if (firstHidden)  firstHidden.value  = 0;
         if (secondHidden) secondHidden.value = 0;
       }
       updateTotal();
     };
 
+    // ── Ability dropdown ─────────────────────────────────────────────────
+    // Specialty chips: single pick, clicking the active chip clears it.
+    const setSpecialty = (idx) => {
+      if (specialtyInput) specialtyInput.value = idx;
+      for (const chip of Array.from(specChipsEl?.children ?? [])) {
+        const on = idx !== "" && chip.dataset.index === idx;
+        chip.classList.toggle("is-active", on);
+        chip.setAttribute("aria-pressed", String(on));
+      }
+    };
+    specChipsEl?.addEventListener("click", (e) => {
+      const chip = e.target?.closest?.(".ex2e-chip");
+      if (!chip) return;
+      const idx = chip.dataset.index;
+      setSpecialty(specialtyInput?.value === idx ? "" : idx);
+      updatePool();
+    });
+
+    const rebuildSpecialties = (list) => {
+      if (specGroupEl) specGroupEl.style.display = list.length ? "" : "none";
+      if (specialtyInput) specialtyInput.value = "";
+      if (!specChipsEl) return;
+      const doc = specChipsEl.ownerDocument ?? document;
+      const chips = list.map((spec, i) => {
+        const chip = doc.createElement("button");
+        chip.type = "button";
+        chip.className = "ex2e-chip";
+        chip.dataset.index = String(i);
+        chip.setAttribute("aria-pressed", "false");
+        chip.textContent = `${spec.name} +${spec.value ?? 1}`;
+        return chip;
+      });
+      specChipsEl.replaceChildren(...chips);
+    };
+
+    const applyAbility = (key) => {
+      const b = this._data.basisByAbility?.[key];
+      if (!b) return;
+      Object.assign(this._data, {
+        ability:             key,
+        abilityValue:        b.abilityValue ?? 0,
+        abilityLabel:        b.abilityLabel ?? "",
+        abilityRaw:          b.abilityRaw ?? b.abilityValue ?? 0,
+        rideCapped:          !!b.rideCapped,
+        rideVal:             b.rideVal ?? 0,
+        specialties:         b.specialties ?? [],
+        poolPenaltyByAttr:   b.poolPenaltyByAttr ?? null,
+        excellency:          b.excellency ?? { first: false, second: false, third: false },
+        firstExcMax:         b.firstExcMax ?? 0,
+        secondExcMax:        b.secondExcMax ?? 0,
+        firstExcMaxPerAttr:  b.firstExcMaxPerAttr ?? null,
+        secondExcMaxPerAttr: b.secondExcMaxPerAttr ?? null,
+        essenceFlowActive:   !!b.essenceFlowActive,
+        masteryDiscount:     b.masteryDiscount ?? 0,
+      });
+      rebuildSpecialties(this._data.specialties);
+      if (!this._data.isAttrBased) {
+        const exc = this._data.excellency;
+        const firstSec  = el.querySelector(".exc-first-section");
+        const secondSec = el.querySelector(".exc-second-section");
+        const thirdSec  = el.querySelector(".exc-third-section");
+        if (firstSec)  firstSec.style.display  = exc.first  ? "" : "none";
+        if (secondSec) secondSec.style.display = exc.second ? "" : "none";
+        if (thirdSec)  thirdSec.style.display  = exc.third  ? "" : "none";
+        currentFirstExcMax  = this._data.firstExcMax;
+        currentSecondExcMax = this._data.secondExcMax;
+      }
+      if (firstHidden)  firstHidden.value  = 0;
+      if (secondHidden) secondHidden.value = 0;
+      if (thirdExcCheck) thirdExcCheck.checked = false;
+      // Flavor follows the ability only while the user has not typed their own.
+      if (flavorInput && b.defaultFlavor && !flavorDirty && flavorInput.value === currentDefaultFlavor) {
+        flavorInput.value = b.defaultFlavor;
+      }
+      if (b.defaultFlavor) currentDefaultFlavor = b.defaultFlavor;
+      updateStuntFields();   // re-applies the Essence Flow bonus to the new cap
+      updatePool();          // pool, line, notice, caps and total
+    };
+    abilitySelect?.addEventListener("change", () => applyAbility(abilitySelect.value));
+
     attrSelect?.addEventListener("change", updatePool);
-    specialtySelect?.addEventListener("change", updatePool);
     moteCostInput?.addEventListener("input", updateTotal);
     thirdExcCheck?.addEventListener("change", updateTotal);
     // Initial stunt sync runs here (not at its definition) because with Essence
     // Flow it calls enforceExcCap, a const declared further down (TDZ otherwise).
     updateStuntFields();
     updateTotal();
+    {
+      const attr0 = attrSelect?.value ?? this._data.attribute;
+      refreshPoolLine({
+        attrLabel: this._data.attributeChoices?.find(c => c.value === attr0)?.label ?? attr0,
+        attrValue: this._data.attributeValues?.[attr0] ?? 0,
+        perceptionBonus: attr0 === "perception" ? (this._data.perceptionBonus ?? 0) : 0,
+        abilityLabel: this._data.abilityLabel, abilityValue: this._data.abilityValue,
+        specBonus: 0,
+        penalty: this._data.poolPenaltyByAttr?.[attr0] ?? 0,
+        total: parseInt(poolHidden?.value) || this._data.pool
+      });
+    }
 
     // ── Virtue channel ───────────────────────────────────────────────────
     const virtueSelectRow = el.querySelector(".virtue-select-row");
@@ -271,6 +433,7 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Called when the Roll button is clicked via data-action="confirmRoll". */
   static #onConfirmRoll(event, target) {
+    if (this._resolved) return;
     const form = this.element.querySelector("form");
     const fd   = new foundry.applications.ux.FormDataExtended(form);
     const data = fd.object;
@@ -306,6 +469,8 @@ export class RollDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       mentalInfluencePenalty,
       wpToResist,
       resistedEffectIds,
+      // Only when the dropdown was open; otherwise the caller keeps its own ability.
+      ...(form?.querySelector?.("[name='ability']") && data.ability ? { ability: data.ability } : {}),
     });
     this.close();
   }

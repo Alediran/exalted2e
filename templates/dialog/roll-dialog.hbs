@@ -4,6 +4,17 @@
     {{!-- Hidden pool so it is always submitted even without a visible input --}}
     <input type="hidden" name="pool" value="{{pool}}">
 
+    {{#if abilityChoices.length}}
+    <div class="field-group">
+      <label>{{localize "EX2E.Ability"}}</label>
+      <select name="ability">
+        {{#each abilityChoices as |choice|}}
+        <option value="{{choice.value}}" {{#if (eq choice.value ../ability)}}selected{{/if}}>{{choice.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{/if}}
+
     {{#if attributeChoices.length}}
     <div class="field-group">
       <label>{{localize "EX2E.Attribute"}}</label>
@@ -15,22 +26,20 @@
     </div>
     {{/if}}
 
-    {{#if specialties.length}}
-    <div class="field-group">
+    {{#if (or specialties.length abilityChoices.length)}}
+    <div class="field-group roll-specialty-group" {{#unless specialties.length}}style="display:none"{{/unless}}>
       <label>{{localize "EX2E.Specialty"}}</label>
-      <select name="specialty">
-        <option value="">{{localize "EX2E.NoSpecialty"}}</option>
+      <input type="hidden" name="specialty" value="">
+      <div class="roll-specialty-chips">
         {{#each specialties as |spec|}}
-        <option value="{{@index}}">{{spec.name}} (+{{spec.value}} {{#if (gt spec.value 1)}}{{localize "EX2E.Dice"}}{{else}}{{localize "EX2E.Die"}}{{/if}})</option>
+        <button type="button" class="ex2e-chip" data-index="{{@index}}" aria-pressed="false">{{spec.name}} +{{#if spec.value}}{{spec.value}}{{else}}1{{/if}}</button>
         {{/each}}
-      </select>
+      </div>
     </div>
     {{/if}}
 
-    <div class="field-group">
-      <label>{{localize "EX2E.Flavor"}}</label>
-      <input type="text" name="flavor" value="{{flavor}}" placeholder="{{localize 'EX2E.RollDescriptionPlaceholder'}}">
-    </div>
+    <div class="roll-pool-line"></div>
+    <div class="roll-ride-notice ex2e-note ex2e-note--warning" {{#unless rideCapped}}hidden{{/unless}}></div>
 
     <div class="field-group">
       <label>{{localize "EX2E.StuntBonus"}}</label>
@@ -146,6 +155,7 @@
 
   </div>
   <footer class="ex2e-footer">
+    <input type="text" name="flavor" class="roll-description-label" value="{{flavor}}" placeholder="{{localize 'EX2E.RollDescriptionPlaceholder'}}">
     <button type="button" class="ex2e-btn ex2e-btn--primary" data-action="confirmRoll">
       <i class="fa-solid fa-dice"></i> {{localize "EX2E.Roll"}}
     </button>

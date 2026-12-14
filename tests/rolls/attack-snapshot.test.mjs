@@ -58,6 +58,13 @@ describe("buildAttackSnapshot", () => {
       weaponId: "w1", modeIndex: 0, defense: null, attackCharms: ["Fury"],
     });
   });
+  it("carries the picked specialty, null when none or when the dialog did not report it", () => {
+    const spec = { name: "Swords", value: 1 };
+    expect(buildAttackSnapshot(makeCtx({ dialogResult: { stunt: 0, specialty: spec } })).specialty).toEqual(spec);
+    expect(buildAttackSnapshot(makeCtx({ dialogResult: { stunt: 0, specialty: null } })).specialty).toBeNull();
+    expect(buildAttackSnapshot(makeCtx()).specialty).toBeNull();
+  });
+
   it("builds the damage label from type and Overwhelming", () => {
     expect(buildAttackSnapshot(makeCtx()).damageTypeLabel).toBe("L/2");
     expect(buildAttackSnapshot(makeCtx({ finalDamageType: "bashing", mode: { tags: [], damageType: "bashing", effectiveDamage: 3 } })).damageTypeLabel).toBe("B");
