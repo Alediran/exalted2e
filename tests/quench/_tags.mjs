@@ -24,7 +24,7 @@ export const TAG_AREAS = {
   "ATTACK-KNOCKBACK": { folder: "combat", file: "knockback.mjs", meaning: "Knockback, knockdown, stun and the knockdown resist roll (focused)" },
   "ATTACK-KNOCKBACKSMOKE": { folder: "combat", file: "knockback-smoke.mjs", meaning: "Knockback end to end, auto and manual apply (smoke; skipped in headless CI)" },
   "ATTACK-PIPELINE": { folder: "combat", file: "attack-pipeline.mjs", meaning: "rollAttack: pool, range, onslaught, DV keywords, soak and hardness snapshot" },
-  "ATTACK-ROLLABILITY": { folder: "combat", file: "roll-attribute-ability.mjs", meaning: "rollAttributeAbility and ExaltedRoll: Third Excellency, Ride cap, Clarity, exalt caps, social multiplier, WP resist" },
+  "ATTACK-ROLLABILITY": { folder: "combat", file: "roll-attribute-ability.mjs", meaning: "rollAttributeAbility and ExaltedRoll: Ability dropdown data, Third Excellency, Ride cap, Clarity, exalt caps, social multiplier, WP resist" },
   "CHARM-ACTIVATION": { folder: "charms", file: "activation.mjs", meaning: "Charm activation costs, ledger, reverse, stacking and combined cards" },
   "CHARM-COMBO": { folder: "charms", file: "combo-import.mjs", meaning: "Combo charm UID remap by name on import" },
   "CHARM-COMMIT": { folder: "charms", file: "commitment.mjs", meaning: "Long-duration charms commit motes while active: effectiveMax, recovery cap, release on toggle off" },

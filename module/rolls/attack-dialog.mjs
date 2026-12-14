@@ -39,6 +39,10 @@ export class AttackDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     this._data     = {
       pool:                options.pool                ?? 1,
       stunt:               options.stunt               ?? 0,
+      // Named specialties of the ability the weapon mode uses: [{ name, value }].
+      // basePool is the attack pool without a specialty (the chips add on top).
+      specialties:         options.specialties         ?? [],
+      basePool:            options.basePool            ?? options.pool ?? 1,
       advancesMotivation:  options.advancesMotivation  ?? false,
       rewardKind:          options.rewardKind          ?? "motes",
       moteType:            options.moteType            ?? "peripheral",
@@ -177,6 +181,31 @@ export class AttackDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
     updateTotal();
 
+    // ── Specialty chips: single pick, clicking the active chip clears it ──
+    const specInput  = el.querySelector("[name='specialty']");
+    const specChips  = el.querySelector(".roll-specialty-chips");
+    const poolInput  = el.querySelector("[name='pool']");
+    const poolShow   = el.querySelector(".pool-display");
+    const basePool   = this._data.basePool;
+    const specList   = this._data.specialties;
+    const setSpecialty = (idx) => {
+      if (specInput) specInput.value = idx;
+      for (const chip of Array.from(specChips?.children ?? [])) {
+        const on = idx !== "" && chip.dataset.index === idx;
+        chip.classList.toggle("is-active", on);
+        chip.setAttribute?.("aria-pressed", String(on));
+      }
+      const bonus = idx === "" ? 0 : (specList[parseInt(idx)]?.value ?? 0);
+      if (poolShow) poolShow.textContent = `${basePool + bonus}d10`;
+      if (poolInput) poolInput.value = basePool + bonus;
+    };
+    specChips?.addEventListener("click", (e) => {
+      const chip = e.target?.closest?.(".ex2e-chip");
+      if (!chip) return;
+      const idx = chip.dataset.index;
+      setSpecialty(specInput?.value === idx ? "" : idx);
+    });
+
     // ── Virtue channel ───────────────────────────────────────────────────
     const virtueSelectRow = el.querySelector(".virtue-select-row");
     const updateVirtueMode = () => {
@@ -256,8 +285,17 @@ export class AttackDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const charmActivations = extractCharmActivations(data, this._charms ?? []);
     const charmIds = charmActivations.map(a => a.id);
 
+    // `specialty` is only reported when the dialog offered specialties.
+    const extra = {};
+    if (this._data.specialties.length) {
+      const idx = parseInt(data.specialty);
+      const spec = Number.isNaN(idx) ? null : this._data.specialties[idx];
+      extra.specialty = spec ? { name: spec.name, value: spec.value ?? 1 } : null;
+    }
+
     this._resolved = true;
     this._resolve({
+      ...extra,
       pool:               parseInt(data.pool)     || this._data.pool,
       stunt:              parseInt(data.stunt)    || 0,
       advancesMotivation: !!data.stuntAdvancesMotivation,

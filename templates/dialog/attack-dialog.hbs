@@ -11,6 +11,18 @@
       {{/if}}
     </div>
 
+    {{#if specialties.length}}
+    <div class="field-group roll-specialty-group">
+      <label>{{localize "EX2E.Specialty"}}</label>
+      <input type="hidden" name="specialty" value="">
+      <div class="roll-specialty-chips">
+        {{#each specialties as |spec|}}
+        <button type="button" class="ex2e-chip" data-index="{{@index}}" aria-pressed="false">{{spec.name}} +{{spec.value}}</button>
+        {{/each}}
+      </div>
+    </div>
+    {{/if}}
+
     <div class="field-group">
       <label>{{localize "EX2E.StuntBonus"}}</label>
       <select name="stunt">

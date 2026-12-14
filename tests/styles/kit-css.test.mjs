@@ -10,7 +10,7 @@ const kit = () => read("styles/_kit.css");
 // Every class the kit promises. Add a name here when you add a class to _kit.css.
 export const KIT_CLASSES = [
   "ex2e-btn", "ex2e-btn--primary", "ex2e-btn--danger", "ex2e-btn--ghost", "ex2e-btn--done", "ex2e-btn--icon",
-  "ex2e-footer", "ex2e-field", "ex2e-section", "ex2e-choice-list", "ex2e-note",
+  "ex2e-chip", "ex2e-footer", "ex2e-field", "ex2e-section", "ex2e-choice-list", "ex2e-note",
   "ex2e-note--info", "ex2e-note--warning", "ex2e-note--danger",
 ];
 

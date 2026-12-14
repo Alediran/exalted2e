@@ -19,6 +19,32 @@
   gap:            var(--ex2e-gap-md);
 }
 
+.ex2e-roll-dialog .roll-pool-line {
+  padding:     var(--ex2e-gap-xs) var(--ex2e-gap-sm);
+  border-left: 3px solid var(--ex2e-gold-main);
+  background:  var(--ex2e-bg-medium);
+  color:       var(--ex2e-text-primary);
+  font-size:   12px;
+}
+.ex2e-roll-dialog .roll-specialty-chips { display: flex; flex-wrap: wrap; gap: var(--ex2e-gap-xs); }
+
+/* Footer stays on one row: the description takes the free space, Roll keeps its size. */
+.ex2e-roll-dialog .ex2e-footer { flex-wrap: nowrap; align-items: center; }
+.ex2e-roll-dialog .ex2e-footer .ex2e-btn { flex: 0 0 auto; }
+/* Description: looks like a muted label, editable on hover/focus. */
+.exalted2e .ex2e-roll-dialog .ex2e-footer input.roll-description-label {
+  flex: 1 1 0; min-width: 0; margin-right: auto; height: auto;
+  padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+  background: transparent; box-shadow: none; outline: none;
+  color: var(--ex2e-text-label); font-size: 11px; text-align: left;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+.exalted2e .ex2e-roll-dialog .ex2e-footer input.roll-description-label:is(:hover, :focus) {
+  border-bottom-color: var(--ex2e-gold-dark); color: var(--ex2e-text-primary);
+}
+.ex2e-roll-dialog .roll-pool-line:empty,
+.ex2e-roll-dialog .roll-ride-notice[hidden] { display: none; }
+
 /* ── Step 2 Defense Dialog ──────────────────────────────────────────────── */
 
 .step2-defense-dialog .defense-header {

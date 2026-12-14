@@ -15,6 +15,7 @@ import {
   computeAxiomaticUpgrade
 } from "./attack-math.mjs";
 import { computeAttackExcellencyCaps } from "./excellency-math.mjs";
+import { computeRollBasis, parseAbilityChoice, initialAbilityChoiceKey, buildAbilityChoices, buildBasisByAbility } from "./roll-basis-math.mjs";
 import { bankStuntReward } from "../combat/stunt-payment.mjs";
 import { computeAttackCharmBonus, computeSocialCharmBonus } from "./charm-combat-math.mjs";
 import { aggregateExtraActionsMaxFromAEs, aggregateSpeedModifierFromAEs, getMasteryDiscount, getAttackSuccessMultiplier, getExtraSuccessMultiplierFromCharms, getAttackSuccessBonusFromCharms, getMinimumDamageFromCharms, aggregateRawDamageBonusFromCharms, getEssenceDrainFromCharms, getTargetWillpowerDrainFromCharms, aggregateAbilityDiceBonusFromCharms, getRawDamageMultiplierFromCharms, getPostSoakDamageMultiplierFromCharms, getDamageSuccessMultiplierFromCharms, getIgnoreSoakFromCharms, aggregateSocialSuccessBonusFromCharms, aggregateSocialSuccessMultiplierFromCharms, getClockworkAutoSuccessFromCharms, getHarmImmaterialFromCharms, aggregateCombatDiceBonusFromCharms, hasUpgradeWeaponRangeFromCharms, getMajesticResistanceTypeFromCharms, getAddAppearanceDiceFromCharms, aggregateIncomingAttackDicePenaltyFromCharms, hasMakesAttackUnexpectedFromItems, hasFirstAttackUnexpectedFromCharms, aggregateJoinBattleSuccessBonusFromCharms } from "./charm-passive-math.mjs";
@@ -25,6 +26,7 @@ import { getTerrainBonuses } from "../helpers/terrain.mjs";
 import { presentOrLegacy, liveAudience, liveFormat, showDice } from "../live/gate.mjs";
 import { rollEventFields, npcAttackResultFields } from "../live/builders.mjs";
 import { buildAttackSnapshot } from "./attack-snapshot.mjs";
+import { modeAbilityKey, specialtiesForMode } from "./attack-specialty-math.mjs";
 import { renderAttackCardContent, postAttackCard } from "./attack-card.mjs";
 import { startEphemeralAttack } from "../live/attack-start.mjs";
 import { startEphemeralSocialAttack } from "../live/social-start.mjs";
@@ -217,156 +219,55 @@ export class ExaltedRoll {
 
     const sys = actor.system;
 
-    // Resolve the starting attribute: argument → ability's defaultAttribute → "dexterity"
-    const defaultAttr = attribute || sys.abilities[ability]?.defaultAttribute || "dexterity";
-    let abilVal = options.effectiveAbilityValue ?? sys.abilities[ability]?.value ?? 0;
+    // Ability-dependent values (pool, caps, Excellency, penalties) live in roll-basis-math.
+    const basis = computeRollBasis(actor, attribute, ability, options);
+    const { defaultAttr, attributeValues, excellency, excellencyPerAttr, isAttrBased,
+            firstExcMax, secondExcMax, firstExcMaxPerAttr, secondExcMaxPerAttr,
+            essenceFlowActive, masteryDiscount, poolPenaltyByAttr, specialties } = basis;
+    const abilVal = basis.abilityValue;
+    const basePoolAfterClarity = basis.pool;
+    const _clarityMods = basis.clarityMods;
 
-    // Ride cap: when mounted, no combat ability may exceed Ride.
-    if (ability !== "ride") {
-      if (actor.flags?.exalted2e?.mountedOn) {
-        const { computeRideCappedAbility } = await import("./mounted-combat.mjs");
-        const rideVal = sys.abilities?.ride?.value ?? 0;
-        abilVal = computeRideCappedAbility(abilVal, rideVal);
-      }
-    }
-    const attrVal     = sys.attributes[defaultAttr]?.value ?? 0;
-    // Character essence is a { value, max } object; accept a plain number too (older data).
-    const essenceVal  = Number(sys.essence?.value ?? sys.essence) || 0;
-    // Base pool — raw attribute + ability, before any penalties.
-    const rawPool = attrVal + abilVal
-      + (defaultAttr === "perception" ? (sys.bonuses?.perceptionBonus ?? 0) : 0);
-
-    // Penalties from active effects split by category:
-    //   • Internal (aborted-Aim -2, etc.) reduces the DICE POOL — fed to
-    //     the dialog so the pool display tracks the selected attribute.
-    //   • External (Prone -1, etc.) reduces SUCCESSES after the roll
-    //     resolves — applied on the ExaltedRoll via `externalPenalty`.
-    //   Both only apply when the selected attribute is physical today;
-    //   Social / Mental categories plug into the same machinery later.
+    // External physical penalty reduces successes after the roll (applied post-dialog).
     const physicalKeys = new Set(Object.keys(EX2E.attributes.physical));
     const externalPhysicalPenalty = actor.externalPenaltyFor?.("physical") ?? 0;
-    const internalPhysicalPenalty = actor.internalPenaltyFor?.("physical") ?? 0;
-    // Wound penalty is universal — applies to every action regardless of
-    // attribute category. `system.health.woundPenalty` is stored as a
-    // negative integer (e.g., -1, -2, -4), so adding it reduces the pool.
-    const woundPenalty = Number(sys.health?.woundPenalty) || 0;
-    // Per-attribute pool modifier: internal physical penalty on physical
-    // attributes only; wound penalty on everything. Flipping mid-dialog
-    // to a mental attribute correctly drops the physical penalty.
-    const poolPenaltyByAttr = Object.fromEntries(
-      Object.entries(
-        Object.assign({}, ...Object.values(EX2E.attributes))
-      ).map(([k]) => [k, (physicalKeys.has(k) ? -internalPhysicalPenalty : 0) + woundPenalty])
-    );
-    // Clarity penalties for Alchemical actors
-    const _clarityMods = sys.clarityModifiers ?? {};
-    const _SOCIAL_ABILITIES = new Set(["presence", "performance", "bureaucracy", "investigation"]);
-    const _MENTAL_ATTR_KEYS = new Set(Object.keys(EX2E.attributes.mental ?? {}));
-    if (sys.exaltType === "alchemical") {
-      if (_SOCIAL_ABILITIES.has(ability) && _clarityMods.socialPenalty > 0) {
-        for (const k of Object.keys(poolPenaltyByAttr)) {
-          poolPenaltyByAttr[k] = (poolPenaltyByAttr[k] ?? 0) - _clarityMods.socialPenalty;
-        }
-      }
-      if (_clarityMods.mentalBonus > 0) {
-        for (const k of _MENTAL_ATTR_KEYS) {
-          if (k in poolPenaltyByAttr) poolPenaltyByAttr[k] = (poolPenaltyByAttr[k] ?? 0) + _clarityMods.mentalBonus;
-        }
-      }
-    }
-    // Recompute base pool after clarity mutations so the dialog receives the
-    // correct starting pool for the default attribute.
-    const basePoolAfterClarity = Math.max(0, rawPool + (poolPenaltyByAttr[defaultAttr] ?? 0));
 
-    // Specialties for the ability (filter entries with no name)
-    const specialties = (sys.abilities[ability]?.specialties ?? []).filter(s => s?.name?.trim());
-    const selectedSpecialtyVal = options.specialtyValue ?? specialties[0]?.value ?? 0;
-    // Build flat attribute list and value map for the dialog
+    // Build flat attribute list for the dialog
     const attributeChoices = Object.entries(EX2E.attributes).flatMap(([, group]) =>
       Object.entries(group).map(([key, i18nKey]) => ({
         value: key,
         label: game.i18n.localize(i18nKey)
       }))
     );
-    const attributeValues = Object.fromEntries(
-      attributeChoices.map(c => [c.value, sys.attributes[c.value]?.value ?? 0])
-    );
-
-    // ── Excellency detection ───────────────────────────────────────────────
-    // Lunars and Alchemicals use Attribute-keyed Excellencies; others use Ability keys.
-    const exaltType   = sys.exaltType ?? "";
-    const isAttrBased = ["lunar", "alchemical"].includes(exaltType);
-    const allCharms   = actor.items.filter(i => i.type === "charm");
-
-    const detectExc = (key) => ({
-      first:  allCharms.some(c => c.system.excellency === "first"  && c.system.ability === key),
-      second: allCharms.some(c => c.system.excellency === "second" && c.system.ability === key),
-      third:  allCharms.some(c => c.system.excellency === "third"  && c.system.ability === key)
-    });
-
-    // Per-attribute map (used for live dialog updates when attribute changes)
-    const excellencyPerAttr = isAttrBased
-      ? Object.fromEntries(attributeChoices.map(c => [c.value, detectExc(c.value)]))
-      : null;
-
-    const excellency = isAttrBased ? detectExc(defaultAttr) : detectExc(ability);
-
-    if (exaltType === "mortal") {
-      excellency.first  = false;
-      excellency.second = false;
-      excellency.third  = false;
-    }
-
-    // Max caps: 1st = key rating, 2nd = ceil(key/2)
-    let keyVal      = 0; //isAttrBased ? attrVal : abilVal;
-
-    switch (exaltType) {
-      case "alchemical":
-      case "lunar":
-        keyVal = attrVal;
-        break;
-      case "sidereal":
-        keyVal = essenceVal; // Sidereals excel based on Essence, not an Attribute or Ability
-        break;
-      case "terrestrial":
-        keyVal = abilVal + selectedSpecialtyVal; // Specialties can be excelled for these Exalt types, so include them in the cap calculation
-        break;
-      case "solar":
-      case "abyssal":
-      case "infernal":
-        keyVal = attrVal + abilVal;
-        break;
-      case "mortal":
-        keyVal = 0;
-        break;
-      default:
-        keyVal = attrVal + abilVal;
-        break;
-    }
-
-
-    const firstExcMax  = keyVal;
-    const secondExcMax = Math.floor(keyVal / 2);
-
-    // Essence Flow (Solar Errata): when the actor owns the (Ability) Essence
-    // Flow charm for this ability, stunts add their rating to the bonus-dice
-    // cap. Detected per-roll; Lunar/Alchemical (attr-based) don't use this.
-    const essenceFlowActive = !isAttrBased
-      && allCharms.some(c => c.system.essenceFlow === true && c.system.ability === ability);
-
-    const masteryDiscount = isAttrBased ? 0 : getMasteryDiscount(actor, ability);
-
-    // Per-attribute max maps for dynamic dialog updates
-    const firstExcMaxPerAttr  = isAttrBased
-      ? Object.fromEntries(attributeChoices.map(c => [c.value, attributeValues[c.value] ?? 0]))
-      : null;
-    const secondExcMaxPerAttr = isAttrBased
-      ? Object.fromEntries(attributeChoices.map(c => [c.value, Math.ceil((attributeValues[c.value] ?? 0) / 2)]))
-      : null;
 
     // Mental influence effects — read actor AEs into dialog
     const { buildMentalInfluenceEffects } = await import("../ui/social-influence-effects.mjs");
     const mentalInfluenceEffects = buildMentalInfluenceEffects(actor);
+
+    // Ability dropdown data. The label/raw/ride fields are always sent so the
+    // dialog can show the pool line and the Ride notice (locked or not).
+    const labelFor = (k) => game.i18n.localize(EX2E.abilityLabels?.[k] ?? k);
+    const craftLabel = game.i18n.localize("EX2E.AbilityCraft");
+    const initialKey = initialAbilityChoiceKey(ability, options.craftVariant);
+    let abilityLabel = labelFor(ability);
+    if (ability === "craft") {
+      const craftSys = sys.abilities?.craft;
+      const cv = options.craftVariant;
+      if (cv === "base") abilityLabel = craftSys?.name ? `${craftLabel}: ${craftSys.name}` : craftLabel;
+      else if (cv !== undefined && cv !== null && cv !== "") {
+        abilityLabel = `${craftLabel}: ${craftSys?.variants?.[Number(cv)]?.name || craftLabel}`;
+      }
+    }
+    let abilityChoiceOptions = {};
+    let basisByAbility = null;
+    if (options.abilityChoice === true) {
+      const abilityChoices = buildAbilityChoices(actor, labelFor, EX2E.abilities, craftLabel);
+      basisByAbility = buildBasisByAbility(actor, defaultAttr, abilityChoices);
+      // Craft from a plain ability button has no variant: select the base Craft entry.
+      let selectedKey = initialKey;
+      if (!abilityChoices.some(c => c.value === selectedKey) && ability === "craft") selectedKey = "craft:base";
+      abilityChoiceOptions = { abilityChoices, ability: selectedKey, basisByAbility };
+    }
 
     const dialogResult = await RollDialog.prompt({
       pool:                basePoolAfterClarity,
@@ -391,6 +292,12 @@ export class ExaltedRoll {
         : null,
       virtues: actor.type === "character" ? sys.virtues : null,
       mentalInfluenceEffects,
+      perceptionBonus:     sys.bonuses?.perceptionBonus ?? 0,
+      abilityLabel,
+      abilityRaw:          basis.abilityRaw,
+      rideCapped:          basis.rideCapped,
+      rideVal:             basis.rideVal,
+      ...abilityChoiceOptions,
       ...options
     });
 
@@ -433,7 +340,17 @@ export class ExaltedRoll {
     const secondExcSuccesses = dialogResult.secondExcSucc ?? 0;
     const useThirdExcellency = dialogResult.useThirdExc   ?? false;
     const rawExcCost         = firstExcDice + secondExcSuccesses * 2 + (useThirdExcellency ? 4 : 0);
-    const totalMoteCost      = dialogResult.moteCost + Math.max(0, rawExcCost - masteryDiscount);
+    // Ability finally picked in the dialog (only when it showed the dropdown).
+    const chosenKey       = dialogResult.ability;
+    const finalAbilityKey = chosenKey ? parseAbilityChoice(chosenKey).ability : ability;
+    const chosenBasis     = chosenKey ? basisByAbility?.[chosenKey] : null;
+    const finalMasteryDiscount = chosenBasis?.masteryDiscount ?? masteryDiscount;
+    let finalFlavor = dialogResult.flavor;
+    if (chosenKey && chosenKey !== initialKey && chosenBasis
+        && finalFlavor === (options.flavor ?? `${defaultAttr} + ${ability}`)) {
+      finalFlavor = options.flavor !== undefined ? chosenBasis.abilityLabel : chosenBasis.defaultFlavor;
+    }
+    const totalMoteCost      = dialogResult.moteCost + Math.max(0, rawExcCost - finalMasteryDiscount);
 
     if (totalMoteCost > 0 && actor.type === "character") {
       const spent = await actor.spendMotes(totalMoteCost, dialogResult.moteType);
@@ -479,16 +396,16 @@ export class ExaltedRoll {
     // specific ability (e.g. Dreaming Pearl Courtesan Form adds Martial Arts
     // rating in dice to all Presence and Socialize rolls). Aggregated across
     // all passively-active charms with matching abilityDiceBonus entries.
-    const abilityDiceBonus = aggregateAbilityDiceBonusFromCharms(actor, ability);
+    const abilityDiceBonus = aggregateAbilityDiceBonusFromCharms(actor, finalAbilityKey);
 
-    const socialBonus      = aggregateSocialSuccessBonusFromCharms(actor, ability);
-    const socialMultiplier = aggregateSocialSuccessMultiplierFromCharms(actor, ability);
+    const socialBonus      = aggregateSocialSuccessBonusFromCharms(actor, finalAbilityKey);
+    const socialMultiplier = aggregateSocialSuccessMultiplierFromCharms(actor, finalAbilityKey);
     const clockworkConvert = getClockworkAutoSuccessFromCharms(actor);
 
     const basePool = Math.max(0, dialogResult.pool + firstExcDice + virtueChannelDice - miPenalty + abilityDiceBonus);
     const exRoll = new ExaltedRoll({
       pool:               clockworkConvert ? 0 : basePool,
-      flavor:             dialogResult.flavor,
+      flavor:             finalFlavor,
       actorName:          actor.name,
       stunt:              dialogResult.stunt,
       moteCost:           totalMoteCost,
@@ -567,16 +484,11 @@ export class ExaltedRoll {
     // Determine ability: ranged uses archery, thrown uses thrown, else melee
     const isMelee = mode.effectiveRange === 0;
     const baseAbility = isMelee ? "melee" : (mode.tags?.includes("Thrown") ? "thrown" : "archery");
-    const baseAbilVal = sys.abilities[baseAbility]?.value ?? 0;
-    // Tag-driven Martial Arts handling:
-    //   - Natural: weapon MUST be wielded with Martial Arts (forced).
-    //   - Martial Arts: use the higher of the base weapon ability or Martial Arts.
-    const hasNaturalTag = mode.tags?.includes("Natural");
-    const hasMATag      = mode.tags?.includes("Martial Arts");
-    const maVal         = sys.abilities.martialArts?.value ?? 0;
-    const useMA         = hasNaturalTag || (hasMATag && maVal > baseAbilVal);
-    const ability       = useMA ? "martialArts" : baseAbility;
-    let   abilVal       = useMA ? maVal         : baseAbilVal;
+    // Tag-driven Martial Arts handling (Natural forces it; the MA tag uses the
+    // higher of base ability or MA) lives in modeAbilityKey so the dialog's
+    // Specialty chips and this roll always agree.
+    const ability       = modeAbilityKey(mode, { abilities: sys.abilities });
+    let   abilVal       = sys.abilities[ability]?.value ?? 0;
     const attrVal   = sys.attributes.dexterity.value;
 
     // Ride cap: when mounted, ability capped at Ride.
@@ -847,6 +759,8 @@ export class ExaltedRoll {
       pool, excellency, firstExcMax, secondExcMax,
       firstExcLabel, secondExcLabel,
       flurryPenalty,
+      basePool:    pool,
+      specialties: specialtiesForMode(actor, mode, { instant: isInstantCharmAttack, isAreaAttack }),
       charms:   filteredAttackCharms,
       virtues:  actor.type === "character" ? sys.virtues : null,
       actor,
@@ -1226,8 +1140,9 @@ export class ExaltedRoll {
       (acc, c) => Math.max(acc, c.system?.targetNumberReduction ?? 0), 0);
     const attackTargetNumber = Math.max(5, 7 - _tnReduction);
     const displayName = (wSys.modes?.length ?? 1) > 1 ? `${weapon.name} — ${mode.name}` : weapon.name;
+    const specBonus = dialogResult.specialty?.value ?? 0;
     const attackRoll = new ExaltedRoll({
-      pool:               pool + firstExcDice + charmAttackBonus.extraAccuracyDice + virtueChannelDice
+      pool:               pool + specBonus + firstExcDice + charmAttackBonus.extraAccuracyDice + virtueChannelDice
                         + (charmAttackBonus.ignoreRangeBand ? (rangePenalty ?? 0) : 0)
                         + terrainBonus.attackerDiceBonus
                         + aggregateCombatDiceBonusFromCharms(actor)
@@ -1235,6 +1150,7 @@ export class ExaltedRoll {
       flavor:             `${displayName} — ${game.i18n.localize("EX2E.AttackRoll")}`,
       actorName:          actor.name,
       stunt:              dialogResult.stunt,
+      specialty:          dialogResult.specialty ?? null,
       moteCost:           totalMoteCost,
       moteType:           dialogResult.moteType,
       firstExcDice,

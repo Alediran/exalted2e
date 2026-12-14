@@ -94,6 +94,22 @@
   flex: 0 1 auto; min-width: 96px; padding: 7px 16px; font-size: 13px; border-radius: var(--ex2e-border-radius);
 }
 
+/* Chip: small toggle pill (single or multi pick). */
+:is(.ex2e-chip, .exalted2e button.ex2e-chip) {
+  display: inline-flex; align-items: center; margin: 0; height: auto; min-height: 0;
+  padding: 2px 10px; border: 1px solid var(--ex2e-gold-dark); border-radius: 999px;
+  background: var(--ex2e-bg-medium); box-shadow: none; color: var(--ex2e-gold-main);
+  font-size: 11px; line-height: 1.4; cursor: pointer;
+  transition: border-color var(--ex2e-transition-fast), color var(--ex2e-transition-fast), background var(--ex2e-transition-fast);
+}
+:is(.ex2e-chip, .exalted2e button.ex2e-chip):hover {
+  border-color: var(--ex2e-gold-bright); color: var(--ex2e-gold-bright);
+}
+:is(.ex2e-chip, .exalted2e button.ex2e-chip):is(.is-active, [aria-pressed="true"]) {
+  background: var(--ex2e-gold-main); border-color: var(--ex2e-gold-bright);
+  color: var(--ex2e-bg-darkest); font-weight: 700;
+}
+
 /* Field: label above control. */
 .ex2e-field { display: flex; flex-direction: column; gap: var(--ex2e-gap-xs); }
 .ex2e-field > label {

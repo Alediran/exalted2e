@@ -1,5 +1,5 @@
 import { assertTestWorld, getTestScene } from "../_helpers/world.mjs";
-import { sweep }          from "../_helpers/cleanup.mjs";
+import { sweep, cleanupOnAfter } from "../_helpers/cleanup.mjs";
 import { createTempCharacter }             from "../_helpers/actors.mjs";
 import { placeToken }                      from "../_helpers/scenes.mjs";
 import { startTempCombat, advanceToActor } from "../_helpers/combat.mjs";
@@ -469,6 +469,48 @@ export function registerAttackPipelineFocused(context) {
         motesBefore - 1,
         "2 Second Exc successes cost 1m after 3m mastery discount (not 4m)"
       );
+    });
+
+    // Specialty chips: the dialog is offered the mode ability's named specialties.
+    it("[ATTACK-PIPELINE-19] rollAttack offers the mode ability's specialties; an Instant charm weapon offers none", async function () {
+      const { attacker, defender, weapon } = await setupAttackFixture();
+      await attacker.update({ "system.abilities.melee.specialties": [{ name: "Swords", value: 1 }, { name: "", value: 1 }] });
+      const { AttackDialog } = await import("../../../module/rolls/attack-dialog.mjs");
+      const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
+      const seen = [];
+      const orig = AttackDialog.prompt;
+      cleanupOnAfter(() => { AttackDialog.prompt = orig; });
+      AttackDialog.prompt = async (opts) => { seen.push(opts); return defaultDialogResult(); };
+
+      await ExaltedRoll.rollAttack(attacker, weapon.id, { modeIndex: 0, explicitTargetActor: defender });
+      assert.deepEqual(seen[0].specialties, [{ name: "Swords", value: 1 }], "named melee specialty only");
+      assert.equal(seen[0].basePool, seen[0].pool, "basePool is the pool without a specialty");
+
+      const charm = await createTempCharm(attacker, { name: "Burning Eye", duration: "instant" });
+      const bolt = await createTempWeapon(attacker, {
+        name: "Bolt", accuracy: 8, damage: 6, range: 0, charmSource: charm.id, charmDuration: "instant"
+      });
+      await ExaltedRoll.rollAttack(attacker, bolt.id, { modeIndex: 0, explicitTargetActor: defender });
+      assert.deepEqual(seen[1].specialties, [], "instant charm weapon has no specialties");
+    });
+
+    it("[ATTACK-PIPELINE-20] a picked specialty adds its value to the attack pool and the snapshot", async function () {
+      const { attacker, defender, weapon } = await setupAttackFixture({ weaponOpts: { accuracy: 2 } });
+      await attacker.update({ "system.abilities.melee.value": 3 });
+      const { ExaltedRoll } = await import("../../../module/rolls/exalted-roll.mjs");
+
+      await stubAttackDialog([defaultDialogResult()]);
+      const plain = await ExaltedRoll.rollAttack(attacker, weapon.id, { explicitTargetActor: defender });
+      const plainAttack = plain.flags.exalted2e.attack;
+
+      const spec = { name: "Swords", value: 1 };
+      await stubAttackDialog([defaultDialogResult({ specialty: spec })]);
+      const picked = await ExaltedRoll.rollAttack(attacker, weapon.id, { explicitTargetActor: defender });
+      const pickedAttack = picked.flags.exalted2e.attack;
+
+      assert.equal(pickedAttack.pool, plainAttack.pool + 1, "pool is one die higher with the specialty");
+      assert.deepEqual(pickedAttack.specialty, spec, "snapshot records the specialty");
+      assert.equal(plainAttack.specialty, null, "no specialty recorded when none picked");
     });
   });
 }

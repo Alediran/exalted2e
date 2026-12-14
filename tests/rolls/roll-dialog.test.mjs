@@ -77,6 +77,14 @@ describe("RollDialog constructor", () => {
     expect(dialog._data.secondExcCostPerSucc).toBe(2);
   });
 
+  it("defaults the ability-dropdown keys so a bare dialog renders", () => {
+    const { dialog } = makeDialog({ pool: 3, abilityValue: 4 });
+    expect(dialog._data).toMatchObject({
+      abilityChoices: [], ability: "", basisByAbility: {}, abilityLabel: "",
+      abilityRaw: 4, rideCapped: false, rideVal: 0, masteryDiscount: 0, perceptionBonus: 0,
+    });
+  });
+
   it("defaults _resolved to false", () => {
     const { dialog } = makeDialog();
     expect(dialog._resolved).toBe(false);

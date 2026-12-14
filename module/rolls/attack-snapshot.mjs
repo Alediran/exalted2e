@@ -40,6 +40,7 @@ export function buildAttackSnapshot(ctx) {
     externalPenalty,
     botch:               result.botch,
     stunt:               dialogResult.stunt,
+    specialty:           dialogResult.specialty ?? null,
     moteCost:            totalMoteCost,
     moteType:            dialogResult.moteType,
     firstExcDice,

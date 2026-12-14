@@ -265,6 +265,68 @@ describe("AttackDialog confirmAttack", () => {
   });
 });
 
+describe("AttackDialog specialty chips", () => {
+  const specs = [{ name: "Swords", value: 1 }, { name: "Axes", value: 2 }];
+  function chipSetup() {
+    const chips = specs.map((s, i) => fakeEl({ dataset: { index: String(i) }, setAttribute() {} }));
+    const input = fakeEl({ value: "" });
+    const pool = fakeEl({ value: "5" });
+    const show = fakeEl({ textContent: "5d10" });
+    const container = fakeEl({ children: chips });
+    const { d } = renderSetup({ pool: 5, basePool: 5, specialties: specs }, {
+      map: { "[name='specialty']": input, ".roll-specialty-chips": container, "[name='pool']": pool, ".pool-display": show },
+    });
+    d._onRender({}, {});
+    const click = i => container.fire("click", { target: { closest: () => chips[i] } });
+    return { d, chips, input, pool, show, click };
+  }
+
+  it("picking a chip activates it and raises the displayed and hidden pool", () => {
+    const { chips, input, pool, show, click } = chipSetup();
+    click(1);
+    expect(input.value).toBe("1");
+    expect(chips[1].classList.contains("is-active")).toBe(true);
+    expect(chips[0].classList.contains("is-active")).toBe(false);
+    expect(show.textContent).toBe("7d10");
+    expect(pool.value).toBe(7);
+  });
+
+  it("switching picks one chip only; clicking the active chip clears it", () => {
+    const { chips, input, pool, show, click } = chipSetup();
+    click(0); click(1);
+    expect(chips[0].classList.contains("is-active")).toBe(false);
+    expect(input.value).toBe("1");
+    click(1);
+    expect(input.value).toBe("");
+    expect(chips[1].classList.contains("is-active")).toBe(false);
+    expect(show.textContent).toBe("5d10");
+    expect(pool.value).toBe(5);
+  });
+
+  it("ignores clicks that miss a chip and renders without the chip elements", () => {
+    const { d } = renderSetup({ specialties: specs });
+    expect(() => d._onRender({}, {})).not.toThrow();
+    const { input, click } = chipSetup();
+    const container = fakeEl();
+    container.fire("click", { target: { closest: () => null } });
+    expect(input.value).toBe("");
+  });
+
+  it("confirm reports the picked specialty, null when cleared, and omits the key when none were offered", () => {
+    const run = (data, options) => {
+      const { d, resolve } = make(options);
+      d.element = { querySelector: () => ({}) };
+      restore = mockFormData(data);
+      actions.confirmAttack.call(d, {}, {});
+      return resolve.mock.calls[0][0];
+    };
+    expect(run({ specialty: "1" }, { specialties: specs }).specialty).toEqual({ name: "Axes", value: 2 });
+    expect(run({ specialty: "" }, { specialties: specs }).specialty).toBeNull();
+    expect(run({ specialty: "9" }, { specialties: specs }).specialty).toBeNull();
+    expect("specialty" in run({ specialty: "0" }, {})).toBe(false);
+  });
+});
+
 describe("AttackDialog close / prompt", () => {
   it("_onClose resolves null only when unresolved", () => {
     const a = make(); a.d._onClose({});

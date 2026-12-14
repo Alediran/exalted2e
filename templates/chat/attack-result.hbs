@@ -23,6 +23,7 @@
     </div>
     <div class="ex2e-card__note">
       <span>{{pool}}d10</span>
+      {{#if specialty}}<span>+{{specialty.value}} {{specialty.name}}</span>{{/if}}
       {{#if firstExcDice}}<span>+{{firstExcDice}} <abbr title="First Excellency">1st Exc.</abbr></span>{{/if}}
       {{#if secondExcSuccesses}}<span>+{{secondExcSuccesses}} <abbr title="Second Excellency">2nd Exc.</abbr></span>{{/if}}
       {{#if aimBonus}}<span><i class="fa-solid fa-crosshairs"></i> +{{aimBonus}} <abbr title="{{localize 'EX2E.AimBonus'}}">{{localize "EX2E.AimBonusAbbr"}}</abbr></span>{{/if}}
