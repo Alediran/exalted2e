@@ -260,9 +260,9 @@
     </span>
     {{/if}}
     <div class="item-controls">
-      <button data-action="rollNpcAttack" title="{{localize 'EX2E.RollAttack'}}">⚔</button>
+      <button type="button" data-action="rollNpcAttack" data-tooltip="{{localize 'EX2E.RollAttack'}}" aria-label="{{localize 'EX2E.RollAttack'}}"><i class="fa-solid fa-hand-fist"></i></button>
       {{#if @root.isEditable}}
-      <button data-action="deleteAttack" title="Delete">🗑</button>
+      <button type="button" class="charm-delete-btn" data-action="deleteAttack" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
       {{/if}}
     </div>
   </div>

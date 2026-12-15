@@ -38,8 +38,7 @@
                   title="{{localize 'EX2E.ComboMoveUp'}}">▲</button>
           <button type="button" data-action="moveDown"    data-index="{{row.index}}"
                   title="{{localize 'EX2E.ComboMoveDown'}}">▼</button>
-          <button type="button" data-action="removeCharm" data-index="{{row.index}}"
-                  title="{{localize 'EX2E.ComboRemoveCharm'}}">🗑</button>
+          <button type="button" class="charm-delete-btn" data-action="removeCharm" data-index="{{row.index}}" data-tooltip="{{localize 'EX2E.ComboRemoveCharm'}}" aria-label="{{localize 'EX2E.ComboRemoveCharm'}}"><i class="fa-solid fa-trash"></i></button>
         </div>
         {{/if}}
       </div>

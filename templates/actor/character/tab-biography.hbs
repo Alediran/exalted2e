@@ -70,8 +70,8 @@
           <span class="keyword-tag">{{localize (concat "EX2E.Intimacy" (capitalize int.system.intimacyType))}}</span>
           <div class="item-controls">
             {{#if @root.isEditable}}
-            <button data-action="editItem">✏️</button>
-            <button data-action="deleteItem">🗑️</button>
+            <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+            <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
             {{/if}}
           </div>
         </div>

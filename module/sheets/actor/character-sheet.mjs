@@ -2339,7 +2339,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (meetsArtifactAbilityReqs(actor, i)) { defaultRating = i; break; }
     }
 
-    const ratingPips = [5,4,3,2,1].map(i => {
+    // Only offer ratings the actor can craft (at least rating 1, so the form is never empty).
+    const ratingPips = Array.from({ length: defaultRating }, (_, k) => defaultRating - k).map(i => {
       const canMake = meetsArtifactAbilityReqs(actor, i);
       const tooltip = canMake
         ? String(i)

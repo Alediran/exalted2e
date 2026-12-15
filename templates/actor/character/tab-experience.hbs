@@ -41,10 +41,8 @@
           {{#if @root.canEditXp}}
           <td class="purchase-log-actions">
             <div class="item-controls">
-              <button type="button" data-action="editPurchaseEntry" data-index="{{row.index}}"
-                      title="{{localize 'EX2E.Edit'}}">✏️</button>
-              <button type="button" data-action="deletePurchaseEntry" data-index="{{row.index}}"
-                      title="{{localize 'EX2E.Delete'}}">🗑</button>
+              <button type="button" data-action="editPurchaseEntry" data-index="{{row.index}}" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button type="button" class="charm-delete-btn" data-action="deletePurchaseEntry" data-index="{{row.index}}" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
             </div>
           </td>
           {{/if}}

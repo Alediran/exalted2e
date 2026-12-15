@@ -2066,6 +2066,7 @@
     "MotivationBreakStatusBroken": "rota",
     "MotivationBreakTargetEqualsCurrent": "La Motivación Objetivo coincide con la Motivación actual del defensor.",
     "MotivationBreakTargetLabel": "Motivación Objetivo",
+    "MotivationBreakUnknownReason": "No se puede iniciar la ruptura de Motivación ({reason}).",
     "MotivationPlaceholder": "Motivación...",
     "MountNoVehicles": "No hay fichas de vehículo en la escena actual.",
     "MountNotInCombat": "Debes estar en combate para montar un vehículo.",
