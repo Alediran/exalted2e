@@ -32,3 +32,44 @@ describe("pick-list dialogs use kit classes", () => {
     expect(read(f)).toContain("ex2e-pick-row");
   });
 });
+
+describe("sheet controls use icons, not glyphs", () => {
+  it("no template uses the glyphs replaced by FontAwesome icons", () => {
+    const bad = [];
+    for (const f of walk("templates")) {
+      const text = read(f);
+      // Tooltip attributes may keep a plain star; element text may not.
+      const visible = text.replace(/data-tooltip="[^"]*"/g, "");
+      if (/[✕⚔⚄🗡🛡✓]/u.test(visible) || /<button[^>]*>\s*[×○]/.test(visible)) bad.push(f);
+    }
+    expect(bad).toEqual([]);
+  });
+  it("remove buttons have a tooltip", () => {
+    for (const f of walk("templates")) {
+      for (const m of read(f).matchAll(/<button[^>]*>\s*<i class="fa-solid fa-xmark"><\/i>\s*<\/button>/g)) {
+        expect(m[0], f).toMatch(/data-tooltip=|title=/);
+      }
+    }
+  });
+});
+
+describe("equip toggles", () => {
+  const files = ["templates/actor/character/tab-inventory.hbs", "templates/actor/fairfolk/tab-inventory.hbs"];
+  it.each(files)("%s: weapons use sword or bow, armor uses the shirt, all highlight when equipped", f => {
+    const t = read(f);
+    expect(t).toContain("fa-sword");
+    expect(t).toContain("fa-bow-arrow");
+    expect(t).toContain("fa-shirt");
+    expect(t).toContain("fa-hand-fist");
+    expect(t.match(/class="equip-toggle\{\{#if [a-z]+\.system\.equipped\}\} is-equipped\{\{\/if\}\}"/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("background rows", () => {
+  it.each(["templates/actor/character/tab-inventory.hbs", "templates/actor/fairfolk/tab-inventory.hbs"])("%s shows the Background type pill", f => {
+    expect(read(f)).toContain("{{bgTypeLabel bg.system.backgroundType}}");
+  });
+  it("registers the bgTypeLabel helper", () => {
+    expect(read("module/helpers/handlebars.mjs")).toContain('registerHelper("bgTypeLabel"');
+  });
+});

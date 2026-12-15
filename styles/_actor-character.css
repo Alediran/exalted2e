@@ -779,15 +779,26 @@ body.ex2e-light-mode .exalted2e.actor.character[data-exalt-type="alchemical"][da
 .anima-column .anima-tier--totemic { color: #ffffff; text-shadow: 0 0 8px rgba(255,255,255,0.6); }
 
 .anima-column .anima-scene-peripheral { margin-top: 8px; }
+/* The counter and its +/- buttons sit in the Anima title row. */
+/* The row owns the underline so it spans the title and its controls. */
+.anima-column > .section-toolbar {
+  align-items:    center;
+  border-bottom:  1px solid var(--ex2e-gold-dark);
+  padding-bottom: var(--ex2e-gap-xs);
+}
+.anima-column > .section-toolbar .section-header {
+  border-bottom:  0;
+  padding-bottom: 0;
+}
 .anima-column .anima-nudge-row {
   display:     flex;
   align-items: center;
   gap:         4px;
-  margin-top:  4px;
+  flex-shrink: 0;
 }
 .anima-column .anima-nudge-btn {
-  width:       26px;
-  height:      26px;
+  width:       22px;
+  height:      22px;
   padding:     0;
   font-size:   1.1em;
   line-height: 1;

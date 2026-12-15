@@ -9,6 +9,14 @@ import { buildCardHtml, buildSectionHtml, buildBannerHtml } from "./chat-card.mj
  */
 export function registerHandlebarsHelpers() {
 
+  // ── bgTypeLabel ─────────────────────────────────────────────────────────
+  // Localized Background type name for a row pill. Empty when the type is unset.
+  // Usage: {{bgTypeLabel bg.system.backgroundType}}
+  Handlebars.registerHelper("bgTypeLabel", type => {
+    const key = EX2E.backgroundTypes[type];
+    return key ? game.i18n.localize(key) : "";
+  });
+
   // ── moteCostString ─────────────────────────────────────────────────────
   // Returns the variable-aware mote cost label for a cost object.
   // Usage: {{moteCostString system.cost}}

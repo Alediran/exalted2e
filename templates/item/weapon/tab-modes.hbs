@@ -121,7 +121,7 @@
           {{tag}}
           {{#if @root.isEditable}}
           <button type="button" class="keyword-chip-remove" data-action="removeTag" data-mode-index="{{mIdx}}" data-index="{{tIdx}}"
-                  aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
+                  data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
           {{/if}}
         </span>
         {{/each}}

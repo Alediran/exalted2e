@@ -16,7 +16,7 @@
         <span class="keyword-tag ma-tier-badge">{{style.item.system.tier}}</span>
         {{#if style.isMastered}}
         <span class="keyword-tag ma-mastered-badge"
-              title="{{localize 'EX2E.MAStyleMastered'}}">★</span>
+              title="{{localize 'EX2E.MAStyleMastered'}}"><i class="fa-solid fa-star"></i></span>
         {{/if}}
         {{#if style.item.system.weapons}}
         <span class="ma-weapons-hint">{{style.item.system.weapons}}</span>
@@ -47,7 +47,7 @@
             {{/with}}
             {{#if charm.system.grantsMastery}}
             <span class="charm-mastery-star"
-                  title="{{localize 'EX2E.MAStyleMastered'}}">★</span>
+                  title="{{localize 'EX2E.MAStyleMastered'}}"><i class="fa-solid fa-star"></i></span>
             {{/if}}
             {{charm.name}}
             <span class="charm-meta">

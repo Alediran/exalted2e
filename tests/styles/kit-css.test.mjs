@@ -13,7 +13,7 @@ export const KIT_CLASSES = [
   "ex2e-chip", "ex2e-footer", "ex2e-field", "ex2e-section", "ex2e-choice-list", "ex2e-note",
   "ex2e-note--info", "ex2e-note--warning", "ex2e-note--danger",
   "ex2e-field--row", "ex2e-input-xs", "ex2e-stack", "ex2e-grid-2", "ex2e-span-all", "ex2e-grow", "ex2e-list",
-  "ex2e-pick-list", "ex2e-pick-row", "ex2e-pick-icon", "ex2e-pick-badge", "ex2e-pick-total",
+  "ex2e-checks", "ex2e-check", "ex2e-pick-list", "ex2e-pick-row", "ex2e-pick-icon", "ex2e-pick-badge", "ex2e-pick-total",
 ];
 
 describe("_kit.css", () => {

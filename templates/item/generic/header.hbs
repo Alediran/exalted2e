@@ -5,7 +5,9 @@
     <input class="item-name-input" type="text" name="name" value="{{item.name}}"
            {{#unless isEditable}}readonly{{/unless}}>
     <span class="keyword-tag">{{item.type}}</span>
-    {{#if system.isBroken}}
+    {{#if (eq item.type "equipment")}}
+    {{> "systems/exalted2e/templates/item/_partials/artifact-header-checks.hbs" artifactLabel="EX2E.ArtifactItem" equipped=true}}
+    {{else if system.isBroken}}
     <span class="keyword-tag" style="color:#c0392b">{{localize "EX2E.Broken"}}</span>
     {{/if}}
     {{#if (eq item.type "manse")}}

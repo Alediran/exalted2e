@@ -78,3 +78,17 @@ describe("modeFieldVisibility martial arts", () => {
     expect(modeFieldVisibility({ tags: [], minMartialArts: 2 }).martialArts).toBe(false);
   });
 });
+
+import { isRangedOnly } from "../../module/helpers/weapon-sheet-helpers.mjs";
+describe("isRangedOnly", () => {
+  it("is true when every mode is ranged, by type or by range", () => {
+    expect(isRangedOnly([{ weaponType: "ranged" }])).toBe(true);
+    expect(isRangedOnly([{ weaponType: "", range: 50 }])).toBe(true);
+  });
+  it("is false for melee, mixed and empty weapons", () => {
+    expect(isRangedOnly([{ weaponType: "melee" }])).toBe(false);
+    expect(isRangedOnly([{ weaponType: "ranged" }, { weaponType: "melee" }])).toBe(false);
+    expect(isRangedOnly([])).toBe(false);
+    expect(isRangedOnly(undefined)).toBe(false);
+  });
+});

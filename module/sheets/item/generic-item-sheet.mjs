@@ -240,7 +240,7 @@ export class GenericItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     return { ...context, item, system: sys, typeChoices, isEditable: this.isEditable,
              enrichedDescription, useIntimacyIntensity,
-             isGM: game.user.isGM, magicalMaterials,
+             isGM: game.user.isGM, magicalMaterials, config: EX2E,
              socketedSlots: buildSocketedSlots(this.document),
              manseBackgrounds, manseHearthstones, manseRating, manseAspect, manseAspectLabel,
              manseBackgroundName, manseHearthstoneName,

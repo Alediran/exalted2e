@@ -6,7 +6,7 @@
             data-action="setMagnitude"
             data-value="{{dot.n}}"
             title="{{dot.sizeLabel}}">
-      {{#if dot.filled}}●{{else}}○{{/if}}
+      {{#if dot.filled}}<i class="fa-solid fa-circle"></i>{{else}}<i class="fa-regular fa-circle"></i>{{/if}}
     </button>
     <span class="magnitude-size-label">{{dot.sizeLabel}}</span>
   </div>

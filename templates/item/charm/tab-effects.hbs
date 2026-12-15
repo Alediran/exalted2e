@@ -245,7 +245,7 @@
               {{/each}}
             </select>
             {{#if @root.isEditable}}
-            <button data-action="removeAttackTag" data-index="{{idx}}">✕</button>
+            <button type="button" data-action="removeAttackTag" data-index="{{idx}}" data-tooltip="{{localize 'EX2E.Remove'}}" data-tooltip="{{localize 'EX2E.Remove'}}" aria-label="{{localize 'EX2E.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
             {{/if}}
           </span>
           {{/each}}
@@ -813,7 +813,7 @@
         {{kw}}
         {{#if @root.isEditable}}
         <button type="button" class="keyword-chip-remove" data-action="removeSupplementalKeyword" data-index="{{idx}}"
-                aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
+                data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
         {{/if}}
       </span>
       {{/each}}
@@ -888,7 +888,7 @@
         {{sid}}
         {{#if @root.isEditable}}
         <button type="button" class="keyword-chip-remove" data-action="removeStatusImmunity" data-index="{{idx}}"
-                aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
+                data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
         {{/if}}
       </span>
       {{/each}}

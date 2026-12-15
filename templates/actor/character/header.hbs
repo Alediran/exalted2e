@@ -26,7 +26,7 @@
       <!-- Splat Type -->
       <div class="field-group">
         <label>{{localize "EX2E.SplatType"}}</label>
-        <select name="system.exaltType" {{#unless isEditable}}disabled{{/unless}}>
+        <select name="system.exaltType" {{#if splatLocked}}disabled data-tooltip="{{localize 'EX2E.SplatLockedXpMode'}}"{{else}}{{#unless isEditable}}disabled{{/unless}}{{/if}}>
           {{#each splatTypeChoices}}
           <option value="{{this.value}}" {{#if (eq this.value ../system.exaltType)}}selected{{/if}}>{{this.label}}</option>
           {{/each}}
@@ -36,7 +36,7 @@
       {{#if availableCastes.length}}
       <div class="field-group">
         <label>{{localize "EX2E.Caste"}}</label>
-        <select name="system.caste" {{#unless isEditable}}disabled{{/unless}}>
+        <select name="system.caste" {{#if splatLocked}}disabled data-tooltip="{{localize 'EX2E.SplatLockedXpMode'}}"{{else}}{{#unless isEditable}}disabled{{/unless}}{{/if}}>
           <option value="">—</option>
           {{#each availableCastes}}
           <option value="{{this.value}}" {{#if (eq this.value ../system.caste)}}selected{{/if}}>{{this.label}}</option>

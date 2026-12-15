@@ -172,7 +172,7 @@
         <span class="resplendency-cost">{{r.enduranceCost}} End{{#if r.paradoxDice}} · {{r.paradoxDice}} ◈{{/if}}{{#if r.keyword}} · {{r.keyword}}{{/if}}</span>
         {{#if @root.isEditable}}
         <button type="button" class="btn-sm" data-action="activateResplendency" data-resp-id="{{r.id}}">{{localize "EX2E.ResplendencyActivate"}}</button>
-        <button type="button" class="btn-sm" data-action="removeResplendency" data-resp-id="{{r.id}}" title="{{localize 'EX2E.ResplendencyRemove'}}">✕</button>
+        <button type="button" class="btn-sm" data-action="removeResplendency" data-resp-id="{{r.id}}" title="{{localize 'EX2E.ResplendencyRemove'}}"><i class="fa-solid fa-xmark"></i></button>
         {{/if}}
       </div>
       {{/each}}

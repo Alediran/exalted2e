@@ -315,7 +315,7 @@
               {{#if @root.isEditable}}
               <button type="button" class="btn-sm" data-action="advanceAffliction" data-effect-id="{{aff.effectId}}">{{localize "EX2E.AfflictionAdvance"}}</button>
               <button type="button" class="btn-sm" data-action="treatAffliction" data-effect-id="{{aff.effectId}}">{{localize "EX2E.AfflictionTreat"}}</button>
-              <button type="button" class="btn-sm" data-action="removeAffliction" data-effect-id="{{aff.effectId}}" title="{{localize 'EX2E.Delete'}}">✕</button>
+              <button type="button" class="btn-sm" data-action="removeAffliction" data-effect-id="{{aff.effectId}}" title="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-xmark"></i></button>
               {{/if}}
             </div>
             {{/each}}
@@ -393,6 +393,15 @@
       <section class="anima-column">
         <div class="section-toolbar ex2e-row">
           <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.Anima"}}</h2>
+          <div class="anima-nudge-row" data-tooltip="{{localize 'EX2E.ScenePeripheralSpend'}}">
+            {{#if isGM}}
+            <button type="button" data-action="nudgeScenePeripheral" data-delta="-1" class="anima-nudge-btn" aria-label="-1">−</button>
+            {{/if}}
+            <span class="anima-counter">{{system.scenePeripheral}}</span>
+            {{#if isGM}}
+            <button type="button" data-action="nudgeScenePeripheral" data-delta="1" class="anima-nudge-btn" aria-label="+1">+</button>
+            {{/if}}
+          </div>
           {{#each greaterSigns as |gs|}}
             <button type="button"
                     class="greater-sign-btn{{#if gs.active}} active{{/if}}"
@@ -415,19 +424,6 @@
         </div>
 
         <div class="anima-scene-peripheral">
-          <span class="anima-label">{{localize "EX2E.ScenePeripheralSpend"}}</span>
-          <div class="anima-nudge-row">
-            {{#if isGM}}
-            <button type="button" data-action="nudgeScenePeripheral" data-delta="-1" class="anima-nudge-btn">−</button>
-            {{/if}}
-            <span class="anima-counter">{{system.scenePeripheral}}</span>
-            {{#if isGM}}
-            <button type="button" data-action="nudgeScenePeripheral" data-delta="1" class="anima-nudge-btn">+</button>
-            {{/if}}
-          </div>
-          {{#if isGM}}
-          <button type="button" data-action="endScene" class="anima-end-scene-btn">{{localize "EX2E.EndScene"}}</button>
-          {{/if}}
           {{#if isEditable}}
           <button type="button" data-action="morningRest" class="anima-end-scene-btn">{{localize "EX2E.MorningRest"}}</button>
           {{/if}}

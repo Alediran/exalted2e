@@ -1,7 +1,7 @@
 import { EX2E } from "../../config.mjs";
 import { computeWielderPenalty } from "./weapon-math.mjs";
 import { descriptionsField } from "./_shared/descriptions-field.mjs";
-import { effectiveWeaponType } from "../../helpers/weapon-sheet-helpers.mjs";
+import { effectiveWeaponType, isRangedOnly } from "../../helpers/weapon-sheet-helpers.mjs";
 
 const fields = foundry.data.fields;
 
@@ -66,6 +66,8 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
   }
 
   prepareDerivedData() {
+    // Drives the ranged icon on the Inventory equip toggle.
+    this.isRangedOnly = isRangedOnly(this.modes);
     const meleeTable       = EX2E.getActiveMeleeMaterialBonuses();
     const artifactAttuned  = this.artifact && this.attuned && this.magicalMaterial;
 
