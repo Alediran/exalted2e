@@ -10,6 +10,7 @@ import { ActionQuickbar }     from "../ui/action-quickbar.mjs";
 import { TickWheel }          from "../ui/tick-wheel.mjs";
 import { JoinBattlePanel }    from "../ui/join-battle-panel.mjs";
 import { refreshTokenAnimaGlow } from "../ui/token-anima-glow.mjs";
+import { refreshTokenCasteIcon, injectCasteIconField } from "../ui/token-caste-icon.mjs";
 import { CountermagicDialog } from "../dialogs/countermagic-dialog.mjs";
 import { MassCombatActionDialog } from "../apps/mass-combat-action-dialog.mjs";
 import { HeroMassCombatDialog }   from "../apps/hero-mass-combat-dialog.mjs";
@@ -301,6 +302,7 @@ export function wireCombatHud() {
   // refreshToken fires on every pan/zoom frame, so skip when nothing changed.
   Hooks.on("updateActor", (actor) => {
     for (const token of actor.getActiveTokens()) {
+      refreshTokenCasteIcon(token);
       const tier   = actor.system?.anima ?? "none";
       const colors = actor.getFlag?.("exalted2e", "animaColors") ?? [null, null, null];
       const newKey = `${tier}|${colors.join(",")}`;
@@ -309,7 +311,11 @@ export function wireCombatHud() {
       refreshTokenAnimaGlow(token);
     }
   });
+  // Token config: owner-facing caste icon toggle (Appearance tab).
+  Hooks.on("renderTokenConfig", injectCasteIconField);
+  Hooks.on("renderPrototypeTokenConfig", injectCasteIconField);
   Hooks.on("refreshToken", (token) => {
+    refreshTokenCasteIcon(token);
     const actor = token.actor;
     if (actor) {
       const tier     = actor.system?.anima ?? "none";
