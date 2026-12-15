@@ -1,10 +1,9 @@
 # Exalted Second Edition — Foundry VTT System
 
-Unofficial game system for [Foundry VTT](https://foundryvtt.com/) implementing
-Exalted 2nd Edition mechanics.
+Unofficial game system for [Foundry VTT](https://foundryvtt.com/) implementing Exalted 2nd Edition mechanics. Exalted Second Edition has a massive amount of rules, quite a few of them are cool but not used as much as they should because they complicate a session. My goal with the System implementation is to automate as much of the less used rules so they can affect the game without making it a slog. The main example I have on this kind of automation is one possible result of making an attack, which causes the defender to be knocked back when receiving a lot of damage. In such cases you will see the defending token being automatically moved as much as the rules determined that it should. And since the flow of Combat in Exalted allows some defendants to perform a Counterattack as a response you can have a very cinematic moment when your counterattack also generates enough damage that you push the attacker back as well.
 
 
-The system implementation currently supports extensive, and growing, automations for Charms, you can check the current list in this Wiki page [Current Charm Functionality](https://github.com/Alediran/exalted2e/wiki/Current-Charm-Functionality)
+ [Current Charm Functionality](https://github.com/Alediran/exalted2e/wiki/Current-Charm-Functionality)
 
 
 
