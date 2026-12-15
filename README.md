@@ -63,15 +63,15 @@ The second tab on an Artifact weapon provides you with the details of that parti
 
 Lunars get a special section in the Inventory that lists all their acquired shapes. Each shape has its own Token. Shape-shifting will switch your character's token images to the one assigned to that shape.
 
-<img width="800" height="438" alt="image" src="https://github.com/user-attachments/assets/ef628140-4a26-475a-be8c-e007f28e58d6" />
+<img width="800" height="438" alt="Untitled" src="https://github.com/user-attachments/assets/d43651c1-7326-485a-9646-23a1aa4f4bb4" />
 
+<img width="800" height="438" alt="Untitled" src="https://github.com/user-attachments/assets/d43651c1-7326-485a-9646-23a1aa4f4bb4" />
 
 ## Other implementations.
 
 You can enable your token to display your Caste Icon in the Token Configuration window. Size and positioning are at your command so you can personalize your Caste Icon. It will follow the rules of Peripheral Mote use, between 1 and 3 it will show up as a faintly mark, from 4 motes and above it will be fully displayed as shown in the image below.
 
 <img width="1059" height="940" alt="image" src="https://github.com/user-attachments/assets/14d79669-0fb3-4866-b1f0-22c0113c1969" />
-
 
 
 ## Module recommendations
