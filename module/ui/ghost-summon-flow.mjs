@@ -29,18 +29,19 @@ export async function ghostSummonFlow(actor, spell) {
 }
 
 async function _showGhostSetupDialog() {
-  const content = `
-<div class="form-group">
+  const content = `<div class="ex2e-stack">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.GhostSummonGhostName")}</label>
-  <input type="text" name="ghostName" value="" style="flex:1">
+  <input type="text" name="ghostName" value="">
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.GhostSummonGhostWP")}</label>
-  <input type="number" name="ghostWp" value="5" min="1" max="20" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="ghostWp" value="5" min="1" max="20">
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.GhostSummonGhostEss")}</label>
-  <input type="number" name="ghostEss" value="2" min="1" max="10" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="ghostEss" value="2" min="1" max="10">
+</div>
 </div>`;
 
   return ex2ePrompt({

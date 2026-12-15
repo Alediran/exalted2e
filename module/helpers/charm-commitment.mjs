@@ -40,6 +40,16 @@ export function subtractCommitment(a, b) {
   };
 }
 
+/**
+ * Add an Infinite Mastery commitment (motes held by the mastery effect, in the chosen pool) to a charm's
+ * committedMotes flag, for display. Returns the flag value unchanged when there is no commitment.
+ */
+export function withMasteryCommitment(committed, mastery, pool = "peripheral") {
+  const m = Number(mastery) || 0;
+  if (m <= 0) return committed ?? null;
+  return addCommitment(committed, pool === "personal" ? { personal: m, peripheral: 0 } : { personal: 0, peripheral: m });
+}
+
 /** Sum the committedMotes flag of every active charm in `items`. */
 export function sumCharmCommitments(items) {
   let total = { personal: 0, peripheral: 0 };

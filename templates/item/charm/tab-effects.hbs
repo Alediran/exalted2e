@@ -1,6 +1,30 @@
 <div class="tab {{cssClass}} sheet-body charm-effects-body" data-tab="tabEffects" data-group="sheet">
   <div class="effects-panel" data-scope="base">
 
+  {{!-- ── EXCELLENCY ────────────────────────────────────────────────────────── --}}
+  <div class="effect-section" data-effect="excellency">
+    <div class="effect-body">
+      <div class="field-group">
+        <label>{{localize "EX2E.Excellency"}}</label>
+        <select name="system.excellency" {{#unless isEditable}}disabled{{/unless}}>
+          {{#each excellencies}}
+          <option value="{{this.value}}" {{#if (eq this.value ../system.excellency)}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  {{!-- ── ESSENCE FLOW ──────────────────────────────────────────────────────── --}}
+  <div class="effect-section" data-effect="essenceFlow">
+    <label class="effect-enable-row" data-tooltip="{{localize 'EX2E.EssenceFlowTooltip'}}">
+      <input type="checkbox" name="system.essenceFlow"
+             {{#if system.essenceFlow}}checked{{/if}}
+             {{#unless isEditable}}disabled{{/unless}}>
+      <span>{{localize "EX2E.EssenceFlow"}}</span>
+    </label>
+  </div>
+
   {{!-- ── COUNTERMAGIC ──────────────────────────────────────────────────────── --}}
   <div class="effect-section" data-effect="isCountermagic">
     <label class="effect-enable-row">

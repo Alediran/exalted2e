@@ -419,9 +419,9 @@ export async function askAndSpendPostSoakMotes(targetActor, offer) {
     window:  { title: game.i18n.format("EX2E.PostSoakMoteSpendTitle", { name: targetActor.name }) },
     content: `<div>
       <p>${game.i18n.format("EX2E.PostSoakMoteSpendBody", { rate, available, damage })}</p>
-      <div class="form-group">
+      <div class="ex2e-row">
         <label>${game.i18n.localize("EX2E.MotesToSpend")}</label>
-        <input type="number" name="motes" value="0" min="0" max="${maxSpend}" style="width:60px">
+        <input class="ex2e-input-xs" type="number" name="motes" value="0" min="0" max="${maxSpend}">
       </div>
     </div>`,
     buttons: [

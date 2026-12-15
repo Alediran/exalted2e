@@ -418,6 +418,9 @@ export class ExaltedItem extends Item {
       }
     }
 
+    const isInfiniteMastery = sys.excellency === "infiniteMastery";
+    let masteryCommittedNow = 0;
+    let masteryPoolNow = "peripheral";
     // Mastery commitment (Infinite [Ability] Mastery charms).
     // Stored as a flags-only AE tagged charmSource so _removeCharmWeaponArtifacts
     // cleans it up automatically on toggle-off or charm deletion.
@@ -427,27 +430,45 @@ export class ExaltedItem extends Item {
           && "masteryCommitment" in (e.flags?.exalted2e ?? {})
       );
       const oldCommitment = existingAE ? (existingAE.flags.exalted2e.masteryCommitment ?? 0) : 0;
+      const oldPool       = existingAE?.flags?.exalted2e?.masteryPool ?? "peripheral";
       if (existingAE) await existingAE.delete();
 
       const essence   = actor?.system?.essence?.value ?? 1;
       const maxCommit = essence >= 4 ? 9999 : 6;
       const capWarning = maxCommit !== 9999
-        ? `<p class="notification warning" style="margin:4px 0">${game.i18n.format("EX2E.MasteryCommitCapWarning", { max: maxCommit })}</p>`
+        ? `<p class="ex2e-note ex2e-note--warning">${game.i18n.format("EX2E.MasteryCommitCapWarning", { max: maxCommit })}</p>`
         : "";
+      const periAvail = actor.system.motes?.peripheral?.value ?? 0;
+      const persAvail = actor.system.motes?.personal?.value ?? 0;
+      const defaultPool = existingAE ? oldPool : (periAvail <= 0 && persAvail > 0 ? "personal" : "peripheral");
+      const poolLabel = (key, avail) => `${game.i18n.localize(key === "personal" ? "EX2E.MotesPersonal" : "EX2E.MotesPeripheral")} (${avail} ${game.i18n.localize("EX2E.Available")})`;
+      const poolField = (actor.system.motes?.personal && actor.system.motes?.peripheral) ? `
+<div class="ex2e-field">
+  <label>${game.i18n.localize("EX2E.AttunementPoolChoose")}</label>
+  <select name="pool">
+    <option value="peripheral" ${defaultPool === "peripheral" ? "selected" : ""}>${poolLabel("peripheral", periAvail)}</option>
+    <option value="personal" ${defaultPool === "personal" ? "selected" : ""}>${poolLabel("personal", persAvail)}</option>
+  </select>
+</div>` : "";
       const content = `
-<div class="field-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.MasteryCommitment")}</label>
-  <input type="number" name="commitment" value="${Math.min(oldCommitment, maxCommit)}"
-         min="0" max="${maxCommit === 9999 ? "" : maxCommit}" style="width:5em">
+  <input class="ex2e-input-xs" type="number" name="commitment" value="${Math.min(oldCommitment, maxCommit)}"
+         min="0" max="${maxCommit === 9999 ? "" : maxCommit}">
 </div>
+${poolField}
 ${capWarning}`;
       const result = await ex2ePrompt({
         window: { title: game.i18n.format("EX2E.MasteryCommitDialog", { name: this.name }) },
         content,
-        ok: { callback: (_ev, button) => Math.min(maxCommit, Math.max(0, parseInt(button.form.elements.commitment.value) || 0)) }
+        ok: { callback: (_ev, button) => ({
+          commitment: Math.min(maxCommit, Math.max(0, parseInt(button.form.elements.commitment.value) || 0)),
+          pool: button.form.elements.pool?.value === "personal" ? "personal" : "peripheral"
+        }) }
       });
       if (result === null || result === undefined) return false;
-      const clampedResult = Math.min(maxCommit === 9999 ? Infinity : maxCommit, Math.max(0, result));
+      const clampedResult = Math.min(maxCommit === 9999 ? Infinity : maxCommit, Math.max(0, result.commitment));
+      const chosenPool = actor.system.motes?.[result.pool] ? result.pool : "peripheral";
 
       const _raMastery = initialRemainingActions(sys.duration);
       await actor.createEmbeddedDocuments("ActiveEffect", [{
@@ -458,6 +479,7 @@ ${capWarning}`;
           exalted2e: {
             charmSource:       this.id,
             masteryCommitment: clampedResult,
+            masteryPool:       chosenPool,
             masteryAbility:    sys.ability,
             baseCostMotes:     _costParsed?.motes ?? 0,
             charmDuration:     sys.duration,
@@ -466,12 +488,21 @@ ${capWarning}`;
         }
       }]);
 
-      const delta = clampedResult - oldCommitment;
-      if (delta !== 0) {
-        const pool = actor.system.motes.peripheral;
-        await actor.update({ "system.motes.peripheral.value":
-          Math.max(0, Math.min(pool.max ?? 0, (pool.value ?? 0) - delta)) });
+      // A changed pool refunds the old commitment to its pool and charges the whole new amount.
+      const samePool = chosenPool === oldPool;
+      const delta    = samePool ? clampedResult - oldCommitment : clampedResult;
+      const motesUpdate = {};
+      if (!samePool && oldCommitment > 0) {
+        const oldP = actor.system.motes[oldPool];
+        if (oldP) motesUpdate[`system.motes.${oldPool}.value`] = Math.min(oldP.max ?? 0, (oldP.value ?? 0) + oldCommitment);
       }
+      if (delta > 0) { masteryCommittedNow = delta; masteryPoolNow = chosenPool; }
+      if (delta !== 0) {
+        const pool = actor.system.motes[chosenPool];
+        motesUpdate[`system.motes.${chosenPool}.value`] =
+          Math.max(0, Math.min(pool.max ?? 0, (pool.value ?? 0) - delta));
+      }
+      if (Object.keys(motesUpdate).length) await actor.update(motesUpdate);
     }
 
     // Spend all resource costs up front. Shared with castSpell() so both
@@ -533,8 +564,10 @@ ${capWarning}`;
           const units = Math.max(0, Math.round((explicitMotesOverride - base) * rateN / rate));
           await this.update({ 'system.resolvedUnits': units });
         }
-      } else if (costParsed?.moteVar || costParsed?.surcharge?.length) {
-        const resolved = await this._resolveVariableMoteCost(cost, costParsed);
+      } else if ((costParsed?.moteVar && !isInfiniteMastery) || costParsed?.surcharge?.length) {
+        // Infinite Mastery: the open-ended "+" IS the commitment already asked for above,
+        // so do not ask for the variable mote amount a second time.
+        const resolved = await this._resolveVariableMoteCost(cost, costParsed, { skipMoteVar: isInfiniteMastery });
         if (resolved === null) return false;
         ({ surchargeExtra } = resolved);
         motesOverride = resolved.motes + surcharge;
@@ -623,6 +656,8 @@ ${capWarning}`;
       }
       // Charm-specific ledger flags that _spendActivationCosts doesn't know
       // about live alongside the shared ones.
+      // Infinite Mastery: the extra committed motes are part of what this activation spent.
+      if (masteryCommittedNow > 0) { ledger.masteryCommitted = masteryCommittedNow; ledger.masteryPool = masteryPoolNow; }
       ledger.permanentEssence   = permEss;
       ledger.permanentWillpower = permWp;
       ledger.toggledOn     = false;
@@ -671,11 +706,11 @@ ${capWarning}`;
           ui.notifications.warn(game.i18n.localize("EX2E.NoCircleAlliesFound"));
         } else {
           const radioHtml = allies.map(a =>
-            `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
+            `<label><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
           ).join("");
           const pickedId = await ex2ePrompt({
             window:  { title: game.i18n.localize("EX2E.SelectAllyTitle") },
-            content: `<p>${game.i18n.localize("EX2E.SelectAllyPrompt")}</p><form>${radioHtml}</form>`,
+            content: `<p>${game.i18n.localize("EX2E.SelectAllyPrompt")}</p><form class="ex2e-choice-list">${radioHtml}</form>`,
             ok: {
               callback: (_event, _button, dialog) => {
                 const checked = dialog.element.querySelector("input[name='allyId']:checked");
@@ -715,13 +750,13 @@ ${capWarning}`;
     if (!turningOff && sys.capturesMalados) {
       const html = `
         <p>${game.i18n.localize("EX2E.CapturesMaladosPrompt")}</p>
-        <div class="form-group" style="margin-bottom:6px">
+        <div class="ex2e-field">
           <label>${game.i18n.localize("EX2E.SpiritName")}</label>
-          <input type="text" name="spiritName" style="width:100%">
+          <input type="text" name="spiritName">
         </div>
-        <div class="form-group">
+        <div class="ex2e-row">
           <label>${game.i18n.localize("EX2E.EssenceRating")}</label>
-          <input type="number" name="essenceRating" value="1" min="1" max="10" style="width:60px">
+          <input class="ex2e-input-xs" type="number" name="essenceRating" value="1" min="1" max="10">
         </div>`;
       const result = await ex2ePrompt({
         window:  { title: game.i18n.localize("EX2E.CapturesMaladosTitle") },
@@ -757,18 +792,18 @@ ${capWarning}`;
           ui.notifications.warn(game.i18n.localize("EX2E.NoCircleAlliesFound"));
         } else {
           const maladosRadio = maladosItems.map(m =>
-            `<label style="display:block"><input class="ex2e-radio" type="radio" name="maladosId" value="${m.id}"> ${m.name} (Ess ${m.system.essenceRating})</label>`
+            `<label><input class="ex2e-radio" type="radio" name="maladosId" value="${m.id}"> ${m.name} (Ess ${m.system.essenceRating})</label>`
           ).join("");
           const allyRadio = allies.map(a =>
-            `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
+            `<label><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
           ).join("");
           const result = await ex2ePrompt({
             window:  { title: game.i18n.localize("EX2E.TransfersMaladosTitle") },
             content: `<p><b>${game.i18n.localize("EX2E.SelectMaladosPrompt")}</b></p>
-              <form>${maladosRadio}</form>
+              <form class="ex2e-choice-list">${maladosRadio}</form>
               <hr>
               <p><b>${game.i18n.localize("EX2E.SelectAllyPrompt")}</b></p>
-              <form>${allyRadio}</form>`,
+              <form class="ex2e-choice-list">${allyRadio}</form>`,
             ok: {
               callback: (_event, _button, dialog) => ({
                 maladosId: dialog.element.querySelector("input[name='maladosId']:checked")?.value ?? null,
@@ -803,20 +838,20 @@ ${capWarning}`;
         ui.notifications.warn(game.i18n.localize("EX2E.NoCircleAlliesFound"));
       } else {
         const allyRadio = allies.map(a =>
-          `<label style="display:block"><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
+          `<label><input class="ex2e-radio" type="radio" name="allyId" value="${a.id}"> ${a.name}</label>`
         ).join("");
         const result = await ex2ePrompt({
           window:  { title: game.i18n.localize("EX2E.GrantBackgroundTitle") },
           content: `<p><b>${game.i18n.localize("EX2E.SelectAllyPrompt")}</b></p>
-            <form>${allyRadio}</form>
+            <form class="ex2e-choice-list">${allyRadio}</form>
             <hr>
-            <div class="form-group" style="margin-top:8px">
+            <div class="ex2e-field">
               <label>${game.i18n.localize("EX2E.BackgroundName")}</label>
               <input type="text" name="bgName">
             </div>
-            <div class="form-group" style="margin-top:6px">
+            <div class="ex2e-row">
               <label>${game.i18n.localize("EX2E.Rating")}</label>
-              <input type="number" name="rating" value="1" min="1" max="5" style="width:60px">
+              <input class="ex2e-input-xs" type="number" name="rating" value="1" min="1" max="5">
             </div>`,
           ok: {
             callback: (_event, _button, dialog) => ({
@@ -892,11 +927,18 @@ ${capWarning}`;
           && "masteryCommitment" in (e.flags?.exalted2e ?? {})
       );
       const f = ae?.flags?.exalted2e ?? {};
-      const totalRestore = (f.masteryCommitment ?? 0) + (f.baseCostMotes ?? 0);
-      if (totalRestore > 0) {
-        const pool = actor.system.motes.peripheral;
-        await actor.update({ "system.motes.peripheral.value": Math.min(pool.max ?? 0, (pool.value ?? 0) + totalRestore) });
-      }
+      // The commitment returns to the pool it came from; the base cost returns to peripheral.
+      const commitPool = f.masteryPool === "personal" ? "personal" : "peripheral";
+      const restore = {};
+      const addBack = (key, amount) => {
+        if (!(amount > 0)) return;
+        const pool = actor.system.motes[key];
+        const base = restore[`system.motes.${key}.value`] ?? pool.value ?? 0;
+        restore[`system.motes.${key}.value`] = Math.min(pool.max ?? 0, base + amount);
+      };
+      addBack(commitPool, f.masteryCommitment ?? 0);
+      addBack("peripheral", f.baseCostMotes ?? 0);
+      if (Object.keys(restore).length) await actor.update(restore);
     }
 
     // Remove all charmSource AEs + weapons when any sustained charm toggles off.
@@ -1308,9 +1350,9 @@ ${capWarning}`;
       window:  { title: game.i18n.format("EX2E.VariableGossamerPromptTitle", { name: this.name }) },
       content: `<div>
         <p>${game.i18n.localize("EX2E.SelectGossamerPrompt")}</p>
-        <div class="form-group">
+        <div class="ex2e-row">
           <label>${game.i18n.localize("EX2E.Gossamer")}</label>
-          <input type="number" name="gossamer" value="1" min="0" max="${current}" style="width:60px">
+          <input class="ex2e-input-xs" type="number" name="gossamer" value="1" min="0" max="${current}">
         </div>
       </div>`,
       buttons: [
@@ -1341,7 +1383,7 @@ ${capWarning}`;
    * @param {ParsedCost} parsed  Pre-parsed result of parseCostFormula(cost.formula).
    * @returns {Promise<{motes:number, surchargeExtra:ParsedCost|null}|null>}
    */
-  async _resolveVariableMoteCost(cost, parsed) {
+  async _resolveVariableMoteCost(cost, parsed, { skipMoteVar = false } = {}) {
     if (!parsed) parsed = parseCostFormula(cost?.formula ?? "");
     if (!parsed) return { motes: 0, surchargeExtra: null };
 
@@ -1368,13 +1410,13 @@ ${capWarning}`;
         const rows = available.map((o, i) => {
           const prefix = o.relative ? "+" : "";
           const label  = o.label ?? moteCostString(o.cost);
-          return `<label style="display:block;margin:4px 0;cursor:pointer">
+          return `<label>
             <input class="ex2e-radio" type="radio" name="surcharge" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(prefix + label)}
           </label>`;
         }).join("");
         const optIdx = await ex2eWait({
           window:  { title: game.i18n.format("EX2E.SurchargeConfirmTitle", { name: this.name }) },
-          content: `<div>${rows}</div>`,
+          content: `<div class="ex2e-choice-list">${rows}</div>`,
           buttons: [
             { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
               callback: (_ev, _btn, dialog) => parseInt(dialog.element.querySelector("input[name=surcharge]:checked")?.value ?? "0", 10) },
@@ -1391,17 +1433,17 @@ ${capWarning}`;
 
     // ── MoteVar picker ───────────────────────────────────────────────────────
     const { moteVar } = parsed;
-    if (!moteVar) return { motes: selectedMotes, surchargeExtra };
+    if (!moteVar || skipMoteVar) return { motes: selectedMotes, surchargeExtra };
 
     if (moteVar.type === "tiered") {
       const tierRows = moteVar.tiers.map((t, i) =>
-        `<label style="display:block;margin:4px 0;cursor:pointer">
+        `<label>
           <input class="ex2e-radio" type="radio" name="tier" value="${i}" ${i === 0 ? "checked" : ""}> ${foundry.utils.escapeHTML(t.label || String(t.moteCost) + "m")} (${t.moteCost}m)
         </label>`
       ).join("");
       const tierId = await ex2eWait({
         window:  { title: game.i18n.format("EX2E.VariableMotePromptTitle", { name: this.name }) },
-        content: `<div><p>${game.i18n.localize("EX2E.SelectTierPrompt")}</p>${tierRows}</div>`,
+        content: `<div><p>${game.i18n.localize("EX2E.SelectTierPrompt")}</p><div class="ex2e-choice-list">${tierRows}</div></div>`,
         buttons: [
           { action: "confirm", label: game.i18n.localize("EX2E.Confirm"), default: true,
             callback: (_ev, _btn, dialog) => parseInt(dialog.element.querySelector("input[name=tier]:checked")?.value ?? "0", 10) },
@@ -1428,9 +1470,9 @@ ${capWarning}`;
         window:  { title: game.i18n.format("EX2E.VariableMotePromptTitle", { name: this.name }) },
         content: `<div>
           <p>${game.i18n.format("EX2E.SelectUnitsPrompt", { unit: foundry.utils.escapeHTML(unitLabel), cost: rate })}${rateNote}</p>
-          <div class="form-group">
+          <div class="ex2e-row">
             <label>${foundry.utils.escapeHTML(unitLabel)}</label>
-            <input type="number" name="units" value="${min}" min="${min}"${maxAttr} style="width:60px">
+            <input class="ex2e-input-xs" type="number" name="units" value="${min}" min="${min}"${maxAttr}>
           </div>
         </div>`,
         buttons: [
@@ -1610,7 +1652,7 @@ ${capWarning}`;
 
     // Build the preflight body.
     const sectionList = (items, mapFn) =>
-      items.length ? `<ul style="margin:4px 0 10px 18px">${items.map(mapFn).join("")}</ul>` : "";
+      items.length ? `<ul class="ex2e-list">${items.map(mapFn).join("")}</ul>` : "";
     const costBits = [];
     if (total.motes)      costBits.push(`${total.motes}m`);
     if (total.willpower)  costBits.push(`${total.willpower}wp`);

@@ -399,6 +399,15 @@ export function planLedgerRefund(ledger, actorSystem) {
     updates[`system.motes.${mb.secondaryPool}.value`] = Math.min(secondary.max ?? 0, (secondary.value ?? 0) + (Number(mb.fromSecondary) || 0));
   }
 
+  // ── Infinite Mastery: extra committed motes come back to the pool they came from ──
+  const mcRefund = Number(l.masteryCommitted) || 0;
+  if (mcRefund > 0) {
+    const poolKey = l.masteryPool === "personal" ? "personal" : "peripheral";
+    const pool = sys.motes?.[poolKey] ?? { value: 0, max: 0 };
+    const key  = `system.motes.${poolKey}.value`;
+    updates[key] = Math.min(pool.max ?? 0, (updates[key] ?? pool.value ?? 0) + mcRefund);
+  }
+
   // ── Gossamer (capped at max) ──────────────────────────────────────
   const gRefund = Number(l.gossamer) || 0;
   if (gRefund > 0) {

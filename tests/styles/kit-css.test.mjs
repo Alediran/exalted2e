@@ -12,6 +12,7 @@ export const KIT_CLASSES = [
   "ex2e-btn", "ex2e-btn--primary", "ex2e-btn--danger", "ex2e-btn--ghost", "ex2e-btn--done", "ex2e-btn--icon",
   "ex2e-chip", "ex2e-footer", "ex2e-field", "ex2e-section", "ex2e-choice-list", "ex2e-note",
   "ex2e-note--info", "ex2e-note--warning", "ex2e-note--danger",
+  "ex2e-field--row", "ex2e-input-xs", "ex2e-stack", "ex2e-grid-2", "ex2e-span-all", "ex2e-grow", "ex2e-list",
 ];
 
 describe("_kit.css", () => {

@@ -71,7 +71,7 @@ async function _onCircleAwardXp() {
     content: `
 <div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.CircleAwardXPAmount")}</label>
-  <input type="number" name="xp" value="1" min="1" max="99" style="width:5em" autofocus>
+  <input class="ex2e-input-xs" type="number" name="xp" value="1" min="1" max="99" autofocus>
 </div>
 <div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.CircleAwardXPNote")}</label>
@@ -146,32 +146,32 @@ async function _openHazardDialog(tool) {
     .join("");
 
   const formHtml = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px">
-      <label style="grid-column:1/-1">
+    <div class="ex2e-grid-2">
+      <label class="ex2e-field ex2e-span-all">
         ${game.i18n.localize("EX2E.Name")}
         <input type="text" name="hazardName" value="Hazard">
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.DamagePool")}
         <input type="text" name="damagePool" value="5">
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.DamageType")}
         <select name="traumaType">${traumaOptions}</select>
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.AreaResistDifficulty")} (0 = auto)
         <input type="number" name="resistDifficulty" value="3" min="0">
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.TerrainCost")} (1 = normal)
         <input type="number" name="terrainCost" value="1" min="1">
       </label>
-      <label style="grid-column:1/-1;display:flex;align-items:center;gap:6px">
+      <label class="ex2e-row ex2e-span-all">
         <input type="checkbox" name="damageOnEntry">
         ${game.i18n.localize("EX2E.DamageOnEntry")}
       </label>
-      <label style="grid-column:1/-1;display:flex;align-items:center;gap:6px">
+      <label class="ex2e-row ex2e-span-all">
         <input type="checkbox" name="isSupernatural">
         ${game.i18n.localize("EX2E.HazardSupernatural")}
       </label>
@@ -210,24 +210,24 @@ async function _openTerrainDialog() {
   ].join("");
 
   const formHtml = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px">
-      <label style="grid-column:1/-1">
+    <div class="ex2e-grid-2">
+      <label class="ex2e-field ex2e-span-all">
         ${game.i18n.localize("EX2E.TerrainLabel")}
         <input type="text" name="label" placeholder="${game.i18n.localize("EX2E.TerrainModifier")}">
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.TerrainType")}
         <select name="terrainType">${typeOptions}</select>
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.TerrainAccuracyBonus")}
         <input type="number" name="accuracyBonus" value="0" min="0">
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.TerrainDVBonus")}
         <input type="number" name="dvBonus" value="0" min="0">
       </label>
-      <label>
+      <label class="ex2e-field">
         ${game.i18n.localize("EX2E.TerrainSoakBonus")}
         <input type="number" name="soakBonus" value="0" min="0">
       </label>

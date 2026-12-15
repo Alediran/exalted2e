@@ -113,3 +113,20 @@ describe("commitmentFlagUpdate", () => {
     expect(commitmentFlagUpdate({ op: "none" })).toEqual({});
   });
 });
+
+import { withMasteryCommitment } from "../../module/helpers/charm-commitment.mjs";
+
+describe("withMasteryCommitment", () => {
+  it("adds the mastery amount to the peripheral commitment", () => {
+    expect(withMasteryCommitment({ personal: 0, peripheral: 2 }, 3)).toEqual({ personal: 0, peripheral: 5 });
+  });
+  it("works when the charm flag is empty", () => {
+    expect(withMasteryCommitment(null, 4)).toEqual({ personal: 0, peripheral: 4 });
+    expect(withMasteryCommitment({ personal: 0, peripheral: 2 }, 3, "personal")).toEqual({ personal: 3, peripheral: 2 });
+  });
+  it("returns the flag unchanged without a commitment", () => {
+    const f = { personal: 1, peripheral: 2 };
+    expect(withMasteryCommitment(f, 0)).toBe(f);
+    expect(withMasteryCommitment(null, undefined)).toBeNull();
+  });
+});

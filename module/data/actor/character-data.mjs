@@ -468,13 +468,16 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this._applyCharmInitiation();
     this._prepareCombatStats();
     this._prepareMoteMaxima();
-    let masteryCommitted = 0;
+    // Infinite Mastery: the extra commitment is held in the pool the player chose. The base cost is
+    // already committed through the charm own committedMotes flag, so it is not counted here.
     for (const ae of (this.parent?.effects ?? [])) {
       if (ae.disabled) continue;
       const f = ae.flags?.exalted2e ?? {};
-      masteryCommitted += (f.masteryCommitment ?? 0) + (f.baseCostMotes ?? 0);
+      const amount = Number(f.masteryCommitment) || 0;
+      if (amount <= 0) continue;
+      const poolKey = f.masteryPool === "personal" ? "personal" : "peripheral";
+      this.motes[poolKey].committed += amount;
     }
-    if (masteryCommitted > 0) this.motes.peripheral.committed += masteryCommitted;
     this._prepareIntimacies();
     this._prepareAlchemicalClarity();
     this._prepareAnimaLevel();

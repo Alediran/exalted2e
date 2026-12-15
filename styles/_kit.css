@@ -117,6 +117,18 @@
   text-transform: uppercase; color: var(--ex2e-text-label);
 }
 
+/* Layout helpers for dialog forms (replace inline styles). */
+.ex2e-field--row { flex-direction: row; align-items: center; }
+.ex2e-field--row > label { flex: 0 0 auto; }
+.ex2e-field--row > :is(input, select, textarea) { flex: 1 1 auto; min-width: 0; }
+.ex2e-field :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; box-sizing: border-box; }
+.ex2e-input-xs, .ex2e-field input.ex2e-input-xs { width: 4.5em; }
+.ex2e-list { margin: var(--ex2e-gap-xs) 0 var(--ex2e-gap-md) var(--ex2e-gap-lg); padding: 0; }
+.ex2e-stack { display: flex; flex-direction: column; gap: var(--ex2e-gap-sm); }
+.ex2e-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ex2e-gap-sm) var(--ex2e-gap-md); }
+.ex2e-span-all { grid-column: 1 / -1; }
+.ex2e-grow { flex: 1 1 auto; min-width: 0; }
+
 /* Section: titled group. */
 .ex2e-section { display: flex; flex-direction: column; gap: var(--ex2e-gap-sm); margin-block: var(--ex2e-gap-md); }
 .ex2e-section > h4 {

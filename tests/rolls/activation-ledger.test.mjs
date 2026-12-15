@@ -161,3 +161,22 @@ describe("charmBaseMoteCost", () => {
     expect(charmBaseMoteCost({ formula: "banana" })).toBe(0);
   });
 });
+
+describe("planLedgerRefund: Infinite Mastery commitment", () => {
+  const sys = { motes: { peripheral: { value: 10, max: 30 }, personal: { value: 5, max: 10 } }, willpower: {}, experience: {}, health: {} };
+  it("refunds the committed motes to the peripheral pool", () => {
+    const { updates } = planLedgerRefund({ masteryCommitted: 3 }, sys);
+    expect(updates["system.motes.peripheral.value"]).toBe(13);
+  });
+  it("refunds to the Personal pool when the commitment came from it", () => {
+    const { updates } = planLedgerRefund({ masteryCommitted: 3, masteryPool: "personal" }, sys);
+    expect(updates["system.motes.personal.value"]).toBe(8);
+    expect(updates["system.motes.peripheral.value"]).toBeUndefined();
+  });
+  it("adds it on top of the base refund and caps at max", () => {
+    const ledger = { masteryCommitted: 3, moteBreakdown: { primaryPool: "peripheral", secondaryPool: "personal", fromPrimary: 2, fromSecondary: 0 } };
+    expect(planLedgerRefund(ledger, sys).updates["system.motes.peripheral.value"]).toBe(15);
+    const nearMax = { ...sys, motes: { ...sys.motes, peripheral: { value: 29, max: 30 } } };
+    expect(planLedgerRefund({ masteryCommitted: 3 }, nearMax).updates["system.motes.peripheral.value"]).toBe(30);
+  });
+});

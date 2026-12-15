@@ -65,22 +65,23 @@ export async function demonSummonFlow(actor, spell) {
 }
 
 async function _showDemonSetupDialog() {
-  const content = `
-<div class="form-group">
+  const content = `<div class="ex2e-stack">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.DemonSummonDemonName")}</label>
-  <input type="text" name="demonName" value="" style="flex:1">
+  <input type="text" name="demonName" value="">
 </div>
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.DemonSummonCircle")}</label>
-  <select name="circle" style="flex:1">
+  <select name="circle">
     <option value="1">${game.i18n.localize("EX2E.DemonSummonCircle1")}</option>
     <option value="2">${game.i18n.localize("EX2E.DemonSummonCircle2")}</option>
     <option value="3">${game.i18n.localize("EX2E.DemonSummonCircle3")}</option>
   </select>
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.DemonSummonBonusDice")}</label>
-  <input type="number" name="bonusDice" value="0" min="0" max="20" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="bonusDice" value="0" min="0" max="20">
+</div>
 </div>`;
 
   return ex2ePrompt({

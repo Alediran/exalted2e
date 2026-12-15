@@ -51,6 +51,7 @@ export const CHARM_EFFECT_CATEGORIES = {
   abilityMaxOverride: "social", wordsAsWorkshop: "social",
 
   // Special
+  excellency: "special", essenceFlow: "special",
   isCountermagic: "special", speedModifier: "special", detectDematerialized: "special",
   joinBattleSuccessBonus: "special", targetNumberReduction: "special",
   grantsBackground: "special", linksNpcCompanion: "special", grantsInitiation: "special",

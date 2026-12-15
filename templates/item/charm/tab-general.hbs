@@ -162,26 +162,6 @@
       <input type="text" name="system.durationFormula" value="{{system.durationFormula}}"
              placeholder="e.g. (Essence) actions" {{#unless isEditable}}readonly{{/unless}}>
     </div>
-    <!-- Excellency type -->
-    <div class="field-group">
-      <label>{{localize "EX2E.Excellency"}}</label>
-      <select name="system.excellency" {{#unless isEditable}}disabled{{/unless}}>
-        {{#each excellencies}}
-        <option value="{{this.value}}" {{#if (eq this.value ../system.excellency)}}selected{{/if}}>{{this.label}}</option>
-        {{/each}}
-      </select>
-    </div>
-    <!-- Essence Flow flag — empty label matches height of adjacent field labels -->
-    <div class="field-group">
-      <label>{{localize "EX2E.EssenceFlow"}}</label>
-      <label class="checkbox-label"
-             data-tooltip="{{localize 'EX2E.EssenceFlowTooltip'}}">
-        <input type="checkbox" name="system.essenceFlow"
-               {{#if system.essenceFlow}}checked{{/if}}
-               {{#unless isEditable}}disabled{{/unless}}>
-        {{localize "EX2E.EssenceFlow"}}
-      </label>
-    </div>
   </div>
 
   <!-- Prerequisites -->
