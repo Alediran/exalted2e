@@ -1,10 +1,59 @@
 # Exalted Second Edition — Foundry VTT System
 
-Unofficial game system for [Foundry VTT](https://foundryvtt.com/) implementing Exalted 2nd Edition mechanics. Exalted Second Edition has a massive amount of rules, quite a few of them are cool but not used as much as they should because they complicate a session. My goal with the System implementation is to automate as much of the less used rules so they can affect the game without making it a slog. The main example I have on this kind of automation is one possible result of making an attack, which causes the defender to be knocked back when receiving a lot of damage. In such cases you will see the defending token being automatically moved as much as the rules determined that it should. And since the flow of Combat in Exalted allows some defendants to perform a Counterattack as a response you can have a very cinematic moment when your counterattack also generates enough damage that you push the attacker back as well.
+Unofficial game system for [Foundry VTT](https://foundryvtt.com/) implementing Exalted 2nd Edition mechanics. Exalted Second Edition has a massive amount of rules, quite a few of them are cool but not used as much as they should because they complicate a session. My goal with the System implementation is to automate as much of the less used rules so they can affect the game without making it a slog. The main example I have on this kind of automation is one possible result of making an attack, which causes the defender to be knocked back when receiving a lot of damage. In such cases you will see the defending token being automatically moved as much as the rules determined that it should. And since the flow of Combat in Exalted allows some defendants to perform a Counterattack as a response you can have a very cinematic moment when your counterattack also generates enough damage that you push the attacker back as well. I actually saw it happen during a test of an alternative to Chat cards for the Attack flow, it was fun to see that happen.
 
 
- [Current Charm Functionality](https://github.com/Alediran/exalted2e/wiki/Current-Charm-Functionality)
+## Charms
 
+Automation is also a core aspect of Charm implementation. Charms are the main source of Supernatural power in Exalted, so I tried to implement as much functionality for Charms as I could. If you're familiar with Exalted Second Edition you know the incredible flexibility and amount of options you have even to design your own Charms. There are dozens of options to fine tune each Charm, the only limit is GM approval.
+
+<table>
+<tr>
+ <td><img width="705" height="915" alt="image" src="https://github.com/user-attachments/assets/decfc89a-276a-4275-83a4-448da7754cb2" /></td>
+ <td><img width="703" height="917" alt="image" src="https://github.com/user-attachments/assets/146cbbff-68be-4dc9-bdfc-2f5042d75c8c" /></td>
+</tr>
+</table>
+
+And inspired by the legendary Anathema character creator, which I've used to build dozens of Exalted Second Edition Characters, I also implemented a Charm Tree Visualization. Each tree is dynamically built from all the Charms you currently have available on your game. My own implementation includes all the Charms, Martial Arts and Spells from the books. Given copyright laws I unfortunately can't ship my Compendium with the system, but it's a good way to showcase how it works.
+
+<img width="1283" height="936" alt="image" src="https://github.com/user-attachments/assets/f5b8609b-7b6c-410f-992e-1f9e368aaf7d" />
+
+When opened from a Character Sheet it will feed the Tree view with your information so you can see which Charms you already know, which ones you can learn and which ones are beyond your current reach.
+
+<img width="1439" height="941" alt="image" src="https://github.com/user-attachments/assets/14ced9c6-aa07-456f-bd2a-3ad769c65a74" />
+
+
+You can view what is currently functional in this document. I update it every time there is new functionality available. [Current Charm Functionality](https://github.com/Alediran/exalted2e/wiki/Current-Charm-Functionality)
+
+
+## Items (Artifacts, Backgrounds, Familiar, Mundane Equipment, Hearthstones, Manses, and so on)
+
+The Items tab will list all your currently owned Items
+
+<img width="924" height="478" alt="image" src="https://github.com/user-attachments/assets/d0fe667b-d28c-4140-8d21-3197b94e8389" />
+
+
+### Weapons
+Artifact Weapons will indicate with Empty Diamonds how many free Hearthstone sockets your artifact currently has and which Hearthstones you've added. All weapons will display which ammo it currently uses, in the case of Ranged Weapons, and how many attack modes that particular weapon provides. Some weapons can be used in more than one way, knives for example can have both a Melee and Ranged mode of attack.
+
+<table>
+ <tr>
+  <td><img width="715" height="627" alt="image" src="https://github.com/user-attachments/assets/148be2d2-d88c-4a51-9bf6-0fd148effe99" /></td>
+  <td><img width="703" height="637" alt="image" src="https://github.com/user-attachments/assets/4b672fab-9921-412a-8394-15f2ca3702cc" /></td>
+ </tr>
+</table>
+
+The second tab on an Artifact weapon provides you with the details of that particular Artifact.
+
+<img width="701" height="629" alt="image" src="https://github.com/user-attachments/assets/31957213-bda6-4857-85fa-22e822a27ed7" />
+
+
+
+## Other implementations.
+
+You can enable your token to display your Caste Icon in the Token Configuration window. Size and positioning are at your command so you can personalize your Caste Icon. It will follow the rules of Peripheral Mote use, between 1 and 3 it will show up as a faintly mark, from 4 motes and above it will be fully displayed as shown in the image below.
+
+<img width="1059" height="940" alt="image" src="https://github.com/user-attachments/assets/14d79669-0fb3-4866-b1f0-22c0113c1969" />
 
 
 
@@ -35,6 +84,10 @@ Tests run in plain Node and do not require a running Foundry instance.
 There is also a [Quench](https://github.com/Ethaks/FVTT-Quench) test Integration suite that runs all the current tests requiring Foundry. You need to download the Quench module to run the suite on your own.
 
 
-The d10 icon used in the intiative panel: https://www.svgrepo.com/svg/320084/d10, the highlight version was recolored using https://onlinesvgeditor.com/
+## Acknowledgements
+
+The floating tabs to the right of Character, Charms and Item windows were inspired by the D&D 5e Foundry Implementation. I like how their low intrusiveness on the window doesn't steals space from the body and they are easy to use. 
+
+The d10 icon used in the initiative panel: https://www.svgrepo.com/svg/320084/d10, the highlight version was recolored using https://onlinesvgeditor.com/
 
 The Caste icons are from https://whitewolf.fandom.com/wiki/Exalted_symbols
