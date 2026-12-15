@@ -41,3 +41,19 @@ describe("_kit.css", () => {
     }
   });
 });
+
+describe("_kit.css toasts and pip hover", () => {
+  it("restyles Foundry notifications with kit tokens only", () => {
+    const css = kit();
+    const block = css.slice(css.indexOf("Toasts (ui.notifications)"));
+    expect(block).toContain("#notifications > .notification");
+    expect(block).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);
+  });
+  it("defines one shared hover preview for every pip family", () => {
+    const css = kit();
+    for (const sel of [".dot-rating:not(.readonly) .dot", ".wp-pip", ".limit-pip", ".exc-pip", ".box-rating .box"]) {
+      expect(css).toContain(sel);
+    }
+    expect(css).toContain(":has(~");
+  });
+});
