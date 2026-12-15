@@ -22,6 +22,8 @@
     "updateItem": 2,
     "createItem": 7,
     "deleteItem": 1,
+    "renderTokenConfig": 1,
+    "renderPrototypeTokenConfig": 1,
     "refreshToken": 1,
     "preDeleteActiveEffect": 1,
     "preCreateItem": 1,
