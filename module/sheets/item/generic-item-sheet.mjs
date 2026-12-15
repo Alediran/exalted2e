@@ -514,7 +514,7 @@ export class GenericItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       const def = Number.isNaN(parsed) ? 1 : Math.max(1, parsed);
       const result = await ex2ePrompt({
         window:  { title: game.i18n.localize("EX2E.AfflictIntervalTitle") },
-        content: `<div class="form-group"><label>${game.i18n.localize("EX2E.AfflictIntervalLabel")}</label>
+        content: `<div class="ex2e-field"><label>${game.i18n.localize("EX2E.AfflictIntervalLabel")}</label>
                   <input type="number" name="intervals" value="${def}" min="1" autofocus></div>`,
         ok: { label: game.i18n.localize("EX2E.Afflict"),
               callback: (_ev, btn) => parseInt(btn.form.elements.intervals.value, 10) || def },

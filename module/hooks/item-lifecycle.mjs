@@ -31,7 +31,7 @@ export function registerItemLifecycleHooks() {
         opt.dying ? `${opt.dying}×(Inc)` : ""
       ].filter(Boolean).join(", ");
       const label = opt.label ? `<strong>${opt.label}</strong> — ${parts}` : parts;
-      return `<label style="display:block;margin:4px 0;cursor:pointer">
+      return `<label>
       <input type="radio" name="hgChoice" value="${i}" ${i === 0 ? "checked" : ""}> ${label}
     </label>`;
     }).join("");
@@ -70,14 +70,14 @@ export function registerItemLifecycleHooks() {
         opt.hardnessAdd ? `+${opt.hardnessAdd} Hardness` : "",
       ].filter(Boolean).join(", ");
       const label = opt.label ? `<strong>${opt.label}</strong> — ${parts}` : parts;
-      return `<label style="display:block;margin:4px 0;cursor:pointer">
+      return `<label>
       <input type="radio" name="sbChoice" value="${i}" ${i === 0 ? "checked" : ""}> ${label}
     </label>`;
     }).join("");
 
     const chosen = await ex2eWait({
       window:      { title: game.i18n.format("EX2E.SoakOptionPickTitle", { name: item.name }) },
-      content:     `<div><p>${game.i18n.localize("EX2E.SoakOptionPickPrompt")}</p>${rows}</div>`,
+      content:     `<div><p>${game.i18n.localize("EX2E.SoakOptionPickPrompt")}</p><div class="ex2e-choice-list">${rows}</div></div>`,
       buttons:     [{
         action:    "confirm",
         label:     game.i18n.localize("EX2E.Confirm"),

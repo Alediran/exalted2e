@@ -112,3 +112,13 @@ describe("charm events carry undo data", () => {
     });
   });
 });
+
+describe("ledgerCostParts: Infinite Mastery commitment", () => {
+  it("adds the extra committed motes to the mote total", () => {
+    const parts = ledgerCostParts({ moteBreakdown: { fromPrimary: 2, fromSecondary: 0 }, masteryCommitted: 3, willpower: 1 });
+    expect(parts).toEqual(["5m", "1wp"]);
+  });
+  it("shows the commitment even with no base breakdown", () => {
+    expect(ledgerCostParts({ masteryCommitted: 4 })).toEqual(["4m"]);
+  });
+});

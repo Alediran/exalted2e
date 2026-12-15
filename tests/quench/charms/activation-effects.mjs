@@ -350,7 +350,7 @@ export function registerCharmActivationEffects(context) {
       const charm = await charmFor(actor, {
         duration: "indefinite", excellency: "infiniteMastery", ability: "melee", cost: { formula: "2m" }
       });
-      stubDialogV2("prompt", [3]);
+      stubDialogV2("prompt", [{ commitment: 3, pool: "peripheral" }]);
 
       assert.equal(await charm.activateCharm({ skipXpConfirm: true }), true);
 
@@ -364,6 +364,43 @@ export function registerCharmActivationEffects(context) {
       assert.equal(await charm.activateCharm({ skipXpConfirm: true }), true, "toggle off");
       await waitFor(() => !actor.effects.some(e => e.flags?.exalted2e?.charmSource === charm.id));
       assert.equal(actor.system.motes.peripheral.value, start, "commitment and base cost restored");
+    });
+
+    // Fails if: an Infinite Mastery charm with the real open-ended cost (2m+) opens a second mote-amount prompt after the commitment prompt, or charges the amount twice.
+    it("[CHARM-EFFECT-30] Infinite Mastery with an open-ended cost asks only for the commitment", async function () {
+      const actor = await setupActor("Effect Mastery Plus Actor", { "system.exaltType": "solar" });
+      const start = actor.system.motes.peripheral.value;
+      const charm = await charmFor(actor, {
+        duration: "indefinite", excellency: "infiniteMastery", ability: "melee", cost: { formula: "2m+, 1wp" }
+      });
+      stubDialogV2("prompt", [{ commitment: 3, pool: "peripheral" }]);
+      stubDialogV2("wait", []); // throws if a second picker opens
+      const bucket = [];
+      assert.equal(await charm.activateCharm({ skipXpConfirm: true, ledgerBucket: bucket }), true);
+      assert.equal(actor.system.motes.peripheral.value, start - 5, "3 committed + 2 base cost, charged once");
+      assert.equal(bucket[0]?.ledger?.masteryCommitted, 3, "the ledger records the extra committed motes, so the card and Undo include them");
+    });
+
+    // Fails if: choosing the Personal pool in the Infinite Mastery prompt still draws from Peripheral, or toggle-off restores the wrong pool.
+    it("[CHARM-EFFECT-31] Infinite Mastery commits from the chosen pool and toggle-off restores it there", async function () {
+      const actor = await setupActor("Effect Mastery Personal Actor", { "system.exaltType": "solar" });
+      const startPers = actor.system.motes.personal.value;
+      const startPeri = actor.system.motes.peripheral.value;
+      const charm = await charmFor(actor, {
+        duration: "indefinite", excellency: "infiniteMastery", ability: "melee", cost: { formula: "2m" }
+      });
+      stubDialogV2("prompt", [{ commitment: 3, pool: "personal" }]);
+      const bucket = [];
+      assert.equal(await charm.activateCharm({ skipXpConfirm: true, ledgerBucket: bucket }), true);
+      const ae = actor.effects.find(e => e.flags?.exalted2e?.charmSource === charm.id && "masteryCommitment" in e.flags.exalted2e);
+      assert.equal(ae.flags.exalted2e.masteryPool, "personal");
+      assert.equal(actor.system.motes.personal.value, startPers - 3, "commitment taken from Personal");
+      assert.equal(actor.system.motes.peripheral.value, startPeri - 2, "base cost still from Peripheral");
+      assert.equal(bucket[0]?.ledger?.masteryPool, "personal");
+      assert.equal(await charm.activateCharm({ skipXpConfirm: true }), true, "toggle off");
+      await waitFor(() => !actor.effects.some(e => e.flags?.exalted2e?.charmSource === charm.id));
+      assert.equal(actor.system.motes.personal.value, startPers, "commitment returns to Personal");
+      assert.equal(actor.system.motes.peripheral.value, startPeri, "base cost returns to Peripheral");
     });
 
     // Fails if: cancelling the mastery commitment dialog still activates the charm or spends motes.

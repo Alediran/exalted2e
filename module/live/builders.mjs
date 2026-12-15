@@ -6,10 +6,9 @@
 export function ledgerCostParts(ledger) {
   const parts = [];
   const mb = ledger?.moteBreakdown;
-  if (mb) {
-    const total = (mb.fromPrimary ?? 0) + (mb.fromSecondary ?? 0);
-    if (total > 0) parts.push(`${total}m`);
-  }
+  // Infinite Mastery commits extra motes on top of the base cost.
+  const total = (mb ? (mb.fromPrimary ?? 0) + (mb.fromSecondary ?? 0) : 0) + (Number(ledger?.masteryCommitted) || 0);
+  if (total > 0) parts.push(`${total}m`);
   if (ledger?.willpower)  parts.push(`${ledger.willpower}wp`);
   if (ledger?.bashing)    parts.push(`${ledger.bashing}b`);
   if (ledger?.lethal)     parts.push(`${ledger.lethal}l`);

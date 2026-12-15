@@ -144,22 +144,23 @@ export class SpellSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   static async #onCreateSoakEffect(_event, _target) {
-    const content = `
-<div class="form-group">
+    const content = `<div class="ex2e-stack">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.SpellQuickAddSoakBashing")}</label>
-  <input type="number" name="bashing" value="0" min="0" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="bashing" value="0" min="0">
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.SpellQuickAddSoakLethal")}</label>
-  <input type="number" name="lethal" value="0" min="0" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="lethal" value="0" min="0">
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.SpellQuickAddSoakAggravated")}</label>
-  <input type="number" name="aggravated" value="0" min="0" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="aggravated" value="0" min="0">
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.SpellQuickAddSoakHardness")}</label>
-  <input type="number" name="hardness" value="0" min="0" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="hardness" value="0" min="0">
+</div>
 </div>`;
     const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SpellQuickAddSoakTitle") },
@@ -201,27 +202,28 @@ export class SpellSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   static async #onCreatePenaltyEffect(_event, _target) {
-    const content = `
-<div class="form-group">
+    const content = `<div class="ex2e-stack">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.SpellQuickAddPenaltyType")}</label>
-  <select name="penaltyType" style="flex:1">
+  <select name="penaltyType">
     <option value="internal">${game.i18n.localize("EX2E.SpellQuickAddPenaltyInternal")}</option>
     <option value="external">${game.i18n.localize("EX2E.SpellQuickAddPenaltyExternal")}</option>
     <option value="dv">${game.i18n.localize("EX2E.SpellQuickAddPenaltyDV")}</option>
   </select>
 </div>
-<div class="form-group">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.SpellQuickAddPenaltyScope")}</label>
-  <select name="scope" style="flex:1">
+  <select name="scope">
     <option value="all">${game.i18n.localize("EX2E.SpellQuickAddPenaltyAll")}</option>
     <option value="physical">${game.i18n.localize("EX2E.SpellQuickAddPenaltyPhysical")}</option>
     <option value="social">${game.i18n.localize("EX2E.SpellQuickAddPenaltySocial")}</option>
     <option value="mental">${game.i18n.localize("EX2E.SpellQuickAddPenaltyMental")}</option>
   </select>
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.SpellQuickAddPenaltyValue")}</label>
-  <input type="number" name="penaltyValue" value="2" min="1" max="10" style="width:5em">
+  <input type="number" class="ex2e-input-xs" name="penaltyValue" value="2" min="1" max="10">
+</div>
 </div>`;
     const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SpellQuickAddPenaltyTitle") },
@@ -260,15 +262,16 @@ export class SpellSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ["charisma","EX2E.AttrCharisma"],["manipulation","EX2E.AttrManipulation"],["appearance","EX2E.AttrAppearance"],
       ["perception","EX2E.AttrPerception"],["intelligence","EX2E.AttrIntelligence"],["wits","EX2E.AttrWits"]
     ].map(([v,k]) => `<option value="${v}">${game.i18n.localize(k)}</option>`).join("");
-    const content = `
-<div class="form-group">
+    const content = `<div class="ex2e-stack">
+<div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.SpellQuickAddAttrAttr")}</label>
-  <select name="attr" style="flex:1">${attrOptions}</select>
+  <select name="attr">${attrOptions}</select>
 </div>
-<div class="form-group">
+<div class="ex2e-row">
   <label>${game.i18n.localize("EX2E.SpellQuickAddAttrValue")}</label>
-  <input type="number" name="attrValue" value="0" min="0" max="10" style="width:5em"
+  <input type="number" class="ex2e-input-xs" name="attrValue" value="0" min="0" max="10"
          data-tooltip="${game.i18n.localize('EX2E.SpellQuickAddAttrValueTooltip')}">
+</div>
 </div>`;
     const result = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SpellQuickAddAttrTitle") },

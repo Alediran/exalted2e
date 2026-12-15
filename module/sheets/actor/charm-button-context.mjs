@@ -4,6 +4,7 @@
 // Fair Folk and NPC sheets. Pure state lives in helpers/charm-button-state.mjs.
 import { computeCharmButtonState, presentCharmButtonState } from "../../helpers/charm-button-state.mjs";
 import { parseCostFormula } from "../../rolls/activation-ledger.mjs";
+import { withMasteryCommitment } from "../../helpers/charm-commitment.mjs";
 
 /** Motes the actor could spend right now, or null when the pools are unknown. */
 export function availableMotesOf(actor) {
@@ -56,9 +57,24 @@ export function buildCharmButtonStates(actor, charms) {
         i.type === "charm" && incompat.some(uid => i.system?.charmUid === uid)),
       minBreeding:       sys.minBreeding,
       breeding,
-      committed:         c.flags?.exalted2e?.committedMotes ?? null
+      // Infinite Mastery keeps its extra commitment on a charmSource effect, not on the charm flag.
+      committed:         withMasteryCommitment(c.flags?.exalted2e?.committedMotes ?? null, masteryCommitmentOf(actor, c.id), masteryPoolOf(actor, c.id))
     });
     out[c.id] = presentCharmButtonState(state, i18n);
   }
   return out;
+}
+
+/** The Infinite Mastery commitment held by the effect that belongs to this charm, or 0. */
+function masteryCommitmentOf(actor, charmId) {
+  const ae = actor?.effects?.find?.(e => e.flags?.exalted2e?.charmSource === charmId
+    && "masteryCommitment" in (e.flags?.exalted2e ?? {}));
+  return Number(ae?.flags?.exalted2e?.masteryCommitment) || 0;
+}
+
+/** The pool an Infinite Mastery commitment was taken from ("peripheral" when unset). */
+function masteryPoolOf(actor, charmId) {
+  const ae = actor?.effects?.find?.(e => e.flags?.exalted2e?.charmSource === charmId
+    && "masteryCommitment" in (e.flags?.exalted2e ?? {}));
+  return ae?.flags?.exalted2e?.masteryPool === "personal" ? "personal" : "peripheral";
 }

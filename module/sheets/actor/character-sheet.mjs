@@ -2144,10 +2144,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const description = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.SanctifyOath") },
-      content: `<div style="margin-bottom:4px"><label>${game.i18n.localize("EX2E.OathDescription")}</label></div>
+      content: `<div class="ex2e-field"><label>${game.i18n.localize("EX2E.OathDescription")}</label>
                 <input name="description" type="text"
-                       placeholder="${game.i18n.localize("EX2E.OathDescriptionPlaceholder")}"
-                       style="width:100%">`,
+                       placeholder="${game.i18n.localize("EX2E.OathDescriptionPlaceholder")}"></div>`,
       ok: {
         label:    game.i18n.localize("EX2E.SanctifyOath"),
         callback: (_e, btn) => btn.form.elements["description"]?.value?.trim() ?? ""
@@ -2263,26 +2262,27 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const craft  = sys.abilities.craft.value ?? 0;
     const bestSpec = Math.max(0, ...(sys.abilities.craft.specialties ?? []).map(s => s.value));
 
-    const content = `
-      <div class="form-group">
+    const content = `<div class="ex2e-stack">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.CraftingProjectName")}</label>
         <input type="text" name="name" required placeholder="${game.i18n.localize("EX2E.CraftingProjectNamePlaceholder")}">
       </div>
-      <div class="form-group">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.CraftingProjectSize")}</label>
         <select name="size">
           <option value="small">${game.i18n.localize("EX2E.CraftingSizeSmall")}</option>
           <option value="large">${game.i18n.localize("EX2E.CraftingSizeLarge")}</option>
         </select>
       </div>
-      <div class="form-group">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.CraftingTargetResources")}</label>
         <input type="number" name="targetResources" min="1" max="5" value="1">
       </div>
-      <div class="form-group">
+      <div class="ex2e-field ex2e-field--row">
         <label>${game.i18n.localize("EX2E.CraftingIsPerfect")}</label>
         <input type="checkbox" name="isPerfect">
-      </div>`;
+      </div>
+    </div>`;
 
     const result = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.CraftingNewProject") },
@@ -2355,19 +2355,20 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
              `><label for="dlg-rating-${i}" title="${tooltip}"><span class="pip"></span></label>`;
     }).join("");
 
-    const content = `
-      <div class="form-group">
+    const content = `<div class="ex2e-stack">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.ArtifactProjectName")}</label>
         <input type="text" name="name" required placeholder="${game.i18n.localize("EX2E.ArtifactProjectNamePlaceholder")}">
       </div>
-      <div class="form-group">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.ArtifactRatingShort")}</label>
         <div class="artifact-pip-rating">${ratingPips}</div>
       </div>
-      <div class="form-group">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.ArtifactMaterial")}</label>
         <input type="text" name="material" placeholder="${game.i18n.localize("EX2E.ArtifactMaterialPlaceholder")}">
-      </div>`;
+      </div>
+    </div>`;
 
     const result = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.ArtifactNewProject") },
@@ -2447,7 +2448,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .join("");
     const selected = await ex2ePrompt({
       window:  { title: game.i18n.localize("EX2E.MountSection") },
-      content: `<div class="form-group">
+      content: `<div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.MountSelectVehicle")}</label>
         <select name="vehicleId">${options}</select>
       </div>`,
@@ -2589,11 +2590,11 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const specialtyDice = await ex2ePrompt({
       window: { title: game.i18n.localize("EX2E.FatigueRollTitle") },
       content: `<form>
-        <div class="form-group">
+        <div class="ex2e-row">
           <label>${game.i18n.localize("EX2E.FatigueSpecialtyDice")}</label>
-          <input type="number" name="specialty" value="0" min="0" max="5" style="width:60px">
+          <input type="number" class="ex2e-input-xs" name="specialty" value="0" min="0" max="5">
         </div>
-        <p><em>${game.i18n.format("EX2E.FatigueArmorDifficulty", { difficulty })}</em></p>
+        <p class="ex2e-note">${game.i18n.format("EX2E.FatigueArmorDifficulty", { difficulty })}</p>
       </form>`,
       ok: {
         label: game.i18n.localize("EX2E.Roll"),
@@ -2698,18 +2699,18 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ["other",     "EX2E.CripplingTypeOther"],
     ].map(([v, k]) => `<option value="${v}">${game.i18n.localize(k)}</option>`).join("");
 
-    const content = `<div style="display:flex;flex-direction:column;gap:6px;padding:4px">
-      <div class="field-group">
+    const content = `<div class="ex2e-stack">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.CripplingInjuryType")}</label>
         <select name="type">${typeOptions}</select>
       </div>
-      <div class="field-group">
+      <div class="ex2e-field">
         <label>${game.i18n.localize("EX2E.CripplingInjuryDesc")}</label>
-        <input type="text" name="description" style="width:100%" placeholder="${game.i18n.localize("EX2E.CripplingInjuryDescPlaceholder")}">
+        <input type="text" name="description" placeholder="${game.i18n.localize("EX2E.CripplingInjuryDescPlaceholder")}">
       </div>
-      <div class="field-group">
+      <div class="ex2e-row">
         <label>${game.i18n.localize("EX2E.CripplingInjuryPenalty")}</label>
-        <input type="number" name="penalty" value="2" min="0" max="10" style="width:60px">
+        <input type="number" class="ex2e-input-xs" name="penalty" value="2" min="0" max="10">
       </div>
     </div>`;
 

@@ -20,7 +20,7 @@ describe("CHARM_EFFECT_CATEGORIES", () => {
     const unused = Object.keys(CHARM_EFFECT_CATEGORIES).filter(id => !ids.includes(id));
     expect(unused).toEqual([]);
   });
-  it("the template tags 113 sections (104 base, 9 tier)", () => {
-    expect(ids).toHaveLength(113);
+  it("the template tags 115 sections (106 base, 9 tier)", () => {
+    expect(ids).toHaveLength(115);
   });
 });
