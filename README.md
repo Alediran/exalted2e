@@ -2,6 +2,18 @@
 
 Unofficial game system for [Foundry VTT](https://foundryvtt.com/) implementing Exalted 2nd Edition mechanics. Exalted Second Edition has a massive amount of rules, quite a few of them are cool but not used as much as they should because they complicate a session. My goal with the System implementation is to automate as much of the less used rules so they can affect the game without making it a slog. The main example I have on this kind of automation is one possible result of making an attack, which causes the defender to be knocked back when receiving a lot of damage. In such cases you will see the defending token being automatically moved as much as the rules determined that it should. And since the flow of Combat in Exalted allows some defendants to perform a Counterattack as a response you can have a very cinematic moment when your counterattack also generates enough damage that you push the attacker back as well. I actually saw it happen during a test of an alternative to Chat cards for the Attack flow, it was fun to see that happen.
 
+## The main window, the Character Sheet.
+
+Players will use the Character type of Actor to build their sheets. You can select your Type in the sheet (which allows you to become an Abyssal after Exalting as a Solar, or turning back into one if your Storyteller gives you redemption). Each type gets their own colour scheme for their Character sheet. Sidereals and Alchemicals get a special per-caste colour scheme.
+
+<table>
+ <tr>
+  <td><img width="921" height="795" alt="image" src="https://github.com/user-attachments/assets/97e6fc04-3486-4652-8680-7ed48faa0dff" /></td>
+  <td><img width="912" height="729" alt="image" src="https://github.com/user-attachments/assets/e63e70a4-a182-4bcb-af3a-df1a197254d4" /></td>
+  <td><img width="912" height="726" alt="image" src="https://github.com/user-attachments/assets/952a97f3-ed05-44f6-873d-ad3e4c2c46df" /></td>
+  <td></td>
+ </tr>
+</table>
 
 ## Charms
 
