@@ -159,3 +159,57 @@
 .ex2e-note--info    { border-left-color: var(--ex2e-gold-main); }
 .ex2e-note--warning { border-left-color: var(--ex2e-warning); }
 .ex2e-note--danger  { border-left-color: var(--ex2e-danger); }
+
+/* ── Pip track hover preview (standard for every track) ─────────────────────
+   Hovering a pip previews the value a click would set: pips up to and including
+   the hovered one show as filled, filled pips above it fade. Tracks keep their own
+   fill colour through --pip-preview. Read-only, disabled and locked pips are skipped. */
+.dot-rating:not(.readonly) { --pip-preview: var(--ex2e-gold-main); }
+.box-rating { --pip-preview: var(--ex2e-gold-main); }
+.willpower-track { --pip-preview: var(--ex2e-text-secondary); }
+.limit-track { --pip-preview: var(--ex2e-danger); }
+.exc-pip-track { --pip-preview: var(--ex2e-gold-main); }
+
+:is(.dot-rating:not(.readonly) .dot, .box-rating .box:not(.disabled, .locked), .wp-pip, .limit-pip, .exc-pip:not(:disabled)):is(:hover, :has(~ :is(.dot, .box, .wp-pip, .limit-pip, .exc-pip):hover)):not(.filled, .is-filled) {
+  background:   color-mix(in srgb, var(--pip-preview, var(--ex2e-gold-main)) 55%, transparent);
+  border-color: var(--ex2e-gold-bright);
+}
+:is(.dot-rating:not(.readonly) .dot, .box-rating .box:not(.disabled, .locked), .wp-pip, .limit-pip, .exc-pip:not(:disabled)):hover ~ :is(.dot, .box:not(.locked), .wp-pip, .limit-pip, .exc-pip).filled,
+:is(.dot-rating:not(.readonly) .dot, .box-rating .box:not(.disabled, .locked), .wp-pip, .limit-pip, .exc-pip:not(:disabled)):hover ~ .exc-pip.is-filled {
+  opacity: 0.4;
+}
+
+/* ── Toasts (ui.notifications) ───────────────────────────────────────────────
+   Restyles Foundry notification list items to match the kit: dark panel, gold
+   border, a coloured left edge and icon per type. Progress bars keep Foundry fill. */
+#notifications { padding: 0; width: min(440px, 90vw); left: 50%; transform: translateX(-50%); }
+#notifications > .notification {
+  --toast-edge: var(--ex2e-gold-main);
+  --background-color: var(--ex2e-bg-panel);
+  --border-color: var(--ex2e-border-color);
+  padding: var(--ex2e-gap-sm) var(--ex2e-gap-lg) var(--ex2e-gap-sm) var(--ex2e-gap-md);
+  border-left: 3px solid var(--toast-edge);
+  border-radius: var(--ex2e-border-radius);
+  box-shadow: var(--ex2e-shadow-md);
+  color: var(--ex2e-text-primary);
+  font-family: var(--ex2e-font-ui);
+  font-size: var(--ex2e-font-size-sm);
+  line-height: 1.35;
+  text-shadow: none;
+}
+#notifications > .notification::before { color: var(--toast-edge); margin-right: var(--ex2e-gap-sm); }
+#notifications > .notification::after {
+  top: 4px; right: 6px; width: 14px; line-height: 14px;
+  color: var(--ex2e-text-muted); font-size: var(--ex2e-font-size-xs);
+  transition: color var(--ex2e-transition-fast);
+}
+#notifications > .notification:hover::after { color: var(--ex2e-gold-bright); }
+#notifications > .notification.warning { --toast-edge: var(--ex2e-warning); color: var(--ex2e-text-primary); }
+#notifications > .notification.error   { --toast-edge: var(--ex2e-danger); }
+#notifications > .notification.success { --toast-edge: var(--ex2e-success); }
+#notifications > .notification.progress {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--toast-edge) 35%, var(--ex2e-bg-panel)) var(--pct),
+    var(--toast-edge) calc(var(--pct) + 2px),
+    var(--ex2e-bg-panel) calc(var(--pct) + 2px));
+}
