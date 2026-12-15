@@ -59,6 +59,11 @@ The second tab on an Artifact weapon provides you with the details of that parti
 
 <img width="701" height="629" alt="image" src="https://github.com/user-attachments/assets/31957213-bda6-4857-85fa-22e822a27ed7" />
 
+### Shape-shifting
+
+Lunars get a special section in the Inventory that lists all their acquired shapes. Each shape has its own Token. Shape-shifting will switch your character's token images to the one assigned to that shape.
+
+<img width="800" height="438" alt="image" src="https://github.com/user-attachments/assets/ef628140-4a26-475a-be8c-e007f28e58d6" />
 
 
 ## Other implementations.
