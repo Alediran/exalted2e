@@ -790,6 +790,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const purchaseLogRows = buildPurchaseLogRows(rawLog, totalEarned);
     const canEditXp = ex2eCan("purchaseMode");
+    // XP mode (purchaseLocked) freezes Splat Type and Caste for players; GMs keep them.
+    const splatLocked = !!sys.purchaseLocked && !game.user.isGM;
 
     // XP cost reference table (Experience tab) — rows built per-exalt from
     // the resolved xpCosts setting.
@@ -1058,6 +1060,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       trainableCharmIds,
       purchaseLogRows,
       canEditXp,
+      splatLocked,
       xpCostRows,
       limitLabel,
       motivationCampaignsTargetingMe,

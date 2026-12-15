@@ -80,7 +80,7 @@
           <td>{{#if (eq p.status "active")}}{{p.bonusDice}}{{else}}—{{/if}}</td>
           <td class="craft-workshop-cell">
             {{p.workshopLabel}} ({{#if (gte p.workshopMod 0)}}+{{/if}}{{p.workshopMod}})
-            {{#if p.wordsAsWorkshop}}<span class="craft-waiver-badge" title="{{p.waiverName}}">★</span>{{/if}}
+            {{#if p.wordsAsWorkshop}}<span class="craft-waiver-badge" title="{{p.waiverName}}"><i class="fa-solid fa-star"></i></span>{{/if}}
           </td>
           <td class="craft-assist-cell">{{#if p.assistantBonus}}+{{p.assistantBonus}}{{else}}—{{/if}}</td>
           <td><span class="status-text">{{p.statusLabel}}</span></td>
@@ -153,7 +153,7 @@
           <td>{{p.seasonsElapsed}}</td>
           <td class="craft-workshop-cell">
             {{p.workshopLabel}} ({{#if (gte p.workshopMod 0)}}+{{/if}}{{p.workshopMod}})
-            {{#if p.wordsAsWorkshop}}<span class="craft-waiver-badge" title="{{p.waiverName}}">★</span>{{/if}}
+            {{#if p.wordsAsWorkshop}}<span class="craft-waiver-badge" title="{{p.waiverName}}"><i class="fa-solid fa-star"></i></span>{{/if}}
           </td>
           <td class="craft-assist-cell">{{#if p.assistantBonus}}+{{p.assistantBonus}}{{else}}—{{/if}}</td>
           <td><span class="status-text">{{p.statusLabel}}</span></td>

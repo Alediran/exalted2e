@@ -21,6 +21,12 @@ export function effectiveWeaponType(mode) {
   return (mode?.range ?? 0) > 0 ? "ranged" : "melee";
 }
 
+/** True when the weapon has modes and every one is ranged (for example a bow). Mixed weapons count as melee. */
+export function isRangedOnly(modes) {
+  const list = Array.isArray(modes) ? modes : [];
+  return list.length > 0 && list.every(m => effectiveWeaponType(m) === "ranged");
+}
+
 /**
  * Which stat fields a mode card shows.
  * Melee hides Range. Ranged hides Defense, Shield and Overwhelming.

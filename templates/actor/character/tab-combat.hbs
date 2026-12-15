@@ -21,7 +21,7 @@
         <span class="stat-value">
           <button class="roll-btn" data-action="rollPool"
                   data-pool="{{system.joinBattle}}"
-                  data-flavor="{{localize 'EX2E.JoinBattle'}}">{{system.joinBattle}}⚄</button>
+                  data-flavor="{{localize 'EX2E.JoinBattle'}}">{{system.joinBattle}} <i class="fa-solid fa-dice-d10"></i></button>
         </span>
       </div>
       <div class="stat-item">
@@ -62,8 +62,7 @@
           <td>{{w.defense}}</td>
           <td>{{w.rate}}</td>
           <td>
-            <button class="roll-btn" data-action="rollAttack"
-                    title="{{localize 'EX2E.AttackRoll'}}">⚔</button>
+            <button type="button" class="roll-btn" data-action="rollAttack" data-tooltip="{{localize 'EX2E.AttackRoll'}}" aria-label="{{localize 'EX2E.AttackRoll'}}"><i class="fa-solid fa-hand-fist"></i></button>
           </td>
         </tr>
         {{/each}}

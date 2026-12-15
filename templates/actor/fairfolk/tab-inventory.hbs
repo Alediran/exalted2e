@@ -16,8 +16,8 @@
       <span class="item-name">{{w.name}}</span>
       <span class="item-stat">{{w.system.modes.length}} {{#if (eq w.system.modes.length 1)}}{{localize "EX2E.Mode"}}{{else}}{{localize "EX2E.Modes"}}{{/if}}</span>
       <div class="item-controls">
-        <button data-action="toggleEquip" title="{{#if w.system.equipped}}Unequip{{else}}Equip{{/if}}">
-          {{#if w.system.equipped}}🗡{{else}}○{{/if}}
+        <button type="button" class="equip-toggle{{#if w.system.equipped}} is-equipped{{/if}}" data-action="toggleEquip" data-tooltip="{{#if w.system.equipped}}{{localize 'EX2E.Unequip'}}{{else}}{{localize 'EX2E.Equip'}}{{/if}}" aria-label="{{#if w.system.equipped}}{{localize 'EX2E.Unequip'}}{{else}}{{localize 'EX2E.Equip'}}{{/if}}">
+          <i class="fa-solid {{#if w.system.isRangedOnly}}fa-bow-arrow{{else}}fa-sword{{/if}}"></i>
         </button>
         {{#if ../isEditable}}
         <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -44,7 +44,7 @@
       <span class="item-stat">Hard {{a.system.effectiveHardness}}</span>
       <span class="item-stat">Mob {{a.system.effectiveMobilityPenalty}}</span>
       <div class="item-controls">
-        <button data-action="toggleEquip">{{#if a.system.equipped}}🛡{{else}}○{{/if}}</button>
+        <button type="button" class="equip-toggle{{#if a.system.equipped}} is-equipped{{/if}}" data-action="toggleEquip" data-tooltip="{{#if a.system.equipped}}{{localize 'EX2E.Unequip'}}{{else}}{{localize 'EX2E.Equip'}}{{/if}}" aria-label="{{#if a.system.equipped}}{{localize 'EX2E.Unequip'}}{{else}}{{localize 'EX2E.Equip'}}{{/if}}"><i class="fa-solid fa-shirt"></i></button>
         {{#if ../isEditable}}
         <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
         <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
@@ -66,6 +66,7 @@
     <div class="item-row" data-item-id="{{bg.id}}">
       <img class="item-img" src="{{bg.img}}" alt="{{bg.name}}">
       <span class="item-name">{{bg.name}}</span>
+      {{#if bg.system.backgroundType}}<span class="keyword-tag">{{bgTypeLabel bg.system.backgroundType}}</span>{{/if}}
       {{dotRating name="system.value" value=bg.system.value max=5 min=0}}
       <div class="item-controls">
         {{#if ../isEditable}}
@@ -113,7 +114,7 @@
     <div class="item-row" data-item-id="{{hs.id}}">
       <img class="item-img" src="{{hs.img}}" alt="{{hs.name}}">
       <span class="item-name">{{hs.name}}</span>
-      <span class="item-stat">★{{hs.system.rating}} · {{mul hs.system.rating 2}}m/h</span>
+      <span class="item-stat"><i class="fa-solid fa-star"></i>{{hs.system.rating}} · {{mul hs.system.rating 2}}m/h</span>
       <div class="item-controls">
         {{#if ../isEditable}}
         <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -160,7 +161,7 @@
       <span class="item-name">{{eq.name}}</span>
       {{#if eq.system.artifact}}<span class="keyword-tag">{{localize "EX2E.ArtifactItem"}}</span>{{/if}}
       <div class="item-controls">
-        <button data-action="toggleEquip">{{#if eq.system.equipped}}✓{{else}}○{{/if}}</button>
+        <button type="button" class="equip-toggle{{#if eq.system.equipped}} is-equipped{{/if}}" data-action="toggleEquip" data-tooltip="{{#if eq.system.equipped}}{{localize 'EX2E.Unequip'}}{{else}}{{localize 'EX2E.Equip'}}{{/if}}" aria-label="{{#if eq.system.equipped}}{{localize 'EX2E.Unequip'}}{{else}}{{localize 'EX2E.Equip'}}{{/if}}">{{#if eq.system.equipped}}<i class="fa-solid fa-hand-fist"></i>{{else}}<i class="fa-regular fa-hand"></i>{{/if}}</button>
         {{#if ../isEditable}}
         <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
         <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>

@@ -1577,8 +1577,6 @@ details.charm-group > summary.charm-group-header {
 }
 
 /* ── Weapon sheet: grouped stats, chips, toggles ───────────────────────── */
-.exalted2e.item.weapon .weapon-toggles { display: flex; gap: 14px; margin-top: 4px; font-size: var(--ex2e-font-size-sm); }
-.exalted2e.item.weapon .weapon-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .exalted2e.item.weapon .weapon-mode {
   border: 1px solid color-mix(in srgb, var(--ex2e-gold-mid) 55%, transparent);
   border-radius: 4px;
@@ -1609,9 +1607,9 @@ details.charm-group > summary.charm-group-header {
 /* Weapon tabs: side padding so focus rings and button borders are not clipped. */
 .exalted2e.item.weapon .tab.sheet-body { padding: 8px 10px; box-sizing: border-box; }
 
-/* Weapon artifact tab: hearthstone sockets as slot cards. */
-.exalted2e.item.weapon .socket-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
-.exalted2e.item.weapon .socket-slot {
+/* Artifact sockets (weapon, armor, equipment): hearthstones as slot cards. */
+.exalted2e.item .socket-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.exalted2e.item .socket-slot {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1620,16 +1618,16 @@ details.charm-group > summary.charm-group-header {
   border-radius: 4px;
   background: color-mix(in srgb, var(--ex2e-gold-mid) 14%, transparent);
 }
-.exalted2e.item.weapon .socket-slot.socket-empty {
+.exalted2e.item .socket-slot.socket-empty {
   border-style: dashed;
   background: none;
   color: var(--ex2e-text-muted);
 }
-.exalted2e.item.weapon .socket-icon { flex: none; color: var(--ex2e-gold-bright); }
-.exalted2e.item.weapon .socket-empty .socket-icon { color: var(--ex2e-text-muted); }
-.exalted2e.item.weapon .socket-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.exalted2e.item.weapon .socket-rating { flex: none; color: var(--ex2e-gold-bright); font-weight: 600; }
-.exalted2e.item.weapon .socket-action {
+.exalted2e.item .socket-icon { flex: none; color: var(--ex2e-gold-bright); }
+.exalted2e.item .socket-empty .socket-icon { color: var(--ex2e-text-muted); }
+.exalted2e.item .socket-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exalted2e.item .socket-rating { flex: none; color: var(--ex2e-gold-bright); font-weight: 600; }
+.exalted2e.item .socket-action {
   flex: none;
   width: auto;
   height: 26px;
@@ -1639,7 +1637,7 @@ details.charm-group > summary.charm-group-header {
   line-height: 1;
   cursor: pointer;
 }
-.exalted2e.item.weapon .socket-img { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: 3px; }
+.exalted2e.item .socket-img { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: 3px; }
 
 /* Hearthstone aspect colours on the weapon's filled sockets. */
 .exalted2e .socket-slot[data-aspect="air"],
@@ -1662,15 +1660,15 @@ details.charm-group > summary.charm-group-header {
 .exalted2e .socket-chip[data-aspect="abyssal"] { --socket-color: #d04848; }
 .exalted2e .socket-slot[data-aspect="infernal"],
 .exalted2e .socket-chip[data-aspect="infernal"] { --socket-color: #6cb046; }
-.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] {
+.exalted2e.item .socket-slot.socket-filled[data-aspect] {
   border-color: var(--socket-color);
   background: color-mix(in srgb, var(--socket-color) 16%, transparent);
 }
-.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] .socket-rating { color: var(--socket-color); }
-.exalted2e.item.weapon .socket-slot.socket-filled[data-aspect] .socket-img {
+.exalted2e.item .socket-slot.socket-filled[data-aspect] .socket-rating { color: var(--socket-color); }
+.exalted2e.item .socket-slot.socket-filled[data-aspect] .socket-img {
   box-shadow: 0 0 0 1px var(--socket-color), 0 0 6px color-mix(in srgb, var(--socket-color) 60%, transparent);
 }
-.exalted2e.item.weapon .socket-aspect {
+.exalted2e.item .socket-aspect {
   flex: none;
   padding: 0 8px;
   border: 1px solid var(--socket-color, var(--ex2e-gold-mid));
@@ -1680,8 +1678,8 @@ details.charm-group > summary.charm-group-header {
   letter-spacing: .04em;
   color: var(--socket-color, var(--ex2e-gold-bright));
 }
-.exalted2e.item.weapon .socket-filled .socket-name { flex: 0 1 auto; }
-.exalted2e.item.weapon .socket-filled .socket-aspect { margin-right: auto; }
+.exalted2e.item .socket-filled .socket-name { flex: 0 1 auto; }
+.exalted2e.item .socket-filled .socket-aspect { margin-right: auto; }
 
 /* Weapon sheet: "Add mode" as a dashed placeholder card. */
 .exalted2e.item.weapon button.weapon-add-mode {
@@ -1749,7 +1747,15 @@ details.charm-group > summary.charm-group-header {
 
 /* Generic item sheet (hearthstone etc.): the description editor fills the window instead of leaving empty space below it. */
 .exalted2e.item.generic .generic-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.exalted2e.item.generic .generic-body > .editor-container { flex: 1; display: flex; flex-direction: column; min-height: 120px; }
+.exalted2e.item.generic .generic-body > .editor-container { flex: 1; display: flex; flex-direction: column; min-height: 120px; margin-top: var(--ex2e-gap-md); }
 .exalted2e.item.generic .generic-body .ex2e-desc-langs { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .exalted2e.item.generic .generic-body .ex2e-desc-editor:not([hidden]) { flex: 1; display: flex; min-height: 0; }
 .exalted2e.item.generic .generic-body .ex2e-desc-editor prose-mirror { flex: 1; min-height: 0; }
+
+/* Equipment: header checkboxes sit under the type pill; the body fields start with a gap. */
+.exalted2e.item.generic .equipment-fields { margin-top: var(--ex2e-gap-md); }
+
+/* Artifact section on armor and equipment sheets (weapons use their own tab). */
+.exalted2e.item .artifact-section { margin-top: var(--ex2e-gap-md); display: flex; flex-direction: column; gap: var(--ex2e-gap-sm); }
+.exalted2e.item .artifact-section-title { margin: 0; padding-bottom: var(--ex2e-gap-xs); border-bottom: 1px solid var(--ex2e-border-color); font-family: var(--ex2e-font-title); font-size: var(--ex2e-font-size-sm); color: var(--ex2e-gold-main); text-transform: uppercase; letter-spacing: 0.04em; }
+.exalted2e.item .item-header-checks { margin-top: var(--ex2e-gap-sm); }

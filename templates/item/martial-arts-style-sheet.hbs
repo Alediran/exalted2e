@@ -40,7 +40,7 @@
       <li>
         <span>{{wName}}</span>
         {{#if @root.isEditable}}
-        <button type="button" data-action="removeWeapon" data-index="{{idx}}">×</button>
+        <button type="button" data-action="removeWeapon" data-index="{{idx}}" data-tooltip="{{localize 'EX2E.Remove'}}" aria-label="{{localize 'EX2E.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
         {{/if}}
       </li>
       {{/each}}

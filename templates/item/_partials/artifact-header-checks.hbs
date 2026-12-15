@@ -1,0 +1,23 @@
+{{!--
+  Shared header checkboxes for weapons, armor and equipment.
+  Params: artifactLabel (lang key for the Artifact checkbox), equipped (true to add the Equipped box).
+--}}
+<div class="ex2e-checks item-header-checks">
+  {{#if equipped}}
+  <label class="ex2e-check">
+    <input type="checkbox" name="system.equipped" {{#if system.equipped}}checked{{/if}}
+           {{#unless isEditable}}disabled{{/unless}}>
+    <span>{{localize "EX2E.Equipped"}}</span>
+  </label>
+  {{/if}}
+  <label class="ex2e-check">
+    <input type="checkbox" name="system.isBroken" {{#if system.isBroken}}checked{{/if}}
+           {{#unless isEditable}}disabled{{/unless}}>
+    <span>{{localize "EX2E.IsBroken"}}</span>
+  </label>
+  <label class="ex2e-check">
+    <input type="checkbox" name="system.artifact" {{#if system.artifact}}checked{{/if}}
+           {{#unless isEditable}}disabled{{/unless}}>
+    <span>{{localize artifactLabel}}</span>
+  </label>
+</div>

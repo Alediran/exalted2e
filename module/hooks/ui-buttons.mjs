@@ -11,6 +11,10 @@ import { postNotice } from "../helpers/notice-cards.mjs";
 
 // ── The Circle — party helpers ─────────────────────────────────────────────
 
+function _escapeName(name) {
+  return String(name).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 async function _circleCharacters() {
   const circle = _getTheCircleFolder();
   if (!circle) return [];
@@ -76,19 +80,30 @@ async function _onCircleAwardXp() {
 <div class="ex2e-field">
   <label>${game.i18n.localize("EX2E.CircleAwardXPNote")}</label>
   <input type="text" name="note" value="">
+</div>
+<div class="ex2e-field">
+  <label>${game.i18n.localize("EX2E.CircleAwardXPRecipients")}</label>
+  <div class="ex2e-checks">
+    ${chars.map(a => `<label class="ex2e-check"><input type="checkbox" name="actor" value="${a.id}" checked><span>${_escapeName(a.name)}</span></label>`).join("")}
+  </div>
 </div>`,
     ok: {
       label: game.i18n.localize("EX2E.Award"),
       callback: (_ev, btn) => ({
         xp:   parseInt(btn.form.elements.xp?.value) || 1,
         note: btn.form.elements.note?.value?.trim() ?? "",
+        ids:  btn.form.querySelectorAll
+          ? [...btn.form.querySelectorAll('input[name="actor"]:checked')].map(i => i.value)
+          : undefined,
       })
     }
   });
   if (!result) return;
 
-  const { xp, note } = result;
-  for (const actor of chars) {
+  const { xp, note, ids } = result;
+  const recipients = ids ? chars.filter(a => ids.includes(a.id)) : chars;
+  if (!recipients.length) return;
+  for (const actor of recipients) {
     const current = Number(actor.system.experience?.value) || 0;
     const total   = Number(actor.system.experience?.total) || 0;
     await actor.update({
@@ -96,7 +111,7 @@ async function _onCircleAwardXp() {
       "system.experience.total": total  + xp,
     });
   }
-  const charNames = chars.map(a => a.name).join(", ");
+  const charNames = recipients.map(a => a.name).join(", ");
   await postNotice("circleXpAwarded", { xp, note, names: charNames },
     { style: CONST.CHAT_MESSAGE_STYLES.OTHER });
 }

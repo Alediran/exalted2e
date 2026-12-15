@@ -6,6 +6,7 @@ import { aggregatePenalties, sumPenalties } from "./penalties-math.mjs";
 import { collectPermanentTraitChanges } from "./purchase-mode-math.mjs";
 import { getClarityBand } from "../combat/clarity-math.mjs";
 import { findBackgroundRating } from "../helpers/background-rating.mjs";
+import { casteAfterSplatSwitch } from "../helpers/caste-reset.mjs";
 import { isCharmPassivelyActive, aggregateMoveBonusFromCharms, aggregateDVBonusFormulaFromCharms, aggregateAbilityMaxOverridesFromCharms, aggregateDVPenaltyReductionFromCharms, aggregateOnslaughtPenaltyReductionFromCharms, getDVPenaltyIgnoreFromCharms, aggregateMentalDVBonusFromCharms, hasOnslaughtToDVPenaltyFromCharms, hasDetectDematerializedFromCharms } from "../rolls/charm-passive-math.mjs";
 import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtueRecoveryCharms } from "../rolls/charm-event-math.mjs";
 import { evaluateCharmFormula } from "./item.mjs";
@@ -185,6 +186,30 @@ export class ExaltedActor extends Actor {
         for (const ab of Object.values(changed.system.abilities)) {
           if (typeof ab?.value === "number") ab.value = Math.min(ab.value, cap);
         }
+      }
+    }
+
+    // ── XP mode: players cannot change Splat Type or Caste (GMs can) ──
+    if (this.system.purchaseLocked && !game.user.isGM && !options?.bypassPurchaseLock
+        && changed.system && (changed.system.exaltType !== undefined || changed.system.caste !== undefined)) {
+      delete changed.system.exaltType;
+      delete changed.system.caste;
+      ui.notifications.warn(game.i18n.localize("EX2E.SplatLockedXpMode"));
+    }
+
+    // ── Splat switch: wipe the old caste marks and pick a caste the new splat has ──
+    // Setting `changed.system.caste` lets the auto-assignment below mark the right
+    // abilities (ability-based exalts) or attributes (Lunar / Alchemical).
+    if (changed.system?.exaltType !== undefined && changed.system.exaltType !== this.system.exaltType) {
+      const marks = {};
+      for (const key of EX2E.abilities)     marks[`system.abilities.${key}.caste`]  = false;
+      for (const key of EX2E.attributeKeys) marks[`system.attributes.${key}.caste`] = false;
+      foundry.utils.mergeObject(changed, foundry.utils.expandObject(marks));
+      changed.system.caste = casteAfterSplatSwitch(
+        changed.system.exaltType, changed.system.caste ?? this.system.caste, EX2E.castes);
+      // Leaving Infernal also clears the Yozi patron (it follows the Infernal caste).
+      if (this.system.exaltType === "infernal" && changed.system.exaltType !== "infernal") {
+        foundry.utils.mergeObject(changed, { system: { splat: { infernal: { patron: "" } } } });
       }
     }
 
@@ -371,8 +396,18 @@ export class ExaltedActor extends Actor {
     }
   }
 
-  async _swapAnimaPower() {
-    if (!game.user.isGM) return;
+  /** Runs swaps one at a time so quick type + caste edits cannot create duplicates. */
+  _swapAnimaPower() {
+    const run = (this._animaSwapQueue ?? Promise.resolve())
+      .catch(() => {})
+      .then(() => this._doSwapAnimaPower());
+    this._animaSwapQueue = run;
+    return run;
+  }
+
+  async _doSwapAnimaPower() {
+    // Runs for the user who made the edit (see _onUpdate), so owners can swap too.
+    if (!this.isOwner) return;
 
     const exaltType = this.system.exaltType;
     const caste     = this.system.caste;
@@ -385,6 +420,15 @@ export class ExaltedActor extends Actor {
       }
       return;
     }
+
+    // Clear the old power first, so a type/caste with no matching entry
+    // never keeps the previous caste's power.
+    if (this._isBeingDeleted) return;
+    const stale = this.items.filter(i => i.flags?.exalted2e?.animaPower === true);
+    if (stale.length > 0) {
+      await this.deleteEmbeddedDocuments("Item", stale.map(i => i.id));
+    }
+    if (this._isBeingDeleted) return;
 
     const pack = game.packs.get("exalted2e-compendium.animapowers");
     if (!pack) {
@@ -406,22 +450,16 @@ export class ExaltedActor extends Actor {
     const itemData = doc.toObject();
     itemData.system.active = false;
 
-    // _preDelete sets _isBeingDeleted synchronously before the server
-    // round-trip, so this check is reliable even mid-async.
-    if (this._isBeingDeleted) return;
-
-    const existing = this.items.filter(i => i.flags?.exalted2e?.animaPower === true);
-    if (existing.length > 0) {
-      await this.deleteEmbeddedDocuments("Item", existing.map(i => i.id));
-    }
     if (this._isBeingDeleted) return;
 
     const toCreate = [itemData];
     if (exaltType === "sidereal") {
-      const greaterSign = docs.find(d => d.system.exaltType === "sidereal" && d.system.caste === caste && d.system.isGreaterSign)        
-      const gsData = greaterSign.toObject();
-      gsData.system.active = false;
-      toCreate.push(gsData);
+      const greaterSign = docs.find(d => d.system.exaltType === "sidereal" && d.system.caste === caste && d.system.isGreaterSign);
+      if (greaterSign) {
+        const gsData = greaterSign.toObject();
+        gsData.system.active = false;
+        toCreate.push(gsData);
+      }
     }
     await this.createEmbeddedDocuments("Item", toCreate);
   }

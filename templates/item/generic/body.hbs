@@ -138,85 +138,23 @@
   {{/if}}
 
   {{#if (eq item.type "equipment")}}
-  <div class="field-group">
-    <label>{{localize "EX2E.ResourcesCost"}}</label>
-    <input type="hidden" name="system.resourcesCost" value="{{system.resourcesCost}}">
-    {{dotRating name="system.resourcesCost" value=system.resourcesCost max=5 min=0}}
-  </div>
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.Quantity"}}</label>
-    <input type="number" name="system.quantity" value="{{system.quantity}}"
-           min="1" style="width:80px" {{#unless isEditable}}readonly{{/unless}}>
-  </div>
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.Equipped"}}</label>
-    <label class="checkbox-inline" style="margin-left:8px">
-      <input type="checkbox" name="system.equipped"
-             {{#if system.equipped}}checked{{/if}}
-             {{#unless isEditable}}disabled{{/unless}}>
-    </label>
-  </div>
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.IsBroken"}}</label>
-    <label class="checkbox-inline" style="margin-left:8px">
-      <input type="checkbox" name="system.isBroken"
-             {{#if system.isBroken}}checked{{/if}}
-             {{#unless isEditable}}disabled{{/unless}}>
-    </label>
-  </div>
-  <div class="field-group checkbox-field" style="margin-top:8px">
-    <label><input type="checkbox" name="system.artifact" {{#if system.artifact}}checked{{/if}}
-                  {{#unless isEditable}}disabled{{/unless}}> {{localize "EX2E.ArtifactItem"}}</label>
+  <div class="ex2e-stack equipment-fields">
+    <div class="ex2e-field ex2e-field--row">
+      <label>{{localize "EX2E.ResourcesCost"}}</label>
+      <input type="hidden" name="system.resourcesCost" value="{{system.resourcesCost}}">
+      {{dotRating name="system.resourcesCost" value=system.resourcesCost max=5 min=0}}
+    </div>
+    <div class="ex2e-field ex2e-field--row">
+      <label>{{localize "EX2E.Quantity"}}</label>
+      <input type="number" class="ex2e-input-xs" name="system.quantity" value="{{system.quantity}}"
+             min="1" {{#unless isEditable}}readonly{{/unless}}>
+    </div>
   </div>
   {{#if system.artifact}}
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.MagicalMaterial"}}</label>
-    <select name="system.magicalMaterial" {{#unless isEditable}}disabled{{/unless}}>
-      <option value="">—</option>
-      {{#each magicalMaterials}}
-      <option value="{{this.value}}" {{#if (eq this.value ../system.magicalMaterial)}}selected{{/if}}>{{this.label}}</option>
-      {{/each}}
-    </select>
+  <div class="artifact-section">
+    <h4 class="artifact-section-title">{{localize "EX2E.TabArtifact"}}</h4>
+    {{> "systems/exalted2e/templates/item/_partials/artifact-fields.hbs"}}
   </div>
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.AttunementCost"}}</label>
-    <input type="number" name="system.attunementCost" value="{{system.attunementCost}}"
-           min="0" {{#unless isEditable}}readonly{{/unless}}>
-  </div>
-  <div class="field-group checkbox-field" style="margin-top:6px">
-    <label><input type="checkbox" name="system.attuned" {{#if system.attuned}}checked{{/if}}
-                  {{#unless isEditable}}disabled{{/unless}}> {{localize "EX2E.CurrentlyAttuned"}}</label>
-  </div>
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.ArtifactRating"}}</label>
-    <input type="hidden" name="system.artifactRating" value="{{system.artifactRating}}">
-    {{dotRating name="system.artifactRating" value=system.artifactRating max=5 min=0}}
-  </div>
-  <div class="field-group" style="margin-top:6px">
-    <label>{{localize "EX2E.HearthstoneSlots"}}</label>
-    <input type="number" name="system.hearthstoneSlots" value="{{system.hearthstoneSlots}}"
-           min="0" max="3" {{#unless isEditable}}readonly{{/unless}}>
-  </div>
-  {{#if system.hearthstoneSlots}}
-  <div class="hearthstone-socket-rows" style="margin-top:4px">
-    {{#each socketedSlots as |slot|}}
-    <div class="hearthstone-slot-row ex2e-row">
-      {{#if slot.filled}}
-      <span class="socket-label">⬡ {{slot.stoneName}} ★{{slot.stoneRating}}</span>
-      {{#if @root.isEditable}}
-      <button class="socket-btn" data-action="unsocketHearthstone" data-slot-index="{{slot.index}}">×</button>
-      {{/if}}
-      {{else}}
-      {{#if @root.isEditable}}
-      <button class="socket-btn" data-action="socketHearthstone" data-slot-index="{{slot.index}}">○ {{localize "EX2E.SocketHearthstone"}}</button>
-      {{else}}
-      <span class="socket-label socket-empty">○ —</span>
-      {{/if}}
-      {{/if}}
-    </div>
-    {{/each}}
-  </div>
-  {{/if}}
   {{/if}}
   {{/if}}
 

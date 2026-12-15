@@ -266,7 +266,10 @@ describe("The Circle folder buttons", () => {
     let cfg;
     foundry.applications.api.DialogV2.prompt.mockImplementationOnce(async (c) => { cfg = c; return null; });
     await award();
+    expect(cfg.content).toContain('name="actor"');
     expect(cfg.ok.callback({}, { form: { elements: { xp: { value: "4" }, note: { value: "  hi " } } } })).toEqual({ xp: 4, note: "hi" });
+    const form = { elements: { xp: { value: "2" } }, querySelectorAll: () => [{ value: "x" }] };
+    expect(cfg.ok.callback({}, { form }).ids).toEqual(["x"]);
     expect(cfg.ok.callback({}, { form: { elements: { xp: { value: "zz" } } } })).toEqual({ xp: 1, note: "" });
   });
 

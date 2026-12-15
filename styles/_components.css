@@ -473,6 +473,11 @@
 .item-controls button.charm-delete-btn:hover {
   color: var(--ex2e-danger);
 }
+/* Equip toggle: muted while stowed, gold while equipped. */
+.item-controls button.equip-toggle.is-equipped {
+  color: var(--ex2e-gold-bright);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ex2e-gold-main) 60%, transparent));
+}
 
 /* ── ALCHEMICAL MODULES ─────────────────────────────────────────────────────── */
 .module-slots {
