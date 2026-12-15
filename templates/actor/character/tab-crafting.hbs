@@ -33,7 +33,8 @@
           {{#if @root.isEditable}}
           <button type="button"
                   data-action="deleteCraftVariant"
-                  data-variant-index="{{ca.variantIndex}}">
+                  data-variant-index="{{ca.variantIndex}}"
+                  data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}">
             <i class="fa-solid fa-trash"></i>
           </button>
           {{/if}}

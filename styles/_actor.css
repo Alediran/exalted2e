@@ -17,17 +17,24 @@
 .artifact-pip-rating label               { cursor: pointer; margin: 0; }
 .artifact-pip-rating label .pip {
   display:       block;
-  width:         14px;
-  height:        14px;
+  width:         16px;
+  height:        16px;
   border-radius: 50%;
-  border:        2px solid var(--ex2e-gold-dark, #c9a840);
+  border:        2px solid var(--ex2e-gold-main);
   background:    transparent;
-  transition:    background 0.1s;
+  transition:    background var(--ex2e-transition-fast), border-color var(--ex2e-transition-fast);
 }
-/* Fill the selected pip and all lower-value pips (higher index = lower value in row-reverse) */
+/* Fill the selected pip and all lower-value pips (higher index = lower value in row-reverse). */
 .artifact-pip-rating input:checked + label .pip,
 .artifact-pip-rating input:checked ~ label .pip {
-  background: var(--ex2e-gold-dark, #c9a840);
+  background:   var(--ex2e-gold-main);
+  border-color: var(--ex2e-gold-bright);
+}
+/* Hover previews the rating the click would set. */
+.artifact-pip-rating label:hover .pip,
+.artifact-pip-rating label:hover ~ label .pip {
+  background:   color-mix(in srgb, var(--ex2e-gold-main) 55%, transparent);
+  border-color: var(--ex2e-gold-bright);
 }
 /* Blocked pips: greyed out, not clickable */
 .artifact-pip-rating input:disabled + label {

@@ -2066,6 +2066,7 @@
     "MotivationBreakStatusBroken": "broken",
     "MotivationBreakTargetEqualsCurrent": "Target Motivation equals the defender's current Motivation.",
     "MotivationBreakTargetLabel": "Target Motivation",
+    "MotivationBreakUnknownReason": "Cannot start a Motivation break ({reason}).",
     "MotivationPlaceholder": "Motivation...",
     "MountNoVehicles": "No vehicle tokens are present in the current scene.",
     "MountNotInCombat": "You must be in combat to mount a vehicle.",

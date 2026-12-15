@@ -60,8 +60,8 @@
         <button data-action="sendToElsewhere" title="{{localize 'EX2E.SendToElsewhere'}}">
           <i class="fa-solid fa-box-archive"></i>
         </button>
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -85,8 +85,8 @@
       <span class="item-stat">×{{a.system.quantity}}</span>
       <div class="item-controls">
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -119,8 +119,8 @@
         <button data-action="recallFromElsewhere" title="{{localize 'EX2E.RecallFromElsewhere'}}">
           <i class="fa-solid fa-arrow-rotate-left"></i>
         </button>
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -169,8 +169,8 @@
         </button>
         {{/if}}
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -192,8 +192,8 @@
       {{dotRating name="system.value" value=bg.system.value max=5 min=0}}
       <div class="item-controls">
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -222,8 +222,8 @@
       {{/if}}
       <div class="item-controls">
         {{#if @root.isEditable}}
-        <button data-action="editItem"><i class="fa-solid fa-edit"></i></button>
-        <button data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -287,8 +287,8 @@
       {{/if}}
       <div class="item-controls">
         {{#if @root.isEditable}}
-        <button data-action="editItem"><i class="fa-solid fa-edit"></i></button>
-        <button data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -311,8 +311,8 @@
       {{dotRating name="system.value" value=mf.system.value max=5 min=1}}
       <div class="item-controls">
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -334,8 +334,8 @@
       <span class="item-stat">★{{hs.system.rating}} · {{mul hs.system.rating 2}}m/h</span>
       <div class="item-controls">
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -356,8 +356,8 @@
       <span class="item-name">{{m.name}}</span>
       <div class="item-controls">
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>
@@ -396,8 +396,8 @@
       <div class="item-controls">
         <button data-action="toggleEquip">{{#if eq.system.equipped}}✓{{else}}○{{/if}}</button>
         {{#if ../isEditable}}
-        <button data-action="editItem">✏️</button>
-        <button data-action="deleteItem">🗑</button>
+        <button type="button" data-action="editItem" data-tooltip="{{localize 'EX2E.Edit'}}" aria-label="{{localize 'EX2E.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button type="button" class="charm-delete-btn" data-action="deleteItem" data-tooltip="{{localize 'EX2E.Delete'}}" aria-label="{{localize 'EX2E.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         {{/if}}
       </div>
     </div>

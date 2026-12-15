@@ -350,7 +350,7 @@ export class SocialAttackDialog extends HandlebarsApplicationMixin(ApplicationV2
           // Defensive fallback if validateNewCampaign gains a new reason
           // string before this map is updated.
           console.warn(`exalted2e | Unknown Motivation-break validation reason: ${validation.reason}`);
-          ui.notifications.warn(`Cannot start Motivation-break campaign (${validation.reason ?? "unknown reason"}).`);
+          ui.notifications.warn(game.i18n.format("EX2E.MotivationBreakUnknownReason", { reason: validation.reason ?? "?" }));
         }
         return;
       }

@@ -1,8 +1,12 @@
+/** Default icon for the generated Unarmed Attacks weapon. */
+export const UNARMED_ICON = "icons/equipment/hand/glove-simple-leather-orange.webp";
+
 /** Unarmed natural-attack weapon item data. Foundry-bound (uses game.i18n). */
 export function unarmedWeaponData() {
   return {
     name: game.i18n.localize("EX2E.UnarmedAttacks"),
     type: "weapon",
+    img: UNARMED_ICON,
     flags: { exalted2e: { unarmed: true } },
     system: {
       equipped: true,
