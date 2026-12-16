@@ -67,7 +67,9 @@ export function registerClarity(context) {
 
     it("[SPLAT-CLARITY-07] installing a non-caste Charm uses a general slot", async () => {
       const actor = await createTempCharacter({ name: "Q-Module-General" });
-      await actor.update({ "system.exaltType": "alchemical" });
+      // A splat switch now picks a real caste (Orichalcum, which includes Strength),
+      // so choose Moonsilver: its attributes do not include Strength.
+      await actor.update({ "system.exaltType": "alchemical", "system.caste": "moonsilver" });
 
       await actor.createEmbeddedDocuments("Item", [{
         name: "Generic Module",
