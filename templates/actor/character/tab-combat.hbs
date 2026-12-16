@@ -62,7 +62,7 @@
           <td>{{w.defense}}</td>
           <td>{{w.rate}}</td>
           <td>
-            <button type="button" class="roll-btn" data-action="rollAttack" data-tooltip="{{localize 'EX2E.AttackRoll'}}" aria-label="{{localize 'EX2E.AttackRoll'}}"><i class="fa-solid fa-hand-fist"></i></button>
+            <button type="button" class="roll-btn" data-action="rollAttack" data-tooltip="{{localize 'EX2E.AttackRoll'}}" aria-label="{{localize 'EX2E.AttackRoll'}}"><i class="fa-solid {{#if w.isRanged}}fa-bow-arrow{{else}}fa-sword{{/if}}"></i></button>
           </td>
         </tr>
         {{/each}}

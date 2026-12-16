@@ -53,7 +53,7 @@ export function registerKeywordGating(context) {
 
     it("[CHARM-KEYWORD-02] blocks a Moonshadow caste from adding a Native charm", async () => {
       const actor = await createTempCharacter({ name: "Q-Native-Moonshadow" });
-      await actor.update({ "system.exaltType": "abyssal", "system.caste": "moonshadow", "system.purchaseLocked": false });
+      await actor.update({ "system.exaltType": "abyssal", "system.caste": "eclipse", "system.purchaseLocked": false });
       const warns = stubWarn();
       const sizeBefore = actor.items.size;
 

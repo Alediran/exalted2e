@@ -7,6 +7,7 @@ import { collectPermanentTraitChanges } from "./purchase-mode-math.mjs";
 import { getClarityBand } from "../combat/clarity-math.mjs";
 import { findBackgroundRating } from "../helpers/background-rating.mjs";
 import { casteAfterSplatSwitch } from "../helpers/caste-reset.mjs";
+import { effectiveWeaponType } from "../helpers/weapon-sheet-helpers.mjs";
 import { isCharmPassivelyActive, aggregateMoveBonusFromCharms, aggregateDVBonusFormulaFromCharms, aggregateAbilityMaxOverridesFromCharms, aggregateDVPenaltyReductionFromCharms, aggregateOnslaughtPenaltyReductionFromCharms, getDVPenaltyIgnoreFromCharms, aggregateMentalDVBonusFromCharms, hasOnslaughtToDVPenaltyFromCharms, hasDetectDematerializedFromCharms } from "../rolls/charm-passive-math.mjs";
 import { collectMoteRecoveryCharms, collectWillpowerRecoveryCharms, collectVirtueRecoveryCharms } from "../rolls/charm-event-math.mjs";
 import { evaluateCharmFormula } from "./item.mjs";
@@ -1078,7 +1079,8 @@ export class ExaltedActor extends Actor {
           damage:     mode.damageLabel,
           defense:    mode.defenseLabel,
           rate:       mode.effectiveRate,
-          range:      mode.effectiveRange
+          range:      mode.effectiveRange,
+          isRanged:   effectiveWeaponType(mode) === "ranged"
         });
       });
     }
