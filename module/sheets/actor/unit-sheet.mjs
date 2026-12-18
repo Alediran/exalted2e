@@ -43,7 +43,7 @@ export class UnitSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       magnitudeDots.push({
         n,
         filled:    n <= sys.magnitude.value,
-        sizeLabel: game.i18n.localize(`EX2E.MagnitudeSize${n}`)
+        sizeLabel: game.i18n.has(`EX2E.MagnitudeSize${n}`) ? game.i18n.localize(`EX2E.MagnitudeSize${n}`) : ""
       });
     }
 
