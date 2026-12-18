@@ -91,7 +91,7 @@ export class JoinBattlePanel {
       if (canDriveCombat) {
         parts.push(`<div class="jb-row jb-type-row">${COMBAT_TYPES.map(id =>
           `<button type="button" class="jb-btn jb-type${id === type ? " active" : ""}" data-type="${id}" title="${loc(COMBAT_TYPE_META[id].labelKey)}">
-             <i class="fa-solid ${COMBAT_TYPE_META[id].icon}"></i> ${loc(COMBAT_TYPE_META[id].labelKey)}
+             <i class="fa-solid ${COMBAT_TYPE_META[id].icon}"></i><span class="jb-label"> ${loc(COMBAT_TYPE_META[id].labelKey)}</span>
            </button>`).join("")}</div>`);
       } else {
         parts.push(`<div class="jb-type-label"><i class="fa-solid ${COMBAT_TYPE_META[type].icon}"></i> ${loc(COMBAT_TYPE_META[type].labelKey)}</div>`);
@@ -104,17 +104,17 @@ export class JoinBattlePanel {
         parts.push(
           `<div class="jb-row">
              <button type="button" class="jb-btn jb-roll-all" title="${game.i18n.localize("EX2E.RollJoinBattle")}">
-               <i class="fa-solid fa-dice-d10"></i> ${game.i18n.localize("EX2E.RollJoinBattle")}
+               <i class="fa-solid fa-dice-d10"></i><span class="jb-label"> ${game.i18n.localize("EX2E.RollJoinBattle")}</span>
              </button>
              <button type="button" class="jb-btn jb-roll-npcs" title="${game.i18n.localize("EX2E.RollJoinBattleNPC")}">
-               <i class="fa-solid fa-skull"></i> ${game.i18n.localize("EX2E.RollJoinBattleNPC")}
+               <i class="fa-solid fa-skull"></i><span class="jb-label"> ${game.i18n.localize("EX2E.RollJoinBattleNPC")}</span>
              </button>
            </div>`
         );
       } else {
         parts.push(
           `<button type="button" class="jb-btn jb-roll-mine" title="${game.i18n.localize("EX2E.RollJoinBattle")}">
-             <i class="fa-solid fa-dice-d10"></i> ${game.i18n.localize("EX2E.RollJoinBattle")}
+             <i class="fa-solid fa-dice-d10"></i><span class="jb-label"> ${game.i18n.localize("EX2E.RollJoinBattle")}</span>
            </button>`
         );
       }
@@ -124,6 +124,16 @@ export class JoinBattlePanel {
         `<button type="button" class="jb-btn jb-begin" title="${game.i18n.localize("EX2E.BeginEncounterTooltip")}">
            <i class="fa-solid fa-flag"></i> ${game.i18n.localize("EX2E.BeginEncounter")}
          </button>`
+      );
+    }
+
+    if (showType) {
+      parts.push(
+        `<div class="jb-row jb-cancel-row">
+           <button type="button" class="jb-btn jb-cancel" title="${game.i18n.localize("EX2E.CancelEncounterTooltip")}">
+             <i class="fa-solid fa-ban"></i> ${game.i18n.localize("EX2E.CancelEncounter")}
+           </button>
+         </div>`
       );
     }
 
@@ -157,6 +167,18 @@ export class JoinBattlePanel {
     });
     this._root.querySelector(".jb-roll-npcs")?.addEventListener("click", async () => {
       if (combat) await combat.rollJoinBattleForNPCs();
+    });
+    this._root.querySelector(".jb-cancel")?.addEventListener("click", async () => {
+      if (!combat) return;
+      const { ex2eConfirm } = await import("../apps/ex2e-dialog.mjs");
+      const ok = await ex2eConfirm({
+        title: game.i18n.localize("EX2E.CancelEncounter"),
+        body:  `<p>${game.i18n.localize("EX2E.CancelEncounterConfirm")}</p>`,
+        yes:   game.i18n.localize("EX2E.CancelEncounter"),
+        danger: true,
+      });
+      // Deleting the combat runs the normal end-of-combat cleanup hooks.
+      if (ok) await combat.delete();
     });
     this._root.querySelector(".jb-begin")?.addEventListener("click", async () => {
       if (combat) await combat.startCombat();
