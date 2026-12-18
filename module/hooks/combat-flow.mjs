@@ -9,8 +9,73 @@
 import { EX2E }          from "../config.mjs";
 import { _applyFluxDamage } from "./actor-lifecycle.mjs";
 import { JoinWarDialog } from "../apps/join-war-dialog.mjs";
+import { ex2ePick } from "../apps/ex2e-dialog.mjs";
+import { COMBAT_TYPES, COMBAT_TYPE_META, normalizeCombatType, canAddCombatant } from "../helpers/combat-type.mjs";
 
 export function registerCombatFlowHooks() {
+
+  // ── Encounter type: the creating GM picks Physical / Social / Mass ───────────
+  Hooks.on("createCombat", async (combat, _options, userId) => {
+    if (game.user.id !== userId || !game.user.isGM) return;
+    if (combat.getFlag("exalted2e", "combatType")) return;
+    // The Quench test world creates combats from code: skip the dialog and allow
+    // every combatant kind (mass accepts heroes and units).
+    if (game.world?.id === "exalted2e-test") {
+      await combat.setFlag("exalted2e", "combatType", "mass");
+      return;
+    }
+    const picked = await ex2ePick({
+      title: game.i18n.localize("EX2E.CombatTypeTitle"),
+      choices: COMBAT_TYPES.map(id => ({
+        id, label: game.i18n.localize(COMBAT_TYPE_META[id].labelKey), icon: `fa-solid ${COMBAT_TYPE_META[id].icon}`
+      }))
+    });
+    await combat.setFlag("exalted2e", "combatType", normalizeCombatType(picked));
+  });
+
+  // ── Encounter type selector in the tracker header (GM changes it, others see it) ──
+  Hooks.on("renderCombatTracker", (app, html) => {
+    const el = html instanceof HTMLElement ? html : (html?.[0] ?? html);
+    const combat = app.viewed;
+    if (!el?.querySelector || !combat) return;
+    const host = el.querySelector(".combat-tracker-header") ?? el.querySelector("header");
+    if (!host || host.querySelector(".ex2e-combat-type")) return;
+    const type = normalizeCombatType(combat.getFlag("exalted2e", "combatType"));
+    const wrap = document.createElement("label");
+    wrap.className = "ex2e-combat-type";
+    wrap.dataset.tooltip = game.i18n.localize("EX2E.CombatTypeTitle");
+    const icon = document.createElement("i");
+    icon.className = `fa-solid ${COMBAT_TYPE_META[type].icon}`;
+    wrap.append(icon);
+    if (game.user.isGM) {
+      const sel = document.createElement("select");
+      for (const id of COMBAT_TYPES) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = game.i18n.localize(COMBAT_TYPE_META[id].labelKey);
+        opt.selected = id === type;
+        sel.append(opt);
+      }
+      sel.addEventListener("change", () => combat.setFlag("exalted2e", "combatType", sel.value));
+      wrap.append(sel);
+    } else {
+      const span = document.createElement("span");
+      span.textContent = game.i18n.localize(COMBAT_TYPE_META[type].labelKey);
+      wrap.append(span);
+    }
+    host.append(wrap);
+  });
+
+  // ── Units belong in mass combat only ─────────────────────────────────────────
+  Hooks.on("preCreateCombatant", (combatant) => {
+    const combat = combatant.parent;
+    if (!combat) return;
+    if (canAddCombatant(combat.getFlag("exalted2e", "combatType"), combatant.actor?.type)) return;
+    if (game.user.isGM) {
+      ui.notifications.warn(game.i18n.format("EX2E.CombatUnitBlocked", { name: combatant.actor?.name ?? "" }));
+    }
+    return false;
+  });
 
   Hooks.on("updateCombat", async (combat, changes, _options, userId) => {
     if (game.user.id !== userId) return;

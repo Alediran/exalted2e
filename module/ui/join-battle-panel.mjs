@@ -1,5 +1,6 @@
 import { ensureCombatHUDLeftColumn } from "./action-quickbar.mjs";
 import { ex2eCan } from "../helpers/permissions.mjs";
+import { COMBAT_TYPES, COMBAT_TYPE_META, normalizeCombatType, joinRollLabelKey } from "../helpers/combat-type.mjs";
 
 /**
  * JoinBattlePanel — phase-1 HUD that surfaces Join Battle controls right
@@ -64,22 +65,41 @@ export class JoinBattlePanel {
     }
 
     // End Scene visibility — always shown to combat-flow-capable users.
-    const showEndScene = canDriveCombat;
+    // The Battle Wheel has its own End Scene button, so hide this one while it shows.
+    const wheelOn = !!combat?.started && (combat.combatants?.size ?? combat.combatants?.contents?.length ?? 0) > 0;
+    const showEndScene = canDriveCombat && !wheelOn;
 
-    if (!topSection && !showEndScene) {
+    // The encounter type is chosen here, before any initiative roll.
+    const showType = !!combat && !combat.started && canDriveCombat;
+
+    if (!topSection && !showEndScene && !showType) {
       this._hide();
       return;
     }
 
-    this._render({ combat, canDriveCombat, topSection, showEndScene });
+    this._render({ combat, canDriveCombat, topSection, showEndScene, showType });
     this._show();
   }
 
-  _render({ combat, canDriveCombat, topSection, showEndScene }) {
+  _render({ combat, canDriveCombat, topSection, showEndScene, showType }) {
     const parts = [];
 
+    if (showType) {
+      const type = normalizeCombatType(combat.getFlag?.("exalted2e", "combatType"));
+      const loc  = (k) => game.i18n.localize(k);
+      parts.push(`<div class="jb-title">${loc("EX2E.CombatTypeTitle")}</div>`);
+      if (canDriveCombat) {
+        parts.push(`<div class="jb-row jb-type-row">${COMBAT_TYPES.map(id =>
+          `<button type="button" class="jb-btn jb-type${id === type ? " active" : ""}" data-type="${id}" title="${loc(COMBAT_TYPE_META[id].labelKey)}">
+             <i class="fa-solid ${COMBAT_TYPE_META[id].icon}"></i> ${loc(COMBAT_TYPE_META[id].labelKey)}
+           </button>`).join("")}</div>`);
+      } else {
+        parts.push(`<div class="jb-type-label"><i class="fa-solid ${COMBAT_TYPE_META[type].icon}"></i> ${loc(COMBAT_TYPE_META[type].labelKey)}</div>`);
+      }
+    }
+
     if (topSection === "rolls") {
-      parts.push(`<div class="jb-title">${game.i18n.localize("EX2E.JoinBattle")}</div>`);
+      parts.push(`<div class="jb-title">${game.i18n.localize(joinRollLabelKey(combat.getFlag?.("exalted2e", "combatType")))}</div>`);
       if (canDriveCombat) {
         parts.push(
           `<div class="jb-row">
@@ -120,6 +140,8 @@ export class JoinBattlePanel {
     this._root.innerHTML = parts.join("");
 
     // Wire click handlers based on which sections rendered.
+    this._root.querySelectorAll(".jb-type").forEach(btn =>
+      btn.addEventListener("click", () => combat?.setFlag("exalted2e", "combatType", btn.dataset.type)));
     this._root.querySelector(".jb-roll-mine")?.addEventListener("click", async () => {
       if (!combat) return;
       const combatants = combat.combatants.contents ?? [...combat.combatants];

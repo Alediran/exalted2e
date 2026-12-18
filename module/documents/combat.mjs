@@ -1,4 +1,5 @@
 import { ex2eCan } from "../helpers/permissions.mjs";
+import { joinRollLabelKey } from "../helpers/combat-type.mjs";
 import { aggregateJoinBattleSuccessBonusFromCharms } from "../rolls/charm-passive-math.mjs";
 import { sortCombatants, computeTickFromJB } from "../combat/combat-math.mjs";
 import { planCommitOther, dispatchTickAdvance } from "../combat/multi-tick.mjs";
@@ -68,13 +69,19 @@ export class ExaltedCombat extends Combat {
     for (const id of idList) {
       const combatant = this.combatants.get(id);
       if (!combatant?.actor) continue;
+      // Units roll Join War (Wits + War - Magnitude), not Join Battle.
+      if (combatant.actor.type === "unit") {
+        const { JoinWarDialog } = await import("../apps/join-war-dialog.mjs");
+        await JoinWarDialog.prompt(combatant, this);
+        continue;
+      }
       const pool = this._joinBattlePoolFor(combatant.actor);
       // Join Battle is Wits + Awareness (mental category). Going through
       // rollPool means any mental-category / universal penalties (and
       // wound) are honoured on the roll.
       const result = await ExaltedRoll.rollPool(combatant.actor, {
         pool,
-        flavor:   game.i18n.localize("EX2E.JoinBattle"),
+        flavor:   game.i18n.localize(joinRollLabelKey(this.getFlag("exalted2e", "combatType"))),
         category: "mental"
       });
       // Store both successes and the botch flag — `_recomputeTicks` forces
