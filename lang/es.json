@@ -1538,6 +1538,7 @@
     "JoinWarFormulaWar": "(Intuición {wits} + Guerra {war}) − Magnitud {magnitude} = {pool} dados",
     "JoinWarManualTickLabel": "Modificador de turno (vacío = usar resultado del dado):",
     "JoinWarNoCommander": "Sin comandante asignado — reserva es 0",
+    "JoinWarNoCommanderWarn": "{name} no tiene comandante asignado, así que no puede tirar Unirse a la Guerra.",
     "JoinWarRoll": "Tirada de Unirse a la Guerra",
     "JoinWarRollFirst": "Tira primero o ingresa un turno manual.",
     "Keywords": "Palabras Clave",
