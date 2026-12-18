@@ -32,14 +32,60 @@ export function ensureCombatHUD() {
  * column stacks the Join Battle panel (top) above the tick wheel (bottom).
  */
 export function ensureCombatHUDLeftColumn() {
-  const hud = ensureCombatHUD();
-  let col = hud.querySelector(":scope > .ex2e-hud-left-col");
+  ensureCombatHUD();
+  // The column lives on <body>, not inside the HUD: the HUD is centered with a CSS
+  // transform, which would make a fixed child position itself against the HUD.
+  let col = document.body.querySelector(":scope > .ex2e-hud-left-col");
   if (!col) {
     col = document.createElement("div");
     col.classList.add("ex2e-hud-left-col");
-    hud.insertBefore(col, hud.firstChild);
+    document.body.appendChild(col);
+    if (typeof ResizeObserver === "function") {
+      // Re-place the column whenever it, the macro bar or the sidebar changes size
+      // (the sidebar collapsing and opening both change its width).
+      const ro = new ResizeObserver(() => positionCombatHUDLeftColumn());
+      ro.observe(col);
+      for (const id of ["hotbar", "sidebar"]) {
+        const el = document.getElementById(id);
+        if (el) ro.observe(el);
+      }
+    }
+    window.addEventListener?.("resize", () => positionCombatHUDLeftColumn());
   }
   return col;
+}
+
+/**
+ * Place the left column in the gap between Foundry's macro bar and the right
+ * sidebar, bottom-aligned with the macro bar. When that gap is too narrow
+ * (small window, open sidebar), stack it above the macro bar at the right edge.
+ */
+export function positionCombatHUDLeftColumn() {
+  const col = document.body.querySelector(":scope > .ex2e-hud-left-col");
+  const hotbar = document.getElementById("hotbar");
+  if (!col || !hotbar) return;
+  const hb = hotbar.getBoundingClientRect();
+  const sb = document.getElementById("sidebar")?.getBoundingClientRect();
+  const sidebarLeft = sb && sb.width > 0 && sb.left > hb.right ? sb.left : window.innerWidth;
+  const gap = 12;
+  const left = hb.right + gap;
+  // Full labels first; when they do not fit beside the macro bar, show icons only.
+  col.classList.remove("compact");
+  let width = col.offsetWidth;
+  if (left + width > sidebarLeft - gap) {
+    col.classList.add("compact");
+    width = col.offsetWidth;
+  }
+  if (left + width <= sidebarLeft - gap) {
+    col.style.left   = `${left}px`;
+    col.style.right  = "auto";
+    col.style.bottom = `${Math.max(0, window.innerHeight - hb.bottom)}px`;
+  } else {
+    // Too narrow beside the macro bar: sit above it, always left of the sidebar.
+    col.style.left   = "auto";
+    col.style.right  = `${Math.max(gap, window.innerWidth - sidebarLeft + gap)}px`;
+    col.style.bottom = `${window.innerHeight - hb.top + gap}px`;
+  }
 }
 
 /**
