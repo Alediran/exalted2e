@@ -69,10 +69,9 @@ export class ExaltedCombat extends Combat {
     for (const id of idList) {
       const combatant = this.combatants.get(id);
       if (!combatant?.actor) continue;
-      // Units roll Join War (Wits + War - Magnitude), not Join Battle.
+      // Units roll Join War: (Wits + War) - Magnitude, or Wits + Awareness for a solo unit.
       if (combatant.actor.type === "unit") {
-        const { JoinWarDialog } = await import("../apps/join-war-dialog.mjs");
-        await JoinWarDialog.prompt(combatant, this);
+        await this._rollJoinWar(combatant, ExaltedRoll);
         continue;
       }
       const pool = this._joinBattlePoolFor(combatant.actor);
@@ -96,6 +95,28 @@ export class ExaltedCombat extends Combat {
 
     await this._recomputeTicks();
     return this;
+  }
+
+  /** Roll Join War for a unit combatant (the commander's Wits + War, minus Magnitude). */
+  async _rollJoinWar(combatant, ExaltedRoll) {
+    const unit      = combatant.actor;
+    const commander = unit.system?.commanderActor ?? null;
+    if (!commander) {
+      ui.notifications.warn(game.i18n.format("EX2E.JoinWarNoCommanderWarn", { name: unit.name }));
+      return;
+    }
+    const { computeJoinWarPool } = await import("../rolls/mass-combat-math.mjs");
+    const pool = computeJoinWarPool(
+      commander, unit.system.formation ?? "unordered", unit.system.magnitude?.value ?? 0);
+    const result = await ExaltedRoll.rollPool(commander, {
+      pool,
+      flavor:   `${game.i18n.localize("EX2E.JoinWar")}: ${unit.name}`,
+      category: "mental"
+    });
+    await combatant.update({
+      "flags.exalted2e.joinBattleSuccesses": result.successes,
+      "flags.exalted2e.joinBattleBotched":   !!result.botch
+    });
   }
 
   /**

@@ -8,9 +8,24 @@
 
 import { EX2E }          from "../config.mjs";
 import { _applyFluxDamage } from "./actor-lifecycle.mjs";
-import { JoinWarDialog } from "../apps/join-war-dialog.mjs";
 import { ex2ePick } from "../apps/ex2e-dialog.mjs";
 import { COMBAT_TYPES, COMBAT_TYPE_META, normalizeCombatType, canAddCombatant } from "../helpers/combat-type.mjs";
+
+/**
+ * Run when a combat's type is set or changed (GM only).
+ *  - Mass: units stay; they roll Join War from the Encounter panel.
+ *  - Anything else: units are removed, and the GM is told.
+ */
+async function _applyCombatTypeToUnits(combat) {
+  const type  = normalizeCombatType(combat.getFlag("exalted2e", "combatType"));
+  const units = combat.combatants.filter(c => c.actor?.type === "unit");
+  if (units.length === 0) return;
+  if (type === "mass") return;   // units roll Join War from the Encounter panel
+  for (const c of units) {
+    ui.notifications.warn(game.i18n.format("EX2E.CombatUnitBlocked", { name: c.actor?.name ?? "" }));
+  }
+  await combat.deleteEmbeddedDocuments("Combatant", units.map(c => c.id));
+}
 
 export function registerCombatFlowHooks() {
 
@@ -70,7 +85,11 @@ export function registerCombatFlowHooks() {
   Hooks.on("preCreateCombatant", (combatant) => {
     const combat = combatant.parent;
     if (!combat) return;
-    if (canAddCombatant(combat.getFlag("exalted2e", "combatType"), combatant.actor?.type)) return;
+    const type = combat.getFlag("exalted2e", "combatType");
+    // No type yet (the picker is still open): accept the combatant. Units are
+    // removed afterwards if the GM picks a type that does not allow them.
+    if (!type) return;
+    if (canAddCombatant(type, combatant.actor?.type)) return;
     if (game.user.isGM) {
       ui.notifications.warn(game.i18n.format("EX2E.CombatUnitBlocked", { name: combatant.actor?.name ?? "" }));
     }
@@ -79,6 +98,9 @@ export function registerCombatFlowHooks() {
 
   Hooks.on("updateCombat", async (combat, changes, _options, userId) => {
     if (game.user.id !== userId) return;
+    if (changes?.flags?.exalted2e?.combatType !== undefined && game.user.isGM) {
+      await _applyCombatTypeToUnits(combat);
+    }
     const newTick = changes?.flags?.exalted2e?.currentTick;
     if (newTick == null) return;
 
@@ -168,16 +190,6 @@ export function registerCombatFlowHooks() {
       await clearSceneCharms(actor);
       await clearIntimacyAblation(actor);
     }
-  });
-
-  // ── Join War: open JoinWarDialog when a unit combatant is added ──────────────
-  Hooks.on("createCombatant", (combatant) => {
-    if (combatant.actor?.type !== "unit") return;
-    const combat = combatant.parent;
-    if (!combat) return;
-    JoinWarDialog.prompt(combatant, combat).catch(err =>
-      console.error("EX2E | JoinWarDialog failed:", err)
-    );
   });
 
   // ── Unit: record starting Magnitude when a unit joins combat ─────────────────

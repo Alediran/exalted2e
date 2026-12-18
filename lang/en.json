@@ -1538,6 +1538,7 @@
     "JoinWarFormulaWar": "(Wits {wits} + War {war}) − Magnitude {magnitude} = {pool} dice",
     "JoinWarManualTickLabel": "Tick override (blank = use roll result):",
     "JoinWarNoCommander": "No commander assigned — pool is 0",
+    "JoinWarNoCommanderWarn": "{name} has no commander assigned, so it cannot roll Join War.",
     "JoinWarRoll": "Join War Roll",
     "JoinWarRollFirst": "Roll first or enter a manual tick override.",
     "Keywords": "Keywords",
