@@ -218,3 +218,7 @@
     var(--toast-edge) calc(var(--pct) + 2px),
     var(--ex2e-bg-panel) calc(var(--pct) + 2px));
 }
+
+/* Encounter type selector in the combat tracker header. */
+.ex2e-combat-type { display: inline-flex; align-items: center; gap: var(--ex2e-gap-sm); color: var(--ex2e-gold-main); }
+.ex2e-combat-type select { width: auto; }

@@ -27,6 +27,7 @@ function makeRoot() {
     },
     get innerHTML() { return this._html; },
     set innerHTML(v) { this._html = v; for (const k of Object.keys(els)) delete els[k]; },
+    querySelectorAll() { return []; },
     querySelector(sel) {
       const cls = sel.replace(".", "");
       if (!new RegExp(`class="[^"]*\\b${cls}\\b[^"]*"`).test(this._html)) return null;
@@ -107,14 +108,15 @@ describe("refresh section selection", () => {
     expect(root.classList.contains("hidden")).toBe(true);
   });
 
-  it("started combat or empty combat shows only End Scene for GMs", () => {
+  it("a started combat hides End Scene while the Battle Wheel is on; an empty combat keeps it", () => {
     game.combat = mkCombat([cbt("a", undefined)], true);
     JoinBattlePanel.instance.refresh();
-    expect(root.innerHTML).toContain("jb-end-scene");
+    expect(root.innerHTML).not.toContain("jb-end-scene");
     expect(root.innerHTML).not.toContain("jb-title");
     game.combat = mkCombat([]);
     JoinBattlePanel.instance.refresh();
-    expect(root.innerHTML).not.toContain("jb-title");
+    expect(root.innerHTML).not.toContain("jb-roll");
+    expect(root.innerHTML).toContain("jb-type");   // type picker shows before any roll
   });
 
   it("no combat: GM gets End Scene, non-GM hides", () => {

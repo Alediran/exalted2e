@@ -53,6 +53,7 @@ import { registerChatCardShell } from "./chat-cards/shell.mjs";
 
 // ── combat ──────────────────────────────────────────────────
 import { registerAffliction } from "./combat/affliction.mjs";
+import { registerCombatType } from "./combat/combat-type.mjs";
 import { registerAttackCharmSmoke } from "./combat/attack-charm-smoke.mjs";
 import { registerAttackPipelineFocused } from "./combat/attack-pipeline.mjs";
 import { registerClinch } from "./combat/clinch.mjs";
@@ -353,6 +354,7 @@ Hooks.once("quenchReady", async quench => {
   registerBatch("exalted2e.ui.charm-tree-dialog.fairfolk", registerCharmTreeDialogFairfolk,    { displayName: "UI › Charm tree dialog, Fair Folk" });
   registerBatch("exalted2e.combat.clinch",                 registerClinch,                     { displayName: "Combat › Clinch and grapple" });
   registerBatch("exalted2e.combat.mounted",                registerMounted,                    { displayName: "Combat › Mounted (Ride cap)" });
+  registerBatch("exalted2e.combat.combat-type",            registerCombatType,                 { displayName: "Combat › Encounter type" });
   registerBatch("exalted2e.combat.affliction",             registerAffliction,                 { displayName: "Combat › Poison and disease afflictions" });
   registerBatch("exalted2e.mass.unit-attacks",              registerMassCombat,                      { displayName: "Mass combat › Unit attacks" });
   registerBatch("exalted2e.mass.unit-attacks.health",       registerMassCombatHealth,                { displayName: "Mass combat › Health track cycling" });

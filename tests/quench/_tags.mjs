@@ -66,6 +66,7 @@ export const TAG_AREAS = {
   "COMBAT-MOUNTED": { folder: "combat", file: "mounted.mjs", meaning: "Mounted combat: Ride caps Dodge and Parry DV" },
   "COMBAT-MULTITICK": { folder: "combat", file: "multi-tick.mjs", meaning: "Multi-tick action container: tick, complete, commit, abort, aim bonus" },
   "COMBAT-STUNT": { folder: "combat", file: "stunt-rewards.mjs", meaning: "Stunt reward banking and draining" },
+  "COMBAT-TYPE": { folder: "combat", file: "combat-type.mjs", meaning: "Encounter type: units only join mass combats, characters join any" },
   "DATA-ATTUNE": { folder: "data", file: "attunement.mjs", meaning: "Artifact attunement commitment and attunement motes" },
   "DATA-CRAFTING": { folder: "data", file: "crafting.mjs", meaning: "Crafting roll resolver and workshop" },
   "DATA-ECONSMOKE": { folder: "data", file: "resource-economy-smoke.mjs", meaning: "Smoke: purchase confirm dialog and attune shown in the sheet mote pool" },
