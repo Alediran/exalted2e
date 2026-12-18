@@ -7,6 +7,7 @@
  */
 
 import { EX2E }               from "../config.mjs";
+import { unitTokenUpdate }    from "../helpers/unit-token-size.mjs";
 import { itemDescription }    from "../helpers/localize-description.mjs";
 import { unarmedWeaponData }  from "../migration/unarmed-weapon.mjs";
 import { _isInTheCircle }     from "../setup/seeders.mjs";
@@ -349,6 +350,22 @@ export function _drawAnimaFluxRing(region) {
   );
 }
 
+/** Resize every placed token of a unit (and its prototype) to match its Magnitude. */
+async function applyUnitTokenSize(actor) {
+  const data = unitTokenUpdate(actor.system.magnitude?.value);
+  for (const token of actor.getActiveTokens(false, true)) {
+    await token.update(data);
+  }
+  if (!actor.isToken) {
+    await actor.update({
+      "prototypeToken.width":          data.width,
+      "prototypeToken.height":         data.height,
+      "prototypeToken.texture.scaleX": data["texture.scaleX"],
+      "prototypeToken.texture.scaleY": data["texture.scaleY"],
+    });
+  }
+}
+
 export function registerActorLifecycleHooks() {
 
   Hooks.on("createActor", async (actor, _options, userId) => {
@@ -550,6 +567,19 @@ export function registerActorLifecycleHooks() {
     if (!_FLUX_TIERS.has(tierAfter)) return;
     await _postDBFluxCard(actor, tierAfter);
   })()));
+
+  // ── Unit: Magnitude sets the token size (grid step + image scale) ─────────
+  Hooks.on("updateActor", async (actor, changes) => {
+    if (actor.type !== "unit") return;
+    if (changes.system?.magnitude?.value === undefined) return;
+    if (!game.users.activeGM?.isSelf) return;
+    await applyUnitTokenSize(actor);
+  });
+  Hooks.on("createToken", async (tokenDoc) => {
+    const actor = tokenDoc.actor;
+    if (actor?.type !== "unit" || !game.users.activeGM?.isSelf) return;
+    await tokenDoc.update(unitTokenUpdate(actor.system.magnitude?.value));
+  });
 
   // ── Unit: sync engaged/disbanded token status effects on actor update ─────
   Hooks.on("updateActor", async (actor, changes) => {
