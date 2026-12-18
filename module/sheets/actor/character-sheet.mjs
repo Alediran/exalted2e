@@ -1,4 +1,5 @@
 import { ex2eConfirm, ex2ePrompt } from "../../apps/ex2e-dialog.mjs";
+import { buildSocialAttackRows } from "../../helpers/social-attack-rows.mjs";
 import { EX2E }          from "../../config.mjs";
 import { itemDescription } from "../../helpers/localize-description.mjs";
 import { ExaltedRoll }   from "../../rolls/exalted-roll.mjs";
@@ -182,6 +183,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       cycleAbilityFlag:    CharacterSheet.#onCycleAbilityFlag,
       rollAttack:          CharacterSheet.#onRollAttack,
       rollSocialAttack:    CharacterSheet.#onRollSocialAttack,
+      rollSocialAttackRow: CharacterSheet.#onRollSocialAttackRow,
       pickVirtueFlaw:      CharacterSheet.#onPickVirtueFlaw,
       clearVirtueFlaw:     CharacterSheet.#onClearVirtueFlaw,
       editEffect:          CharacterSheet.#onEditEffect,
@@ -1061,6 +1063,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       purchaseLogRows,
       canEditXp,
       splatLocked,
+      socialAttackRows: buildSocialAttackRows(sys),
       xpCostRows,
       limitLabel,
       motivationCampaignsTargetingMe,
@@ -1383,7 +1386,16 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await ExaltedRoll.rollAttack(this.document, weaponId, { modeIndex });
   }
 
-  static async #onRollSocialAttack(event, target) {
+  /** Social Attacks table: open the dialog with this row's attribute and ability preset. */
+  static async #onRollSocialAttackRow(event, target) {
+    const row = target.closest("[data-attribute]");
+    return CharacterSheet.#onRollSocialAttack(event, target, {
+      attribute: row?.dataset.attribute,
+      ability:   row?.dataset.ability,
+    });
+  }
+
+  static async #onRollSocialAttack(event, target, preset = {}) {
     const { SocialAttackDialog } = await import("../../dialogs/social-attack-dialog.mjs");
     const { ExaltedRoll }        = await import("../../rolls/exalted-roll.mjs");
 
@@ -1394,7 +1406,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (!picked) return;
     }
 
-    const options = await SocialAttackDialog.prompt({ attacker: this.actor, target: picked });
+    const options = await SocialAttackDialog.prompt({ attacker: this.actor, target: picked, ...preset });
     if (!options) return;
 
     await ExaltedRoll.rollSocialAttack(this.actor, options);

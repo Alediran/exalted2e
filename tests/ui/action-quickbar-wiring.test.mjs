@@ -146,7 +146,7 @@ describe("mass guard button", () => {
     const bar = makeBar();
     bar._appendMassGuardButton();
     expect(bar._root.querySelector(".qb-mass-guard")).toBeNull();
-    game.combat = { started: true };
+    game.combat = { started: true, getFlag: () => "mass" };
     game.user = { isGM: false };
     bar._appendMassGuardButton();
     expect(bar._root.querySelector(".qb-mass-guard")).toBeNull();
@@ -159,7 +159,7 @@ describe("mass guard button", () => {
 
   it("click warns with no selection, otherwise applies the guard and repaints", async () => {
     const bar = makeBar();
-    game.combat = { started: true };
+    game.combat = { started: true, getFlag: () => "mass" };
     bar._appendMassGuardButton();
     const btn = bar._root.querySelector(".qb-mass-guard");
     globalThis.canvas = { tokens: { controlled: [] } };

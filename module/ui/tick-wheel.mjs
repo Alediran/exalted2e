@@ -1,4 +1,5 @@
 import { ensureCombatHUDLeftColumn } from "./action-quickbar.mjs";
+import { wheelTitleKey } from "../helpers/combat-type.mjs";
 import { ex2eCan } from "../helpers/permissions.mjs";
 
 /**
@@ -94,7 +95,7 @@ export class TickWheel {
 
     this._root.innerHTML = `
       <div class="tw-header">
-        <span class="tw-title">${game.i18n.localize("EX2E.TickWheelTitle")}</span>
+        <span class="tw-title">${game.i18n.localize(wheelTitleKey(combat.getFlag?.("exalted2e", "combatType")))}</span>
         <button type="button" class="tw-toggle" title="${game.i18n.localize("EX2E.TickWheelCollapse")}">
           <i class="fa-solid fa-caret-down"></i>
         </button>
