@@ -2,13 +2,16 @@ import { computeUnitParryDV } from "../../rolls/mass-combat-math.mjs";
 
 const fields = foundry.data.fields;
 
+/** Highest Magnitude a unit can have. Older units stored 5, so derived data raises them to this floor. */
+export const UNIT_MAGNITUDE_MAX = 8;
+
 export class UnitData extends foundry.abstract.TypeDataModel {
 
   static defineSchema() {
     return {
       magnitude: new fields.SchemaField({
         value: new fields.NumberField({ integer: true, min: 0, initial: 3 }),
-        max:   new fields.NumberField({ integer: true, min: 1, max: 10, initial: 5 })
+        max:   new fields.NumberField({ integer: true, min: 1, max: 10, initial: UNIT_MAGNITUDE_MAX })
       }),
       drill:            new fields.NumberField({ integer: true, min: 1, max: 5, initial: 2 }),
       might:            new fields.NumberField({ integer: true, min: 0, max: 5, initial: 1 }),
@@ -43,6 +46,7 @@ export class UnitData extends foundry.abstract.TypeDataModel {
     this.commanderActor = commanderActor;
     this.attackPool = (commanderActor?.system?.commandWarDice ?? 0) + this.drill;
     this.isRouted   = this.magnitude.value === 0;
+    this.magnitude.max = Math.max(this.magnitude.max, UNIT_MAGNITUDE_MAX);
 
     const warRating = commanderActor?.system?.abilities?.war?.value ?? 0;
     this.effectiveCCR = this.formation === "close"
