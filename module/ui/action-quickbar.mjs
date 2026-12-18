@@ -6,6 +6,8 @@ import { computeSpellCastButtonState } from "./spell-cast-button.mjs";
 import { resolveUserActor } from "../helpers/targeting.mjs";
 import { moteCostString } from "../rolls/activation-ledger.mjs";
 import { QB_GROUP_OF } from "./quickbar/quickbar-layout.mjs";
+import { normalizeCombatType, actionConfigFor, actionListFor } from "../helpers/combat-type.mjs";
+import { buildSocialAttackRows } from "../helpers/social-attack-rows.mjs";
 import { applyDockLayout } from "./quickbar/dock-layout.mjs";
 import { applyRadialLayout } from "./quickbar/radial-layout.mjs";
 
@@ -127,6 +129,7 @@ export class ActionQuickbar {
    */
   _appendMassGuardButton() {
     if (!(game.user.isGM && game.combat?.started)) return;
+    if (normalizeCombatType(game.combat.getFlag?.("exalted2e", "combatType")) !== "mass") return;
     // Every _renderForState path replaceChildren()s the root before this runs,
     // so the button is normally absent here. Remove defensively anyway so the
     // single-button invariant holds even if a future render path skips that.
@@ -227,18 +230,22 @@ export class ActionQuickbar {
       pieces.push(this._clinchControlSection(combat, current, clinch));
     }
 
-    pieces.push(this._attackButton(actor));
+    const type = normalizeCombatType(combat?.getFlag?.("exalted2e", "combatType"));
 
-    for (const [key, cfg] of Object.entries(EX2E.actions)) {
-      if (cfg.clinchOnly) continue;  // handled via _clinchControlSection
-      // Shapeshift is Lunar-only — hide it for every other splat (and when
-      // there's no actor to read a splat from).
-      if (key === "shapeshift" && actor?.system?.exaltType !== "lunar") continue;
-      pieces.push(this._actionButton(key, cfg));
-      // Cast Spell slots in right after the Simple Charm action — it
-      // occupies an equivalent conceptual spot (another Simple-shape
-      // activation) and the menu pattern matches the Attack button.
-      if (key === "simpleCharm") pieces.push(this._castSpellButton(actor));
+    if (type === "mass" && actor?.type === "unit") {
+      // A unit acts through its own Declare Action dialog.
+      pieces.push(this._unitActionButton());
+    } else {
+      pieces.push(type === "social" ? this._socialAttackButton() : this._attackButton(actor));
+
+      for (const [key, cfg] of actionListFor(type, EX2E.actions)) {
+        // Shapeshift is Lunar-only — hide it for every other splat (and when
+        // there's no actor to read a splat from).
+        if (key === "shapeshift" && actor?.system?.exaltType !== "lunar") continue;
+        pieces.push(this._actionButton(key, cfg));
+        // Cast Spell slots in right after the Simple Charm action.
+        if (key === "simpleCharm" && type !== "social") pieces.push(this._castSpellButton(actor));
+      }
     }
 
     pieces.push(this._flurryButton(flurry));
@@ -355,6 +362,28 @@ export class ActionQuickbar {
     return btn;
   }
 
+  _socialAttackButton() {
+    const cfg = actionConfigFor("social", "socialAttack", EX2E.actions);
+    const label = game.i18n.localize(cfg.labelKey);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.classList.add("qb-btn", "qb-social-attack");
+    btn.title = game.i18n.format("EX2E.QuickbarActionTooltip", { name: label, speed: cfg.speed, dv: cfg.dvMod });
+    btn.innerHTML = `<i class="${cfg.icon}"></i> <span class="qb-label">${label}</span> <small class="qb-speed">${cfg.speed}s</small> <i class="fa-solid fa-caret-up qb-caret"></i>`;
+    this._tag(btn, "attack");
+    return btn;
+  }
+
+  _unitActionButton() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.classList.add("qb-btn", "qb-unit-action");
+    btn.title = game.i18n.localize("EX2E.DeclareAction");
+    btn.innerHTML = `<i class="fa-solid fa-khanda"></i> <span class="qb-label">${game.i18n.localize("EX2E.DeclareAction")}</span>`;
+    this._tag(btn, "attack");
+    return btn;
+  }
+
   _actionButton(key, cfg) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -402,6 +431,16 @@ export class ActionQuickbar {
     this._root.querySelector(".qb-cast")?.addEventListener("click", (ev) => {
       ev.stopPropagation();
       this._toggleSpellsSubmenu(ev.currentTarget, actor);
+    });
+
+    this._root.querySelector(".qb-social-attack")?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this._toggleSocialAttackSubmenu(ev.currentTarget, actor, current);
+    });
+    this._root.querySelector(".qb-unit-action")?.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const { MassCombatActionDialog } = await import("../apps/mass-combat-action-dialog.mjs");
+      await MassCombatActionDialog.prompt({ unitActor: actor });
     });
 
     this._root.querySelectorAll(".qb-action").forEach(btn => {
@@ -502,6 +541,33 @@ export class ActionQuickbar {
       })
     );
 
+    const br = btn.getBoundingClientRect();
+    this._submenu.hidden = false;
+    const sw = this._submenu.offsetWidth;
+    this._submenu.style.left = `${Math.max(8, br.left + br.width / 2 - sw / 2)}px`;
+    this._submenu.style.bottom = `${window.innerHeight - br.top + 6}px`;
+  }
+
+  /** Popover with the six Social Attacks (attribute + ability), like the Attack button's list. */
+  _toggleSocialAttackSubmenu(btn, actor, current) {
+    if (!this._submenu.hidden) { this._hideSubmenu(); return; }
+    if (!actor) return;
+    const loc = (k) => game.i18n.localize(k);
+    this._submenu.replaceChildren(
+      ...buildSocialAttackRows(actor.system).map(r => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.classList.add("qb-attack-mode");
+        row.innerHTML = `<span class="mode-label">${loc(r.attrLabel)} + ${loc(r.abilLabel)}</span><span class="mode-stats">${r.pool}d</span>`;
+        row.dataset.tooltip = `${loc(r.styleKey)}: ${loc(r.targetKey)}`;
+        row.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          this._hideSubmenu();
+          this._handleSocialAttack(actor, current, { attribute: r.attribute, ability: r.ability });
+        });
+        return row;
+      })
+    );
     const br = btn.getBoundingClientRect();
     this._submenu.hidden = false;
     const sw = this._submenu.offsetWidth;
@@ -828,8 +894,26 @@ export class ActionQuickbar {
     await applyClinchSubAction(combat, current, key);
   }
 
+  /** Social Attack: run the social attack dialog, then commit the action's Speed and DV. */
+  async _handleSocialAttack(actor, current, preset = {}) {
+    if (!actor) return;
+    const { SocialAttackDialog } = await import("../dialogs/social-attack-dialog.mjs");
+    const { ExaltedRoll }        = await import("../rolls/exalted-roll.mjs");
+    let picked = game.user.targets.first()?.actor ?? null;
+    if (!picked) {
+      const { pickTargetActor } = await import("../helpers/targeting.mjs");
+      picked = await pickTargetActor();
+      if (!picked) return;
+    }
+    const options = await SocialAttackDialog.prompt({ attacker: actor, target: picked, ...preset });
+    if (!options) return;
+    await ExaltedRoll.rollSocialAttack(actor, options);
+    await this._handleAction("socialAttack", actor, current);
+  }
+
   async _handleAction(key, actor, current) {
-    const cfg = EX2E.actions[key];
+    const type = normalizeCombatType(current?.parent?.getFlag?.("exalted2e", "combatType"));
+    const cfg = actionConfigFor(type, key, EX2E.actions);
     if (!cfg) return;
     // Shapeshift opens a sub-dialog to pick the target form, then runs the
     // normal action commit pipeline on confirm.

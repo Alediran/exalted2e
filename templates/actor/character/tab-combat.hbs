@@ -36,13 +36,6 @@
       {{#if system.hasWaterWalking}}<div class="trait-tag">{{localize "EX2E.MBWaterWalking"}}</div>{{/if}}
     </div>
 
-    <!-- ═══════════════ SOCIAL ATTACK ═══════════════ -->
-    <div class="action-button-row">
-      <button type="button" data-action="rollSocialAttack">
-        <i class="fa-solid fa-comments"></i> {{localize "EX2E.SocialAttack"}}
-      </button>
-    </div>
-
     <!-- ═══════════════ EQUIPPED WEAPONS ═══════════════ -->
     <h2 class="section-header">{{localize "EX2E.Weapons"}}</h2>
     {{#if system.equippedWeapons.length}}
@@ -71,6 +64,29 @@
     {{else}}
     <p class="empty-msg"><em>No weapons equipped.</em></p>
     {{/if}}
+
+    <!-- ═══════════════ SOCIAL ATTACKS ═══════════════ -->
+    <h2 class="section-header">{{localize "EX2E.SocialAttacks"}}</h2>
+    <table class="weapon-table social-attack-table">
+      <thead>
+        <tr>
+          <th>{{localize "EX2E.SocialAttackApproach"}}</th><th>{{localize "EX2E.SocialAttackStyle"}}</th><th>{{localize "EX2E.SocialAttackReach"}}</th><th>{{localize "EX2E.Pool"}}</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each socialAttackRows as |r|}}
+        <tr data-attribute="{{r.attribute}}" data-ability="{{r.ability}}">
+          <td>{{localize r.attrLabel}} + {{localize r.abilLabel}}</td>
+          <td>{{localize r.styleKey}}</td>
+          <td>{{localize r.targetKey}}</td>
+          <td>{{r.pool}}</td>
+          <td>
+            <button type="button" class="roll-btn" data-action="rollSocialAttackRow" data-tooltip="{{localize 'EX2E.SocialAttack'}}" aria-label="{{localize 'EX2E.SocialAttack'}}"><i class="fa-solid fa-comments"></i></button>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
 
     {{!-- 3c-2: Active Motivation Campaigns --}}
     {{#if showMotivationCampaigns}}
