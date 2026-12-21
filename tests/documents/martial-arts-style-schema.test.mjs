@@ -21,9 +21,15 @@ describe("MartialArtsStyleData schema", () => {
     expect(schema.weapons.options).toBeDefined();
     expect(schema.weapons.options.blank).toBeUndefined();
   });
-  it("has allowsArmor defaulting to true", () => {
-    expect(schema).toHaveProperty("allowsArmor");
-    expect(schema.allowsArmor.initial).toBe(true);
+  it("has armor limit defaulting to heavy with four levels", () => {
+    expect(schema.armor.initial).toBe("heavy");
+    expect(schema.armor.options.choices).toEqual(["none", "light", "medium", "heavy"]);
+    expect(schema).not.toHaveProperty("allowsArmor");
+  });
+  it("migrates old allowsArmor booleans", () => {
+    expect(MartialArtsStyleData.migrateData({ allowsArmor: false }).armor).toBe("none");
+    expect(MartialArtsStyleData.migrateData({ allowsArmor: true }).armor).toBe("heavy");
+    expect(MartialArtsStyleData.migrateData({ allowsArmor: false, armor: "light" }).armor).toBe("light");
   });
   it("has description as HTMLField", () => {
     expect(schema).toHaveProperty("description");
