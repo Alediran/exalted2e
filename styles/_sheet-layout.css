@@ -158,6 +158,13 @@
   gap:     3px;
 }
 .essence-row .mote-pool-block > * { line-height: 13px; }
+.essence-row .mote-pool-row {
+  display:     flex;
+  align-items: center;
+  gap:         var(--ex2e-gap-xs);
+  height:      15px;
+}
+.essence-row .mote-pool-row .btn-morning-rest { height: 15px; min-height: 0; line-height: 13px; }
 .essence-row .pool-max,
 .essence-row .pool-sep,
 .essence-row .pool-attunement { font-size: var(--ex2e-font-size-sm); }
