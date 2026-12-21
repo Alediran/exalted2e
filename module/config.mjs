@@ -906,6 +906,7 @@ EX2E.splatPipColor = {
   abyssal:     '#aa3333',
   infernal:    '#88cc44',
   alchemical:  '#6699cc',
+  martialarts: '#e08a3c',
 };
 
 EX2E.splatLightColor = {
@@ -916,6 +917,7 @@ EX2E.splatLightColor = {
   abyssal:     '#f0d0d0',
   infernal:    '#d8f0c0',
   alchemical:  '#d0dff0',
+  martialarts: '#ffe3c2',
 };
 
 EX2E.npcTypes = {

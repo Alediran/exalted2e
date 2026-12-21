@@ -2,6 +2,7 @@ import { assertTestWorld }        from "../_helpers/world.mjs";
 import { sweep, register }        from "../_helpers/cleanup.mjs";
 import { createTempCharacter }    from "../_helpers/actors.mjs";
 import { stubDialogV2 }           from "../_helpers/stubs.mjs";
+import { stubPurchaseConfirm }     from "../_helpers/dialogs.mjs";
 import { waitFor }                from "../_helpers/wait.mjs";
 import { CharmTreeDialog }        from "../../../module/apps/charm-tree-dialog.mjs";
 
@@ -149,7 +150,7 @@ export function registerCharmTreeDialogActions(context) {
       await actor.update({ "system.essence.value": 2 });
       await actor.update({ "system.purchaseLocked": true });
       const { charmA, uidA } = await createWorldCharms({ purchaseXp: 5 });
-      const confirm = stubDialogV2("confirm", [false, true]);
+      const queue = await stubPurchaseConfirm([null, { xpCost: 5, note: "tree" }]);
       dialog = await openTreeDialog({ actor, exaltType: "solar", groupKey: "melee" });
       await waitFor(() => !!dialog.element?.querySelector('input[name="sourceSystemPack"]'), { timeoutMs: 15000 });
       turnPacksOff(dialog);
@@ -157,7 +158,7 @@ export function registerCharmTreeDialogActions(context) {
         .find(c => c.textContent.includes(charmA.name))?.querySelector(".charm-tree-card__learn-btn");
       await waitFor(learnBtn, { timeoutMs: 15000 });
       learnBtn().click();
-      await waitFor(() => confirm.calls.length === 1, { timeoutMs: 5000 });
+      await waitFor(() => queue.length === 1, { timeoutMs: 5000 });
       await new Promise(r => setTimeout(r, 200));
       assert.notOk(actor.items.some(i => i.system?.charmUid === uidA), "declined: charm not copied");
       assert.equal(actor.system.purchaseLog.length, 0, "declined: nothing logged");
@@ -166,7 +167,7 @@ export function registerCharmTreeDialogActions(context) {
       await waitFor(() => actor.system.purchaseLog.length === 1, { timeoutMs: 10000 });
       const entry = actor.system.purchaseLog[0];
       assert.equal(entry.xpCost, 5);
-      assert.equal(entry.traitPath, `charm.${uidA}`);
+      assert.equal(entry.traitPath, "item:charm");
     });
   });
 }

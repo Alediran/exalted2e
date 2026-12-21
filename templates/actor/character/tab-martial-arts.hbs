@@ -1,6 +1,15 @@
 <div class="tab {{cssClass}}" data-tab="tabMartialArts" data-group="sheet">
   <div class="sheet-body">
 
+    <div class="section-toolbar ex2e-row">
+      <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.TabMartialArts"}}</h2>
+      <button type="button" class="btn-add-item" data-action="openCharmTree"
+              data-exalt-type="martialarts"
+              title="{{localize 'EX2E.CharmTree.OpenTree'}}">
+        <i class="fa-solid fa-sitemap"></i> {{localize "EX2E.CharmTree.Title"}}
+      </button>
+    </div>
+
     {{#if maStyles.length}}
     {{#each maStyles as |style|}}
     <details class="charm-group ma-style-group" data-group-key="ma:{{style.item.id}}" open>
@@ -9,6 +18,7 @@
         <span class="ma-style-name">{{style.item.name}}</span>
         <button type="button" class="charm-tree-lookup-btn"
                 data-action="openCharmTree"
+                data-exalt-type="martialarts"
                 data-group-key="{{style.item.name}}"
                 title="{{localize 'EX2E.CharmTree.Lookup'}}">
           <i class="fa-solid fa-magnifying-glass"></i>

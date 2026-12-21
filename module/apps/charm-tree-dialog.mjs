@@ -445,8 +445,10 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const xpCost = charm.system?.purchaseXp ?? 0;
     const uid = charm.system?.charmUid ?? charm.id;
+    // Purchase Mode: the actor asks for the XP and logs it before it adds the charm.
+    const actorConfirms = !!this.#actor.system?.purchaseLocked;
 
-    if (state === 'purchasable' && xpCost > 0) {
+    if (state === 'purchasable' && xpCost > 0 && !actorConfirms) {
       const confirmed = await ex2eConfirm({
         title: game.i18n.localize('EX2E.CharmTree.Learn'),
         body: `<p>${game.i18n.format('EX2E.CharmTree.LearnConfirm', { xp: xpCost, name: charm.name })}</p>`,
@@ -459,7 +461,7 @@ export class CharmTreeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#actor.createEmbeddedDocuments('Item', [itemData]);
 
     // Log XP if purchasable (ST/owner only)
-    if (state === 'purchasable' && xpCost > 0 && (game.user.isGM || this.#actor.isOwner)) {
+    if (state === 'purchasable' && xpCost > 0 && !actorConfirms && (game.user.isGM || this.#actor.isOwner)) {
       const log = foundry.utils.deepClone(this.#actor.system.purchaseLog ?? []);
       log.push({
         timestamp: Date.now(),

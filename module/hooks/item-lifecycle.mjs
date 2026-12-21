@@ -11,6 +11,7 @@ import { ex2eCan } from "../helpers/permissions.mjs";
 import { defaultNewCharmAbility } from "../helpers/charm-defaults.mjs";
 import { canLearnCelestialMA, canLearnSiderealMA } from "../helpers/ma-validation.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { itemNeedsPurchaseConfirm } from "../helpers/purchase-gate.mjs";
 
 export function registerItemLifecycleHooks() {
 
@@ -260,13 +261,13 @@ export function registerItemLifecycleHooks() {
     // a dialog here, so the item lands with a pending flag and the
     // post-create handler either strips the flag (on confirm) or
     // deletes the item (on cancel). Briefly visible but functional.
+    // ExaltedActor#createEmbeddedDocuments confirms before it creates and
+    // marks the data `purchaseConfirmed`. This flag path is the fallback for
+    // creates that skip that method (Item.create with a parent).
     const parentActor = item.parent;
-    if (parentActor?.type === "character" &&
-        parentActor.system?.purchaseLocked &&
-        ["charm", "spell", "knack", "background"].includes(item.type) &&
-        !options.exalted2e?.mergedGrant &&
-        !options.exalted2e?.echoGrant &&
-        !(item.system?.mergedIds?.length)) {
+    if (item.getFlag("exalted2e", "purchaseConfirmed")) {
+      item.updateSource({ "flags.exalted2e.-=purchaseConfirmed": null });
+    } else if (itemNeedsPurchaseConfirm(parentActor, item, options)) {
       item.updateSource({ "flags.exalted2e.pendingPurchaseConfirm": true });
     }
 
