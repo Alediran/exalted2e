@@ -2,11 +2,17 @@
   <!-- Portrait -->
   <div class="portrait-frame">
     <img class="actor-portrait" src="{{actor.img}}" alt="{{actor.name}}" data-edit="img" title="{{actor.name}}"
-         data-action="onEditImage" height="300" {{#unless isEditable}}disabled{{/unless}}>
+      data-action="onEditImage" height="300" {{#unless isEditable}}disabled{{/unless}}>
     {{#unless (eq system.exaltType "mortal")}}
     <div class="anima-banner anima-{{system.anima}}"
-         {{#if animaBannerStyle}}style="{{animaBannerStyle}}"{{/if}}></div>
-    {{/unless}}
+      {{#if animaBannerStyle}}style="{{animaBannerStyle}}"{{/if}}></div>
+    {{/unless}}    
+    {{#if isEditable}}
+    <button type="button" class="btn-morning-rest" data-action="morningRest"
+      data-tooltip="{{localize 'EX2E.MorningRest'}}" aria-label="{{localize 'EX2E.MorningRest'}}">
+      <i class="fa-solid fa-bed"></i>
+    </button>
+    {{/if}}
   </div>
 
   <!-- Name & Identity -->
@@ -118,11 +124,13 @@
           {{/if}}
         </div>
         {{/if}}
-        <div class="mote-pool-block mote-pool-committed"
+        <div class="mote-pool-row">
+          <div class="mote-pool-block mote-pool-committed"
              title="{{localize 'EX2E.Committed'}}: {{system.motes.personal.totalCommitted}} {{localize 'EX2E.MotesPersonal'}} / {{system.motes.peripheral.totalCommitted}} {{localize 'EX2E.MotesPeripheral'}}">
           <i class="fa-solid fa-link pool-commit-icon"></i>
           <span class="pool-label">{{localize "EX2E.CommittedAbbr"}}</span>
           <span class="pool-sep">{{system.motes.personal.totalCommitted}}/{{system.motes.peripheral.totalCommitted}}</span>
+        </div>
         </div>
       </div>
       {{/unless}}
