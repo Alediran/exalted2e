@@ -302,14 +302,17 @@ export function registerItemLifecyclePaths(context) {
       assert.ok(actor.items.get(charm.id), "charm kept");
     });
 
-    // Fails if: cancelling the purchase dialog stops removing the just-added item, or still logs/deducts XP.
+    // Fails if: cancelling the purchase dialog still creates the item (even briefly), or still logs/deducts XP.
     it("[DOC-ITEMLIFE-13] cancelling the purchase dialog removes the added charm and spends nothing", async function () {
       const actor = await lockedActor("Lifecycle Purchase Cancel Actor");
       await stubPurchaseConfirm([null]);
 
-      const charm = await createTempCharm(actor, { name: "Refused Charm", cost: { formula: "—" } });
+      const created = await actor.createEmbeddedDocuments("Item", [{
+        name: "Refused Charm", type: "charm", system: { cost: { formula: "—" } }
+      }]);
 
-      await waitFor(() => !actor.items.get(charm.id));
+      assert.equal(created.length, 0, "a declined charm is never created");
+      assert.notOk(actor.items.some(i => i.name === "Refused Charm"), "never on the actor");
       assert.equal(actor.system.purchaseLog.length, 0, "no log entry");
       assert.equal(actor.system.experience.value, 30, "XP untouched");
     });

@@ -2516,7 +2516,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groupKey  = target.dataset.groupKey;
     const actor     = this.actor;
     // Map actor exaltType to dialog exaltType keys
-    const rawType   = actor.system.exaltType;
+    // Martial Arts buttons pass their own type; the rest use the actor's.
+    const rawType   = target.dataset.exaltType || actor.system.exaltType;
     const exaltType = rawType === 'dragonBlooded' ? 'terrestrial' : rawType;
     const { CharmTreeDialog } = game.exalted2e;
     CharmTreeDialog.open({ actor, exaltType, groupKey });

@@ -144,6 +144,76 @@ export class ExaltedActor extends Actor {
    * reduction of a permanent trait is rejected, and any increase opens
    * a confirmation dialog that logs an XP expenditure.
    */
+  /**
+   * Purchase Mode: ask for the XP confirmation BEFORE an XP-costing item is
+   * created, so a charm never sits on the sheet while the dialog is open.
+   * Declined items are dropped. Confirmed items are created, then the XP and
+   * log entry are written.
+   * @override
+   */
+  async createEmbeddedDocuments(embeddedName, data = [], operation = {}) {
+    if (embeddedName !== "Item") return super.createEmbeddedDocuments(embeddedName, data, operation);
+    const { itemNeedsPurchaseConfirm } = await import("../helpers/purchase-gate.mjs");
+    if (!data.some(d => itemNeedsPurchaseConfirm(this, d, operation))) {
+      return super.createEmbeddedDocuments(embeddedName, data, operation);
+    }
+    const { PurchaseConfirmDialog } = await import("../dialogs/purchase-confirm-dialog.mjs");
+    const { computeXpCost } = await import("../helpers/xp-costs.mjs");
+
+    const kept = [];
+    const bought = [];
+    for (const d of data) {
+      if (!itemNeedsPurchaseConfirm(this, d, operation)) { kept.push(d); continue; }
+      const temp = new CONFIG.Item.documentClass(foundry.utils.deepClone(d), { parent: this });
+      const cost = computeXpCost(this, {
+        kind: "item", path: `item:${d.type}`, oldValue: null, newValue: null, item: temp
+      });
+      const result = await PurchaseConfirmDialog.prompt({
+        actor:        this,
+        change:       { traitLabel: cost.description, oldValue: "—", newValue: "Added" },
+        initialXp:    cost.xp,
+        initialNote:  "",
+        showStubHint: !cost.confident,
+        description:  cost.description
+      });
+      if (result === null) continue;
+      kept.push(foundry.utils.mergeObject(foundry.utils.deepClone(d), {
+        flags: { exalted2e: { purchaseConfirmed: true } }
+      }));
+      bought.push({ name: d.name, type: d.type, path: `item:${d.type}`, label: cost.description, result });
+    }
+
+    const created = kept.length ? await super.createEmbeddedDocuments(embeddedName, kept, operation) : [];
+
+    const pool = [...created];
+    const entries = [];
+    let spent = 0;
+    for (const b of bought) {
+      const i = pool.findIndex(c => c.name === b.name && c.type === b.type);
+      if (i < 0) continue; // another hook cancelled it: no charge
+      pool.splice(i, 1);
+      entries.push({
+        timestamp:  Date.now(),
+        userId:     game.user.id,
+        userName:   game.user.name,
+        traitPath:  b.path,
+        traitLabel: b.label,
+        oldValue:   "—",
+        newValue:   "Added",
+        xpCost:     b.result.xpCost,
+        note:       b.result.note
+      });
+      spent += b.result.xpCost;
+    }
+    if (entries.length) {
+      await this.update({
+        "system.purchaseLog":      [...(this.system.purchaseLog ?? []), ...entries],
+        "system.experience.value": (this.system.experience.value ?? 0) - spent
+      });
+    }
+    return created;
+  }
+
   /** @override */
   async _preDelete(options, user) {
     this._isBeingDeleted = true;
