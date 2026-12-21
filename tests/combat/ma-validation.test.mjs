@@ -146,6 +146,14 @@ describe("isWeaponValidForStyle", () => {
     expect(isWeaponValidForStyle(weapon, "Tiger Style", actor)).toBe(true);
   });
 
+  it("passes the flagged Unarmed Attacks weapon when the style lists unarmed", () => {
+    const weapon = { ...makeWeapon("Unarmed Attacks"), flags: { exalted2e: { unarmed: true } } };
+    const actor = makeActorWithAbilities("solar", {}, [makeStyleItem("Tiger Style", ["unarmed"])]);
+    expect(isWeaponValidForStyle(weapon, "Tiger Style", actor)).toBe(true);
+    const noUnarmed = makeActorWithAbilities("solar", {}, [makeStyleItem("Tiger Style", ["short spear"])]);
+    expect(isWeaponValidForStyle(weapon, "Tiger Style", noUnarmed)).toBe(false);
+  });
+
   it("fails when weapon not in style list", () => {
     const weapon = makeWeapon("daiklave");
     const styleItem = makeStyleItem("Tiger Style", ["short spear", "unarmed"]);

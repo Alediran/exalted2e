@@ -737,6 +737,12 @@ export class ExaltedRoll {
       }
     }
 
+    // Martial Arts armor limit: warn only, the attack still goes ahead
+    if (charm?.system?.martialArtsStyleName && charm.system?.ability === "martialarts") {
+      const { armorViolations, warnArmorViolations } = await import("../helpers/ma-validation.mjs");
+      warnArmorViolations(armorViolations(actor, charm.system.martialArtsStyleName));
+    }
+
     // Martial / Martial-ready minimum ability check
     if (hasMartialKw && charm) {
       const minAbil = charm.system?.minAbility ?? 0;

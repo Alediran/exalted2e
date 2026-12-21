@@ -54,10 +54,14 @@
   </div>
 
   <div class="field-group">
-    <label>{{localize "EX2E.MAStyleAllowsArmor"}}</label>
-    <input type="checkbox" name="system.allowsArmor"
-           {{#if system.allowsArmor}}checked{{/if}}
-           {{#unless isEditable}}disabled{{/unless}}>
+    <label>{{localize "EX2E.MAStyleArmorLimit"}}</label>
+    <select name="system.armor" {{#unless isEditable}}disabled{{/unless}}>
+      {{#each armorChoices as |opt|}}
+      <option value="{{opt.value}}" {{#if (eq @root.system.armor opt.value)}}selected{{/if}}>
+        {{opt.label}}
+      </option>
+      {{/each}}
+    </select>
   </div>
 
   <div class="editor-container">

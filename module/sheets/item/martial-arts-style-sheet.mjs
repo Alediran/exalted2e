@@ -90,6 +90,9 @@ export class MartialArtsStyleSheet extends HandlebarsApplicationMixin(ItemSheetV
       { value: "celestial",   label: game.i18n.localize("EX2E.MAStyleTierCelestial") },
       { value: "sidereal",    label: game.i18n.localize("EX2E.MAStyleTierSidereal") }
     ];
+    const armorChoices = ["none", "light", "medium", "heavy"].map(v => (
+      { value: v, label: game.i18n.localize(`EX2E.MAStyleArmor_${v}`) }
+    ));
     const exaltTypeChoices = [
       { value: "",            label: "—" },
       { value: "solar",       label: "Solar" },
@@ -106,6 +109,7 @@ export class MartialArtsStyleSheet extends HandlebarsApplicationMixin(ItemSheetV
       system:     sys,
       isEditable: this.isEditable,
       tierChoices,
+      armorChoices,
       exaltTypeChoices,
       enrichedDescription: await foundry.applications.ux.TextEditor.implementation.enrichHTML(
         itemDescription(item), { secrets: item.isOwner, relativeTo: item }

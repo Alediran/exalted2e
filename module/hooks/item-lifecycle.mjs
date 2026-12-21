@@ -506,6 +506,22 @@ export function registerItemLifecycleHooks() {
     }
   });
 
+  // Martial Arts armor limits — warn when body armor is equipped, or a style
+  // is learned while armor that breaks its limit is worn.
+  Hooks.on("updateItem", async (item, changes, _options, userId) => {
+    if (game.user.id !== userId) return;
+    if (item.type !== "armor" || !item.parent || item.parent.documentName !== "Actor") return;
+    if (foundry.utils.getProperty(changes, "system.equipped") !== true) return;
+    const { armorViolations, warnArmorViolations } = await import("../helpers/ma-validation.mjs");
+    warnArmorViolations(armorViolations(item.parent).filter(v => v.armor === item.name));
+  });
+  Hooks.on("createItem", async (item, _options, userId) => {
+    if (game.user.id !== userId) return;
+    if (item.type !== "martialartsstyle" || item.parent?.documentName !== "Actor") return;
+    const { armorViolations, warnArmorViolations } = await import("../helpers/ma-validation.mjs");
+    warnArmorViolations(armorViolations(item.parent, item.name));
+  });
+
   // Gate deletion of items flagged `gmOnlyRemoval` — mirrors preDeleteActiveEffect.
   Hooks.on("preDeleteItem", (item, options, userId) => {
     const user = game.users.get(userId);
