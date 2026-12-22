@@ -145,3 +145,50 @@ jobs:
             system.json
           name: Exalted 2e ${{ steps.meta.outputs.version }}
           generate_release_notes: true
+
+      - name: Publish to Foundry package listing
+        # Package Release API: https://foundryvtt.com/article/package-release-api/
+        # Runs only on a real tag push. Manual dispatch dry-runs skip it.
+        # Needs the repo secret FOUNDRY_RELEASE_TOKEN (starts with `fvttp_`).
+        # The API wants a manifest URL pinned to this release, not `latest`.
+        # `maximum` is left out on purpose: it blocks installs, so set it
+        # only after a Foundry version is known to break the system.
+        if: github.ref_type == 'tag'
+        env:
+          FOUNDRY_RELEASE_TOKEN: ${{ secrets.FOUNDRY_RELEASE_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FOUNDRY_RELEASE_TOKEN" ]; then
+            echo "::error::Secret FOUNDRY_RELEASE_TOKEN is not set."
+            exit 1
+          fi
+          node -e '
+            const sys = require("./system.json");
+            const base = `https://github.com/${process.env.REPO}/releases`;
+            const body = {
+              id: sys.id,
+              release: {
+                version: process.env.VERSION,
+                manifest: `${base}/download/${process.env.TAG}/system.json`,
+                notes: `${base}/tag/${process.env.TAG}`,
+                compatibility: {
+                  minimum: String(sys.compatibility.minimum),
+                  verified: String(sys.compatibility.verified)
+                }
+              }
+            };
+            require("fs").writeFileSync("foundry-release.json", JSON.stringify(body));
+          '
+          STATUS=$(curl -sS -o response.json -w '%{http_code}' \
+            -X POST "https://foundryvtt.com/_api/packages/release_version/" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: $FOUNDRY_RELEASE_TOKEN" \
+            --data @foundry-release.json)
+          cat response.json; echo
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::Foundry Package Release API returned HTTP $STATUS"
+            exit 1
+          fi

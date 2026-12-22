@@ -2,6 +2,10 @@ name: Tests
 
 on:
   push:
+    # Release tags run the tests through release.yml (workflow_call), so skip
+    # the duplicate standalone run here.
+    tags-ignore:
+      - 'v*'
   pull_request:
   workflow_call:
     inputs:
