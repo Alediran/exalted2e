@@ -29,7 +29,7 @@ jobs:
       - run: npm run test:coverage
       - name: Upload Vitest coverage
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: vitest-coverage
           path: coverage/vitest/coverage-final.json
@@ -209,7 +209,7 @@ jobs:
 
       - name: Upload Quench report
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: quench-report
           path: fvtt-data/Data/quench-report.json
@@ -217,7 +217,7 @@ jobs:
 
       - name: Upload diagnostics
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: quench-diag
           path: diag/
@@ -225,7 +225,7 @@ jobs:
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: quench-coverage
           path: coverage/quench-coverage.json
@@ -233,7 +233,7 @@ jobs:
 
       - name: Upload Quench istanbul coverage
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: quench-coverage-final
           path: coverage/quench-coverage-final.json
@@ -254,13 +254,13 @@ jobs:
           node-version: "20"
       - run: npm ci
       - name: Download Vitest coverage
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           name: vitest-coverage
           path: cov-vitest
         continue-on-error: true
       - name: Download Quench coverage
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           name: quench-coverage-final
           path: cov-quench
@@ -271,7 +271,7 @@ jobs:
         run: node tools/ci/merge-coverage.mjs cov-vitest/coverage-final.json cov-quench/quench-coverage-final.json
       - name: Upload combined coverage
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: coverage-combined
           path: coverage/combined
