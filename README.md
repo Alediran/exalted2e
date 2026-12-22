@@ -11,7 +11,6 @@ Players will use the Character type of Actor to build their sheets. You can sele
   <td><img width="921" height="795" alt="image" src="https://github.com/user-attachments/assets/97e6fc04-3486-4652-8680-7ed48faa0dff" /></td>
   <td><img width="912" height="729" alt="image" src="https://github.com/user-attachments/assets/e63e70a4-a182-4bcb-af3a-df1a197254d4" /></td>
   <td><img width="912" height="726" alt="image" src="https://github.com/user-attachments/assets/952a97f3-ed05-44f6-873d-ad3e4c2c46df" /></td>
-  <td></td>
  </tr>
 </table>
 
