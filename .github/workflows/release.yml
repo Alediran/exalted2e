@@ -123,9 +123,6 @@ jobs:
             --exclude='/src/' \
             --exclude='/docs/' \
             --exclude='/CLAUDE.md' \
-            --exclude='/TODO.md' \
-            --exclude='/TODO-classification.md' \
-            --exclude='/TODO-mandate.md' \
             --exclude='/package.json' \
             --exclude='/package-lock.json' \
             --exclude='/vitest.config.mjs' \
