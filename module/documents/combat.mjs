@@ -400,9 +400,10 @@ export class ExaltedCombat extends Combat {
         || actedThisTickIds.has(c.id);
       if (!landed) continue;
       if (c.actor) {
+        // Pay the pending stunt reward first: the DV refresh deletes its effect.
+        await payPendingStuntRewards(c);
         await this._refreshDVsFor(c.actor);
         await decrementActionCharmsFor(c.actor);
-        await payPendingStuntRewards(c);
       }
       if (c.getFlag("exalted2e", "committedAction")) {
         await c.unsetFlag("exalted2e", "committedAction");

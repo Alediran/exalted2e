@@ -8,6 +8,7 @@ import { CharmTreeDialog } from "../apps/charm-tree-dialog.mjs";
 import { ImportDialog }    from "../apps/import-dialog.mjs";
 import { _getTheCircleFolder, _isInTheCircle } from "../setup/seeders.mjs";
 import { postNotice } from "../helpers/notice-cards.mjs";
+import { XP_AWARD, playerAward, computeAwards, readAwardForm, describeAwards } from "../helpers/xp-award.mjs";
 
 // ── The Circle — party helpers ─────────────────────────────────────────────
 
@@ -69,41 +70,82 @@ async function _onCirclePartyRoll() {
 async function _onCircleAwardXp() {
   const chars = await _circleCharacters();
   if (!chars.length) return;
+  const t = k => game.i18n.localize(k);
+
+  const rows = chars.map(a => `
+  <div class="ex2e-award-row" data-award-row="${a.id}">
+    <label class="ex2e-check"><input type="checkbox" name="present" checked><span>${_escapeName(a.name)}</span></label>
+    <input type="checkbox" name="bonus" data-tooltip="${t("EX2E.CircleAwardXPBonusHint")}">
+    <input type="checkbox" name="stunt"${a.getFlag("exalted2e", "xpStuntPending") ? " checked" : ""} data-tooltip="${t("EX2E.CircleAwardXPStuntHint")}">
+    <span class="ex2e-award-total" data-award-total="${a.id}">0</span>
+  </div>`).join("");
 
   const result = await ex2ePrompt({
-    window: { title: game.i18n.localize("EX2E.CircleAwardXP") },
+    window: { title: t("EX2E.CircleAwardXP") },
     content: `
 <div class="ex2e-field">
-  <label>${game.i18n.localize("EX2E.CircleAwardXPAmount")}</label>
-  <input class="ex2e-input-xs" type="number" name="xp" value="1" min="1" max="99" autofocus>
+  <label>${t("EX2E.CircleAwardXPBasic")}</label>
+  <select name="basic">
+    <option value="0">${t("EX2E.CircleAwardXPBasicNone")}</option>
+    <option value="2">${t("EX2E.CircleAwardXPBasicShort")}</option>
+    <option value="4" selected>${t("EX2E.CircleAwardXPBasicStandard")}</option>
+    <option value="6">${t("EX2E.CircleAwardXPBasicLong")}</option>
+  </select>
 </div>
 <div class="ex2e-field">
-  <label>${game.i18n.localize("EX2E.CircleAwardXPNote")}</label>
-  <input type="text" name="note" value="">
+  <label class="ex2e-check"><input type="checkbox" name="story"><span>${t("EX2E.CircleAwardXPStory")}</span></label>
 </div>
 <div class="ex2e-field">
-  <label>${game.i18n.localize("EX2E.CircleAwardXPRecipients")}</label>
-  <div class="ex2e-checks">
-    ${chars.map(a => `<label class="ex2e-check"><input type="checkbox" name="actor" value="${a.id}" checked><span>${_escapeName(a.name)}</span></label>`).join("")}
+  <label>${t("EX2E.CircleAwardXPExtra")}</label>
+  <input class="ex2e-input-xs" type="number" name="extra" value="0" min="0" max="${XP_AWARD.maxExtra}">
+</div>
+<div class="ex2e-award-table">
+  <div class="ex2e-award-row ex2e-award-head">
+    <span>${t("EX2E.CircleAwardXPPlayer")}</span>
+    <span>${t("EX2E.CircleAwardXPBonus")}</span>
+    <span>${t("EX2E.CircleAwardXPStunt")}</span>
+    <span>${t("EX2E.CircleAwardXPTotal")}</span>
   </div>
+  ${rows}
+</div>
+<div class="ex2e-field">
+  <label>${t("EX2E.CircleAwardXPNote")}</label>
+  <input type="text" name="note" value="">
 </div>`,
+    render: (_ev, dialog) => {
+      const root = dialog.element;
+      const update = () => {
+        const { group, rows: state } = readAwardForm(root);
+        for (const r of state) {
+          const out = root.querySelector(`[data-award-total="${r.id}"]`);
+          if (out) out.textContent = String(playerAward(r, group));
+        }
+      };
+      root.addEventListener("input", update);
+      root.addEventListener("change", update);
+      update();
+    },
     ok: {
-      label: game.i18n.localize("EX2E.Award"),
-      callback: (_ev, btn) => ({
-        xp:   parseInt(btn.form.elements.xp?.value) || 1,
-        note: btn.form.elements.note?.value?.trim() ?? "",
-        ids:  btn.form.querySelectorAll
-          ? [...btn.form.querySelectorAll('input[name="actor"]:checked')].map(i => i.value)
-          : undefined,
-      })
+      label: t("EX2E.Award"),
+      callback: (_ev, btn) => {
+        const { group, rows: state, note } = readAwardForm(btn.form);
+        return { awards: computeAwards(state, group), note, presentIds: state.filter(r => r.present).map(r => r.id) };
+      }
     }
   });
   if (!result) return;
 
-  const { xp, note, ids } = result;
-  const recipients = ids ? chars.filter(a => ids.includes(a.id)) : chars;
-  if (!recipients.length) return;
-  for (const actor of recipients) {
+  const { awards, note, presentIds = [] } = result;
+  const byId = new Map(chars.map(a => [a.id, a]));
+  const given = (awards ?? []).filter(a => byId.has(a.id) && a.xp > 0);
+  // The pending Stunt award is used up for everyone who was present, as the rules say.
+  for (const id of presentIds) {
+    const present = byId.get(id);
+    if (present?.getFlag("exalted2e", "xpStuntPending")) await present.unsetFlag("exalted2e", "xpStuntPending");
+  }
+  if (!given.length) return;
+  for (const { id, xp } of given) {
+    const actor = byId.get(id);
     const current = Number(actor.system.experience?.value) || 0;
     const total   = Number(actor.system.experience?.total) || 0;
     await actor.update({
@@ -111,8 +153,8 @@ async function _onCircleAwardXp() {
       "system.experience.total": total  + xp,
     });
   }
-  const charNames = recipients.map(a => a.name).join(", ");
-  await postNotice("circleXpAwarded", { xp, note, names: charNames },
+  await postNotice("circleXpAwarded",
+    { each: true, note, names: describeAwards(given, id => byId.get(id).name) },
     { style: CONST.CHAT_MESSAGE_STYLES.OTHER });
 }
 

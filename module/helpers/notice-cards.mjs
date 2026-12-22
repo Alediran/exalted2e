@@ -104,7 +104,10 @@ export const NOTICE_KINDS = {
   circleXpAwarded: {
     family: "notice", icon: "fa-solid fa-users", titleKey: "EX2E.NoticeCircle",
     text: (p, i18n) => {
-      const base = i18n.format("EX2E.CircleXPAwarded", { xp: p.xp, note: p.note ? ` (${p.note})` : "" });
+      const note = p.note ? ` (${p.note})` : "";
+      const base = p.each
+        ? i18n.format("EX2E.CircleXPAwardedEach", { note })
+        : i18n.format("EX2E.CircleXPAwarded", { xp: p.xp, note });
       return p.names ? `${base} · ${p.names}` : base;
     },
   },

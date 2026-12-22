@@ -128,6 +128,13 @@
 .ex2e-checks { display: flex; flex-wrap: wrap; gap: var(--ex2e-gap-sm) var(--ex2e-gap-lg); align-items: center; }
 .ex2e-check { display: inline-flex; align-items: center; gap: var(--ex2e-gap-sm); cursor: pointer; }
 .ex2e-check > input[type=checkbox] { margin: 0; }
+
+/* Award XP dialog: one row per player (present + name, bonus, stunt, total). */
+.ex2e-award-table { display: flex; flex-direction: column; gap: var(--ex2e-gap-sm); margin: var(--ex2e-gap-md) 0; }
+.ex2e-award-row { display: grid; grid-template-columns: 1fr 3.5em 3.5em 3.5em; align-items: center; gap: var(--ex2e-gap-sm); }
+.ex2e-award-row > input[type=checkbox] { margin: 0 auto; }
+.ex2e-award-head { font-weight: bold; border-bottom: 1px solid var(--ex2e-gold-dark); padding-bottom: var(--ex2e-gap-xs); }
+.ex2e-award-head > span:not(:first-child), .ex2e-award-total { text-align: center; }
 .ex2e-list { margin: var(--ex2e-gap-xs) 0 var(--ex2e-gap-md) var(--ex2e-gap-lg); padding: 0; }
 .ex2e-stack { display: flex; flex-direction: column; gap: var(--ex2e-gap-sm); }
 .ex2e-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ex2e-gap-sm) var(--ex2e-gap-md); }

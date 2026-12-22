@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bankStuntReward, payStuntRewardImmediate, payPendingStuntRewards } from "../../module/combat/stunt-payment.mjs";
+import { bankStuntReward, resolveThreeDieStunt, payStuntRewardImmediate, payPendingStuntRewards } from "../../module/combat/stunt-payment.mjs";
 
 function charActor(over = {}) {
   return {
@@ -9,9 +9,20 @@ function charActor(over = {}) {
       willpower: { value: 3, max: 5 },
       ...over
     },
-    update: vi.fn().mockResolvedValue(undefined)
+    update: vi.fn().mockResolvedValue(undefined),
+    setFlag: vi.fn().mockResolvedValue(undefined),
+    effects: [],
+    createEmbeddedDocuments: vi.fn().mockResolvedValue([]),
+    deleteEmbeddedDocuments: vi.fn().mockResolvedValue([])
   };
 }
+
+const inCombat = (actorId = "a1", extra = {}) => {
+  game.combats = { contents: [{ combatants: { contents: [{ actorId, getFlag: () => undefined, ...extra }] } }] };
+};
+const pendingEffect = (record, id = "e1") => ({
+  id, update: vi.fn().mockResolvedValue(undefined), flags: { exalted2e: { stuntReward: record } }
+});
 
 let savedCombats;
 beforeEach(() => {
@@ -21,6 +32,30 @@ beforeEach(() => {
   foundry.applications.handlebars.renderTemplate.mockClear();
 });
 afterEach(() => { game.combats = savedCombats; });
+
+describe("resolveThreeDieStunt", () => {
+  it("stores the XP award and gives no refund when the player picks XP", async () => {
+    const actor = charActor();
+    expect(await resolveThreeDieStunt(actor, { stunt: 3 }, async () => "xp")).toBe("xp");
+    expect(actor.setFlag).toHaveBeenCalledWith("exalted2e", "xpStuntPending", true);
+    expect(actor.update).not.toHaveBeenCalled();
+  });
+  it("pays the refund when the player picks the refund", async () => {
+    const actor = charActor();
+    expect(await resolveThreeDieStunt(actor, { stunt: 3 }, async () => "refund")).toBe("refund");
+    expect(actor.setFlag).not.toHaveBeenCalled();
+    expect(actor.update).toHaveBeenCalled();
+  });
+  it("keeps the refund as a pending effect when in combat, even off turn", async () => {
+    const actor = charActor();
+    inCombat();
+    await resolveThreeDieStunt(actor, { stunt: 3 }, async () => "refund");
+    expect(actor.createEmbeddedDocuments).toHaveBeenCalledWith("ActiveEffect", [expect.objectContaining({
+      flags: { exalted2e: { stuntReward: expect.objectContaining({ stunt: 3 }), dvRefreshable: true } }
+    })]);
+    expect(actor.update).not.toHaveBeenCalled();
+  });
+});
 
 describe("bankStuntReward", () => {
   it("ignores missing/non-character actors and sub-1 stunts", async () => {
@@ -34,6 +69,13 @@ describe("bankStuntReward", () => {
     expect(ChatMessage.create).not.toHaveBeenCalled();
   });
 
+  it("a three-die stunt does not pay right away and does not wait for the prompt", async () => {
+    const actor = charActor();
+    await bankStuntReward(actor, { stunt: 3 });
+    expect(actor.update).not.toHaveBeenCalled();
+    expect(actor.setFlag).not.toHaveBeenCalled();
+  });
+
   it("pays immediately out of combat", async () => {
     const actor = charActor();
     await bankStuntReward(actor, { stunt: 1 });
@@ -41,24 +83,35 @@ describe("bankStuntReward", () => {
     expect(ChatMessage.create).toHaveBeenCalledTimes(1);
   });
 
-  it("queues onto the combatant flag when in combat", async () => {
+  it("creates a pending stunt effect (not a payment) when in combat", async () => {
     const actor = charActor();
-    const setFlag = vi.fn().mockResolvedValue(undefined);
-    const getFlag = vi.fn().mockReturnValue([{ stunt: 1, advancesMotivation: false, rewardKind: "motes", sourceMessageId: null }]);
-    game.combats = { contents: [{ combatants: { contents: [{ actorId: "other" }, { actorId: "a1", getFlag, setFlag }] } }, { combatants: undefined }] };
+    inCombat();
     await bankStuntReward(actor, { stunt: 2, advancesMotivation: 1, rewardKind: "willpower", sourceMessageId: "m1" });
-    expect(setFlag).toHaveBeenCalledWith("exalted2e", "pendingStuntRewards", [
-      { stunt: 1, advancesMotivation: false, rewardKind: "motes", sourceMessageId: null },
-      { stunt: 2, advancesMotivation: true, rewardKind: "willpower", sourceMessageId: "m1" }
-    ]);
+    const [kind, [data]] = actor.createEmbeddedDocuments.mock.calls[0];
+    expect(kind).toBe("ActiveEffect");
+    expect(data.flags.exalted2e.dvRefreshable).toBe(true);
+    expect(data.flags.exalted2e.stuntReward).toEqual({ stunt: 2, advancesMotivation: true, rewardKind: "willpower", sourceMessageId: "m1" });
     expect(actor.update).not.toHaveBeenCalled();
   });
 
-  it("starts a fresh queue and normalises unknown reward kinds to motes", async () => {
-    const setFlag = vi.fn();
-    game.combats = { contents: [{ combatants: { contents: [{ actorId: "a1", getFlag: () => undefined, setFlag }] } }] };
-    await bankStuntReward(charActor(), { stunt: 3, rewardKind: "bogus" });
-    expect(setFlag.mock.calls[0][2]).toEqual([{ stunt: 3, advancesMotivation: false, rewardKind: "motes", sourceMessageId: null }]);
+  it("normalises unknown reward kinds to motes", async () => {
+    const actor = charActor();
+    inCombat();
+    await bankStuntReward(actor, { stunt: 2, rewardKind: "bogus" });
+    expect(actor.createEmbeddedDocuments.mock.calls[0][1][0].flags.exalted2e.stuntReward.rewardKind).toBe("motes");
+  });
+
+  it("a higher stunt replaces the pending one, a lower or equal one does not", async () => {
+    const actor = charActor();
+    const eff = pendingEffect({ stunt: 2, advancesMotivation: false, rewardKind: "motes" });
+    actor.effects = [eff];
+    inCombat();
+    await bankStuntReward(actor, { stunt: 1 });
+    await bankStuntReward(actor, { stunt: 2 });
+    expect(eff.update).not.toHaveBeenCalled();
+    await bankStuntReward(actor, { stunt: 2, advancesMotivation: true });
+    expect(eff.update).toHaveBeenCalledTimes(1);
+    expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
   it("works when game.combats is absent", async () => {
@@ -125,7 +178,25 @@ describe("payPendingStuntRewards", () => {
     expect(update2).toHaveBeenCalledTimes(1);
   });
 
-  it("aggregates all pending rewards, updates once, posts card, clears flag", async () => {
+  it("pays only the single highest pending stunt, deletes the effect, posts one card", async () => {
+    const actor = charActor();
+    actor.effects = [pendingEffect({ stunt: 2, advancesMotivation: false, rewardKind: "motes" })];
+    await payPendingStuntRewards({ actor, getFlag: () => undefined, update: vi.fn() });
+    expect(actor.update).toHaveBeenCalledTimes(1);
+    expect(actor.update).toHaveBeenCalledWith({ "system.motes.personal.value": 9 });
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("ActiveEffect", ["e1"]);
+  });
+
+  it("errata example: 1-die, 1-die and 2-die stunts pay once, as the 2-die (4 motes)", async () => {
+    const actor = charActor();
+    actor.effects = [pendingEffect({ stunt: 1 }, "a"), pendingEffect({ stunt: 2, rewardKind: "motes" }, "b")];
+    await payPendingStuntRewards({ actor, getFlag: () => undefined, update: vi.fn() });
+    expect(actor.update).toHaveBeenCalledWith({ "system.motes.personal.value": 9 });
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("still pays an old combatant flag (highest only) and clears it", async () => {
     const actor = charActor();
     const update = vi.fn();
     await payPendingStuntRewards({
@@ -136,8 +207,7 @@ describe("payPendingStuntRewards", () => {
       ]
     });
     expect(actor.update).toHaveBeenCalledTimes(1);
-    expect(actor.update).toHaveBeenCalledWith({ "system.motes.personal.value": 10, "system.motes.peripheral.value": 1 });
-    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(actor.update).toHaveBeenCalledWith({ "system.motes.personal.value": 9 });
     expect(update).toHaveBeenCalledWith({ "flags.exalted2e.-=pendingStuntRewards": null });
   });
 });

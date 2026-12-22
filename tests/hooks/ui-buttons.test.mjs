@@ -156,9 +156,10 @@ describe("The Circle folder buttons", () => {
     return { root, folderHeader };
   }
   const actor = (name, over = {}) => ({
-    name, type: "character", folder: { id: "circle" },
+    id: "id-" + name, name, type: "character", folder: { id: "circle" },
     system: { attributes: { dexterity: { value: 3 } }, abilities: { awareness: { value: 2 } }, experience: { value: 5, total: 20 }, willpower: { max: 6 }, motes: { peripheral: { max: 20 }, personal: { max: 10 } } },
-    update: vi.fn().mockResolvedValue(undefined), ...over
+    update: vi.fn().mockResolvedValue(undefined),
+    getFlag: vi.fn().mockReturnValue(undefined), unsetFlag: vi.fn().mockResolvedValue(undefined), ...over
   });
 
   function inject() {
@@ -247,11 +248,11 @@ describe("The Circle folder buttons", () => {
     const { award } = clickers();
     const a = actor("A"); const b = actor("B", { system: { experience: undefined } });
     game.actors = { filter: (fn) => [a, b].filter(fn) };
-    foundry.applications.api.DialogV2.prompt.mockResolvedValueOnce({ xp: 3, note: "session" });
+    foundry.applications.api.DialogV2.prompt.mockResolvedValueOnce({ awards: [{ id: a.id, xp: 3 }, { id: b.id, xp: 5 }], note: "session" });
     await award();
     expect(a.update).toHaveBeenCalledWith({ "system.experience.value": 8, "system.experience.total": 23 });
-    expect(b.update).toHaveBeenCalledWith({ "system.experience.value": 3, "system.experience.total": 3 });
-    expect(postNotice).toHaveBeenCalledWith("circleXpAwarded", { xp: 3, note: "session", names: "A, B" }, { style: 0 });
+    expect(b.update).toHaveBeenCalledWith({ "system.experience.value": 5, "system.experience.total": 5 });
+    expect(postNotice).toHaveBeenCalledWith("circleXpAwarded", { each: true, note: "session", names: "A +3, B +5" }, { style: 0 });
 
     foundry.applications.api.DialogV2.prompt.mockResolvedValueOnce(null);
     postNotice.mockClear(); a.update.mockClear();
@@ -260,17 +261,35 @@ describe("The Circle folder buttons", () => {
     expect(postNotice).not.toHaveBeenCalled();
   });
 
-  it("award-XP dialog callback parses numbers and trims notes", async () => {
+  it("award-XP pre-checks Stunt for a pending stunt and clears it for present players", async () => {
     const { award } = clickers();
-    game.actors = { filter: (fn) => [actor("A")].filter(fn) };
+    const a = actor("A", { getFlag: vi.fn().mockReturnValue(true) }); const b = actor("B");
+    game.actors = { filter: (fn) => [a, b].filter(fn) };
+    let cfg;
+    foundry.applications.api.DialogV2.prompt.mockImplementationOnce(async (c) => { cfg = c; return { awards: [{ id: a.id, xp: 5 }], note: "", presentIds: [a.id] }; });
+    await award();
+    const rowA = cfg.content.split("data-award-row=").find(r => r.startsWith('"' + a.id));
+    const rowB = cfg.content.split("data-award-row=").find(r => r.startsWith('"' + b.id));
+    expect(rowA).toMatch(/name="stunt" checked/);
+    expect(rowB).not.toMatch(/name="stunt" checked/);
+    expect(a.unsetFlag).toHaveBeenCalledWith("exalted2e", "xpStuntPending");
+    expect(b.unsetFlag).not.toHaveBeenCalled();
+  });
+
+  it("award-XP dialog builds one row per player and returns per-player awards", async () => {
+    const { award } = clickers();
+    const a = actor("A");
+    game.actors = { filter: (fn) => [a].filter(fn) };
     let cfg;
     foundry.applications.api.DialogV2.prompt.mockImplementationOnce(async (c) => { cfg = c; return null; });
     await award();
-    expect(cfg.content).toContain('name="actor"');
-    expect(cfg.ok.callback({}, { form: { elements: { xp: { value: "4" }, note: { value: "  hi " } } } })).toEqual({ xp: 4, note: "hi" });
-    const form = { elements: { xp: { value: "2" } }, querySelectorAll: () => [{ value: "x" }] };
-    expect(cfg.ok.callback({}, { form }).ids).toEqual(["x"]);
-    expect(cfg.ok.callback({}, { form: { elements: { xp: { value: "zz" } } } })).toEqual({ xp: 1, note: "" });
+    expect(cfg.content).toContain('data-award-row="' + a.id + '"');
+    expect(cfg.content).toContain('name="basic"');
+    expect(typeof cfg.render).toBe("function");
+    const el = (flags) => ({ dataset: { awardRow: a.id }, querySelector: sel => ({ checked: !!flags[sel.match(/"(\w+)"/)[1]] }) });
+    const vals = { '[name="basic"]': { value: "2" }, '[name="story"]': { checked: false }, '[name="extra"]': { value: "0" }, '[name="note"]': { value: " hi " } };
+    const form = { querySelector: sel => vals[sel] ?? null, querySelectorAll: () => [el({ present: true, stunt: true })] };
+    expect(cfg.ok.callback({}, { form })).toEqual({ awards: [{ id: a.id, xp: 3 }], note: "hi", presentIds: [a.id] });
   });
 
   it("rest restores pools after confirmation only", async () => {
