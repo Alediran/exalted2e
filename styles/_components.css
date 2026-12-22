@@ -275,6 +275,12 @@
   justify-content: space-between;
   gap:             var(--ex2e-gap-md);
   margin-bottom:   var(--ex2e-gap-sm);
+  border-bottom:   1px solid var(--ex2e-gold-dark);
+}
+/* The underline lives on the header row so it spans the full width, under the button too. */
+.ex2e-effects .effects-header .section-header {
+  border-bottom: 0;
+  margin-bottom: 0;
 }
 .ex2e-effects .btn-effect-add {
   padding:       2px 10px;
