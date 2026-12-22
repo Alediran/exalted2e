@@ -159,3 +159,21 @@ describe("aggregateStuntPayouts", () => {
     });
   });
 });
+
+import { pickHighestStunt } from "../../module/combat/stunt-math.mjs";
+describe("pickHighestStunt", () => {
+  it("returns null for nothing valid", () => {
+    expect(pickHighestStunt([])).toBeNull();
+    expect(pickHighestStunt(undefined)).toBeNull();
+    expect(pickHighestStunt([{ stunt: 0 }, null])).toBeNull();
+  });
+  it("picks the highest stunt dice", () => {
+    const two = { stunt: 2 };
+    expect(pickHighestStunt([{ stunt: 1 }, { stunt: 1 }, two])).toBe(two);
+  });
+  it("on a tie prefers advancesMotivation, otherwise keeps the first", () => {
+    const a = { stunt: 2 }, b = { stunt: 2, advancesMotivation: true }, c = { stunt: 2 };
+    expect(pickHighestStunt([a, b, c])).toBe(b);
+    expect(pickHighestStunt([a, c])).toBe(a);
+  });
+});

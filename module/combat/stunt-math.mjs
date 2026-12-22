@@ -7,6 +7,9 @@
  *   3-die: +6 motes OR +1 WP (player choice)
  *   advancesMotivation: +1 WP rider on top
  *
+ * Errata: a character is paid stunt motes or Willpower only once, for the single
+ * highest-value stunt performed (see pickHighestStunt). Stunt dice bonuses are not limited.
+ *
  * All payouts are gross — clamping against pool headroom happens in
  * splitMotePayout / splitWillpowerPayout.
  */
@@ -40,6 +43,26 @@ export function computeStuntReward({ stunt, advancesMotivation, rewardKind } = {
   }
 
   return { motes, willpower };
+}
+
+/**
+ * The single highest-value stunt record. Higher stunt dice win; on a tie the
+ * record that advances a motivation wins; on a further tie the earlier one stays.
+ *
+ * @param {Array<{stunt:number, advancesMotivation?:boolean}>} records
+ * @returns {object|null}
+ */
+export function pickHighestStunt(records) {
+  let best = null;
+  for (const r of Array.isArray(records) ? records : []) {
+    if (!r || !(Number(r.stunt) >= 1)) continue;
+    if (!best
+        || Number(r.stunt) > Number(best.stunt)
+        || (Number(r.stunt) === Number(best.stunt) && r.advancesMotivation && !best.advancesMotivation)) {
+      best = r;
+    }
+  }
+  return best;
 }
 
 /**
