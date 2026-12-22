@@ -97,6 +97,25 @@ Tests run in plain Node and do not require a running Foundry instance.
 
 There is also a [Quench](https://github.com/Ethaks/FVTT-Quench) test Integration suite that runs all the current tests requiring Foundry. You need to download the Quench module to run the suite on your own.
 
+To have Quench running the test suite you need to follow these steps:
+
+1. Install the Quench module. In Foundry, open Add-on Modules and click Install Module. Search for "Quench" (by Ethaks) and install it.
+2. Create the world. In Game Worlds, click Create World. Set these values:
+   - Title: anything you like, for example "Exalted 2e Quench".
+   - World ID: exalted2e-test. This is required. assertTestWorld() in world.mjs refuses to run in any other world, so the tests cannot touch your real campaign.
+   - Game System: Exalted 2e.
+   - Core version: v14.
+3. Launch the world and log in as Gamemaster.
+4. Enable modules. Open Settings, then Manage Modules. Tick Quench and save. Foundry reloads.
+5. Create the fixture scene. Create a scene named exactly Quench Fixture. Set these values:
+   - Size: 4000 × 3000.
+   - Grid: square, 100 px.
+   - Padding: 0.25.
+   - Background color: #999999.
+   - Click Activate Scene, so it is the active scene.
+   - Knockback tests need a loaded canvas, and getTestScene() looks up the scene by this name.
+6. Run the tests. Open the Quench panel (the flask button in the Scene Controls or the sidebar). Select all batches and click Run.
+7. Check the result. The pipeline reports the full suite as 1050 tests. One pending test is normal.
 
 ## Acknowledgements
 
