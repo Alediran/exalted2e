@@ -309,7 +309,9 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const sourceActor = item.parent instanceof Actor ? item.parent : null;
 
-    if (!sourceActor || sourceActor.uuid === this.actor.uuid) return super._onDrop(event);
+    // The event's dataTransfer is empty after the await above, so pass the
+    // resolved item instead of re-reading the event through super._onDrop.
+    if (!sourceActor || sourceActor.uuid === this.actor.uuid) return this._onDropItem(event, item);
 
     const TRANSFERABLE = new Set(["weapon", "armor", "background", "meritflaw"]);
     if (!TRANSFERABLE.has(item.type)) {

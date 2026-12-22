@@ -507,6 +507,43 @@ export function registerItemLifecycleHooks() {
     }
   });
 
+  // Thaumaturgy: learning the first procedure of an Art adds the Art item.
+  const _thaumArtInFlight = new Set();
+  Hooks.on("createItem", async (item, _options, userId) => {
+    if (userId !== game.user.id) return;
+    if (item.type !== "procedure") return;
+    const artName = item.system?.art;
+    const actor = item.parent;
+    if (!artName || !actor || actor.documentName !== "Actor") return;
+
+    const { artDegreeForProcedure, actorHasArt, fallbackArtSource } = await import("../helpers/thaum-art.mjs");
+    const key = `${actor.id}:${artName}`;
+    if (_thaumArtInFlight.has(key)) return;
+    if (actorHasArt(actor.items, artName)) return;
+
+    _thaumArtInFlight.add(key);
+    try {
+      const degree = artDegreeForProcedure(item);
+      let source = null;
+      for (const pack of game.packs) {
+        if (pack.documentName !== "Item") continue;
+        const index = await pack.getIndex({ fields: ["name", "type", "system.artName"] });
+        const entry = index.find(e => e.type === "thaum-art" && (e.system?.artName ?? e.name) === artName);
+        if (entry) {
+          const doc = await pack.getDocument(entry._id);
+          source = doc.toObject();
+          delete source._id;
+          break;
+        }
+      }
+      if (!source) source = fallbackArtSource(artName, degree);
+      else source.system.degree = degree;
+      await actor.createEmbeddedDocuments("Item", [source]);
+    } finally {
+      _thaumArtInFlight.delete(key);
+    }
+  });
+
   // Martial Arts armor limits — warn when body armor is equipped, or a style
   // is learned while armor that breaks its limit is worn.
   Hooks.on("updateItem", async (item, changes, _options, userId) => {
