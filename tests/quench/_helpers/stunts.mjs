@@ -1,11 +1,16 @@
 /**
- * Read combatant.flags.exalted2e.pendingStuntRewards. Returns an array
- * (possibly empty) — never undefined. Use for assertions only; banking
- * goes through production bankStuntReward.
+ * Pending stunt records for a combatant: the "Pending stunt reward" effects on its
+ * actor (flags.exalted2e.stuntReward), plus any record left on the old combatant
+ * flag. Returns an array (possibly empty), never undefined. Use for assertions
+ * only; banking goes through production bankStuntReward.
  */
 export function getPendingStunts(combatant) {
   if (!combatant) return [];
-  return combatant.getFlag("exalted2e", "pendingStuntRewards") ?? [];
+  const fromEffects = (combatant.actor?.effects ?? [])
+    .filter(e => e.flags?.exalted2e?.stuntReward)
+    .map(e => e.flags.exalted2e.stuntReward);
+  const legacy = combatant.getFlag("exalted2e", "pendingStuntRewards") ?? [];
+  return [...fromEffects, ...legacy];
 }
 
 /**

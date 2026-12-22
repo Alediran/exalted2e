@@ -15,7 +15,7 @@ export function registerStuntRewards(context) {
     afterEach(async () => { await sweep(); });
 
     // Test 1: In-combat banking writes the flag
-    it("[COMBAT-STUNT-01] banks a stunt record on the combatant flag when in combat", async () => {
+    it("[COMBAT-STUNT-01] keeps the stunt as a pending effect on the actor when in combat", async () => {
       const actor = await createTempCharacter({
         name: "Q-Stunt-Bank",
         str: 3, dex: 4, sta: 3,
@@ -62,15 +62,16 @@ export function registerStuntRewards(context) {
     });
 
     // Test 3: Drain at landed tick
-    it("[COMBAT-STUNT-03] drains banked stunt at the combatant's landed tick", async () => {
+    it("[COMBAT-STUNT-03] pays the pending stunt at the combatant's landed tick", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-Drain" });
       await actor.update({ "system.essence.value": 5, "system.motes.personal.value": 0 });
       await placeToken(actor, getTestScene());
       const combat = await startTempCombat([actor], { rollJoinBattle: false });
       const combatant = combat.combatants.find(c => c.actorId === actor.id);
 
+      // A 2-die stunt: a 3-die stunt opens the XP-or-refund prompt, which a test cannot answer.
       await bankStuntReward(actor, {
-        stunt: 3, advancesMotivation: false, rewardKind: "motes"
+        stunt: 2, advancesMotivation: false, rewardKind: "motes"
       });
       await combatant.setFlag("exalted2e", "committedAction", {
         actionKey: "test", speed: 5, dvMod: -1, tickCommitted: combat.currentTick ?? 0
@@ -79,7 +80,7 @@ export function registerStuntRewards(context) {
       const startMessages = game.messages.size;
       await advanceWheel(combat);
 
-      assert.equal(actor.system.motes.personal.value, 6);
+      assert.equal(actor.system.motes.personal.value, 4);
       assert.equal(getPendingStunts(combatant).length, 0);
       assert.equal(game.messages.size - startMessages, 1, "chat card emitted on drain");
     });
@@ -103,7 +104,7 @@ export function registerStuntRewards(context) {
       assert.equal(actor.system.motes.personal.value, 0,
         "pool unchanged because gate failed");
       assert.equal(getPendingStunts(combatant).length, 1,
-        "flag still present");
+        "pending effect still present");
       assert.equal(game.messages.size, startMessages,
         "no chat card emitted");
     });
@@ -133,14 +134,15 @@ export function registerStuntRewards(context) {
     });
 
     // Test 6: Aggregate drain (three records, one card)
-    it("[COMBAT-STUNT-06] aggregates multiple banked records into one card and one update", async () => {
+    it("[COMBAT-STUNT-06] pays only the single highest of several stunts, with one card (errata)", async () => {
       const actor = await createTempCharacter({ name: "Q-Stunt-Aggregate" });
       await actor.update({ "system.essence.value": 5, "system.motes.personal.value": 0 });
       await placeToken(actor, getTestScene());
       const combat = await startTempCombat([actor], { rollJoinBattle: false });
       const combatant = combat.combatants.find(c => c.actorId === actor.id);
 
-      for (const stunt of [1, 2, 3]) {
+      // Errata example: two 1-die stunts and a 2-die stunt pay once, as the 2-die (4 motes).
+      for (const stunt of [1, 1, 2]) {
         await bankStuntReward(actor, {
           stunt, advancesMotivation: false, rewardKind: "motes"
         });
@@ -152,11 +154,11 @@ export function registerStuntRewards(context) {
       const startMessages = game.messages.size;
       await advanceWheel(combat);
 
-      assert.equal(actor.system.motes.personal.value, 12,
-        "personal pool received the aggregate");
-      assert.equal(getPendingStunts(combatant).length, 0, "flag cleared");
+      assert.equal(actor.system.motes.personal.value, 4,
+        "only the highest stunt was paid");
+      assert.equal(getPendingStunts(combatant).length, 0, "pending effect cleared");
       assert.equal(game.messages.size - startMessages, 1,
-        "exactly one chat card from the aggregate drain");
+        "exactly one chat card from the drain");
     });
 
     // Test 7: NPC no-op
