@@ -49,6 +49,13 @@
       "path": "lang/es.json"
     }
   ],
+  "media": [
+    {
+      "type": "setup",
+      "url": "systems/exalted2e/assets/logo.webp",
+      "thumbnail": "systems/exalted2e/assets/logo.webp"
+    }
+  ],
   "documentTypes": {
     "Actor": {
       "character": {},

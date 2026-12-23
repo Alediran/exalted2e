@@ -126,3 +126,5 @@ AI has been used as the equivalent of a Junior Developer to speed up some coding
 The d10 icon used in the initiative panel: https://www.svgrepo.com/svg/320084/d10, the highlight version was recoloured using https://onlinesvgeditor.com/
 
 The Caste icons are from https://whitewolf.fandom.com/wiki/Exalted_symbols
+
+The Second Edition logo is from here: https://whitewolf.fandom.com/wiki/Exalted
