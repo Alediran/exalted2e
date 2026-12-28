@@ -2,6 +2,14 @@
 
 Unofficial game system for [Foundry VTT](https://foundryvtt.com/) implementing Exalted 2nd Edition mechanics. Exalted Second Edition has a massive amount of rules, quite a few of them are cool but not used as much as they should because they complicate a session. My goal with the System implementation is to automate as much of the less used rules so they can affect the game without making it a slog. The main example I have on this kind of automation is one possible result of making an attack, which causes the defender to be knocked back when receiving a lot of damage. In such cases you will see the defending token being automatically moved as much as the rules determined that it should. And since the flow of Combat in Exalted allows some defendants to perform a Counterattack as a response you can have a very cinematic moment when your counterattack also generates enough damage that you push the attacker back as well. I actually saw it happen during a test of an alternative to Chat cards for the Attack flow, it was fun to see that happen.
 
+## Dark Pack Agreement
+
+<img src="assets/darkpack-logo.webp" alt="Dark Pack" width="200" />
+
+This is a fan-made, non-commercial project made under the [Dark Pack Agreement](https://www.paradoxinteractive.com/games/world-of-darkness/community/dark-pack-agreement). It is not official World of Darkness material. It is not made, endorsed or supported by Paradox Interactive AB or White Wolf.
+
+Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with permission. All rights reserved. For more information please visit [worldofdarkness.com](https://worldofdarkness.com).
+
 ## The main window, the Character Sheet.
 
 Players will use the Character type of Actor to build their sheets. You can select your Type in the sheet (which allows you to become an Abyssal after Exalting as a Solar, or turning back into one if your Storyteller gives you redemption). Each type gets their own colour scheme for their Character sheet. Sidereals and Alchemicals get a special per-caste colour scheme.
