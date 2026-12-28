@@ -656,12 +656,33 @@
 }
 
 .virtue-row {
-  align-items: center;
-  gap:         var(--ex2e-gap-sm);
-  padding:     3px 0;
+  display:               grid;
+  grid-template-columns: 1fr auto;
+  align-items:           center;
+  gap:                   var(--ex2e-gap-sm);
+  padding:               3px 0;
 }
+.virtue-row .virtue-label-group { grid-column: 1 / -1; }
 
 .virtue-channel-label { display: none; }
+
+/* Primary Virtue: gem toggle left of the name; the primary label glows. */
+.virtue-row .virtue-primary-btn {
+  all:         unset;
+  display:     inline-flex;
+  align-items: center;
+  font-size:   10px;
+  color:       var(--ex2e-text-muted, #8a7a5a);
+  opacity:     0.35;
+  cursor:      pointer;
+  transition:  opacity 0.15s, color 0.15s;
+}
+.virtue-row .virtue-primary-btn:hover { opacity: 0.8; color: var(--ex2e-gold-main); }
+.virtue-row .virtue-primary-btn.is-primary { opacity: 1; color: var(--ex2e-gold-main); }
+.virtue-row .virtue-label.is-primary {
+  color:       var(--ex2e-gold-main);
+  text-shadow: 0 0 6px var(--ex2e-gold-main), 0 0 12px var(--ex2e-gold-main);
+}
 
 
 .virtue-row .virtue-label {

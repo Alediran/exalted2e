@@ -203,6 +203,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       endScene:             CharacterSheet.#onEndScene,
       morningRest:          CharacterSheet.#onMorningRest,
       rollVirtue:           CharacterSheet.#onRollVirtue,
+      setPrimaryVirtue:     CharacterSheet.#onSetPrimaryVirtue,
       dissonanceUp:        CharacterSheet.#onDissonanceUp,
       dissonanceDown:      CharacterSheet.#onDissonanceDown,
       installCharm:        CharacterSheet.#onInstallCharm,
@@ -1976,6 +1977,13 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const virtue = target.dataset.virtue;
     if (!virtue) return;
     await this.document.rollVirtueCheck(virtue);
+  }
+
+  static async #onSetPrimaryVirtue(event, target) {
+    if (!this.isEditable || this.document.system.purchaseLocked) return;
+    const virtue = target.dataset.virtue;
+    if (!virtue || this.document.system.primaryVirtue === virtue) return;
+    await this.document.update({ "system.primaryVirtue": virtue });
   }
 
   static #onConfigureAnimaColors() {
