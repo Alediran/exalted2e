@@ -92,7 +92,14 @@
           {{#each (array "compassion" "temperance" "conviction" "valor") as |v|}}
           <div class="virtue-row">
             <div class="virtue-label-group ex2e-row">
-              <button class="virtue-label" data-action="rollPool"
+              {{#if @root.isEditable}}{{#unless @root.document.system.purchaseLocked}}
+              <button type="button" class="virtue-primary-btn{{#if (eq @root.system.primaryVirtue v)}} is-primary{{/if}}"
+                      data-action="setPrimaryVirtue" data-virtue="{{v}}"
+                      title="{{localize 'EX2E.PrimaryVirtue'}}">
+                <i class="fa-solid fa-gem"></i>
+              </button>
+              {{/unless}}{{/if}}
+              <button class="virtue-label{{#if (eq @root.system.primaryVirtue v)}} is-primary{{/if}}" data-action="rollPool"
                       data-pool="{{lookup (lookup ../system.virtues v) 'value'}}"
                       data-flavor="{{localize (concat 'EX2E.Virtue' (capitalize v))}}">{{localize (concat "EX2E.Virtue" (capitalize v))}}</button>
               {{#if @root.isEditable}}
@@ -120,15 +127,6 @@
                      {{#if (lookup (lookup ../system.virtues v) "channeled")}}checked{{/if}}
                      {{#unless @root.isEditable}}disabled{{/unless}}>
             </label>
-            {{#if @root.isEditable}}
-            <label class="virtue-primary-label" title="{{localize 'EX2E.PrimaryVirtue'}}">
-              <input type="radio"
-                     name="system.primaryVirtue"
-                     value="{{v}}"
-                     {{#if (eq @root.system.primaryVirtue v)}}checked{{/if}}
-                     {{#if @root.document.system.purchaseLocked}}disabled{{/if}}>
-            </label>
-            {{/if}}
           </div>
           {{/each}}
 
