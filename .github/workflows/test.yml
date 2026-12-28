@@ -3,7 +3,10 @@ name: Tests
 on:
   push:
     # Release tags run the tests through release.yml (workflow_call), so skip
-    # the duplicate standalone run here.
+    # the duplicate standalone run here. `branches` must be listed too: with
+    # only `tags-ignore`, GitHub skips branch pushes.
+    branches:
+      - '**'
     tags-ignore:
       - 'v*'
   pull_request:
