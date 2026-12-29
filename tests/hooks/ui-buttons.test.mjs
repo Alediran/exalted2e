@@ -334,7 +334,7 @@ describe("scene controls", () => {
 
 describe("hazard dialog and preCreateRegion", () => {
   const dialogEl = (vals) => ({ element: { querySelector: (sel) => {
-    const name = sel.replace("[name=", "").replace("]", "");
+    const name = /^\[name=(.*)\]$/.exec(sel)?.[1] ?? sel;
     const v = vals[name];
     return typeof v === "boolean" ? { checked: v } : { value: v };
   } } });
