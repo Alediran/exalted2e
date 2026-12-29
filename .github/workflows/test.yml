@@ -17,6 +17,11 @@ on:
         type: boolean
         default: false
 
+# Least privilege: no job here writes to the repo or its issues/PRs. When
+# release.yml calls this workflow, these limits apply to the called jobs too.
+permissions:
+  contents: read
+
 env:
   # Foundry build to install. Pinned so the felddy download is cacheable
   # (the cached zip is foundryvtt-<FOUNDRY_VERSION>.zip). Bump this to install a
