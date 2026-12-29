@@ -48,7 +48,9 @@ globalThis.foundry = {
     mergeObject:   (a, b) => {
       // Deep merge: modifies `a` in place and returns it
       for (const key in b ?? {}) {
-        if (b.hasOwnProperty(key)) {
+        if (Object.hasOwn(b, key)) {
+          // Never walk into the prototype chain (prototype pollution guard).
+          if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
           if (a[key] && typeof a[key] === "object" && typeof b[key] === "object" && !Array.isArray(b[key])) {
             foundry.utils.mergeObject(a[key], b[key]);
           } else {
