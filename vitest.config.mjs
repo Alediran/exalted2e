@@ -3,6 +3,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     globals: true,
+    clearMocks: false,
+    mockReset: false,
+    restoreMocks: false,
     setupFiles: ["./tests/_setup/foundry-mocks.mjs"],
     include: ["tests/**/*.test.mjs"],
     environment: "node",
