@@ -81,7 +81,7 @@
 
     <!-- ═══════════════ VIRTUES + HEALTH + ANIMA (3-column row) ═══════════════ -->
     <div class="main-tab-triple-row"
-         style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--ex2e-gap-lg); align-items:start;">
+         style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ex2e-gap-lg); align-items:start;">
 
       {{!-- Column 1: Virtues 2x2 + Virtue Flaw below --}}
       <section class="virtues-column">
@@ -328,7 +328,7 @@
         <div class="section-toolbar ex2e-row">
           <h2 class="section-header" style="margin:0;flex:1">{{localize "EX2E.Soak"}}</h2>
         </div>
-        <div class="combat-stat-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="combat-stat-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
           <div class="stat-item">
             <span class="stat-label">{{localize "EX2E.DamageBashing"}}</span>
             <span class="stat-value">{{system.totalSoak.bashing}}</span>
@@ -343,16 +343,38 @@
             <span class="stat-label">{{localize "EX2E.DamageAggravated"}}</span>
             <span class="stat-value">{{system.totalSoak.aggravated}}</span>
           </div>
-          {{#if system.hardness}}
+          {{#if system.armorName}}
+          {{!-- One fused cell: armor name, then every armor detail. --}}
+          <div class="stat-item armor-cell">
+            <span class="stat-label">{{localize "EX2E.Armor"}}</span>
+            <span class="armor-cell__name"><em>{{system.armorName}}</em></span>
+            <div class="armor-cell__details">
+              <span class="armor-cell__detail">
+                <span class="armor-cell__key">{{localize "EX2E.ArmorSoakShort"}}</span>
+                <span class="armor-cell__val">{{system.armorSoak.bashing}} / {{system.armorSoak.lethal}} / {{system.armorSoak.aggravated}}</span>
+              </span>
+              <span class="armor-cell__detail">
+                <span class="armor-cell__key">{{localize "EX2E.Hardness"}}</span>
+                <span class="armor-cell__val">{{system.hardness}}</span>
+              </span>
+              {{#if system.mobilityPenalty}}
+              <span class="armor-cell__detail penalty">
+                <span class="armor-cell__key">{{localize "EX2E.ArmorMobility"}}</span>
+                <span class="armor-cell__val">{{system.mobilityPenalty}}</span>
+              </span>
+              {{/if}}
+              {{#if system.armorFatiguePenalty}}
+              <span class="armor-cell__detail penalty">
+                <span class="armor-cell__key">{{localize "EX2E.ArmorFatigueShort"}}</span>
+                <span class="armor-cell__val">{{system.armorFatiguePenalty}}</span>
+              </span>
+              {{/if}}
+            </div>
+          </div>
+          {{else if system.hardness}}
           <div class="stat-item">
             <span class="stat-label">{{localize "EX2E.Hardness"}}</span>
             <span class="stat-value">{{system.hardness}}</span>
-          </div>
-          {{/if}}
-          {{#if system.armorName}}
-          <div class="stat-item">
-            <span class="stat-label">{{localize "EX2E.Armor"}}</span>
-            <span class="stat-value"><em>{{system.armorName}}</em>{{#if system.mobilityPenalty}} <span class="penalty">Mobility {{system.mobilityPenalty}}</span>{{/if}}</span>
           </div>
           {{/if}}
         </div>
