@@ -1083,6 +1083,7 @@ export class ExaltedActor extends Actor {
       };
       systemData.hardness          = equippedArmor.system.effectiveHardness;
       systemData.mobilityPenalty   = equippedArmor.system.effectiveMobilityPenalty;
+      systemData.armorFatiguePenalty = equippedArmor.system.effectiveFatiguePenalty;
       systemData.armorName         = equippedArmor.name;
     } else {
       systemData.armorSoak = {
@@ -1093,6 +1094,7 @@ export class ExaltedActor extends Actor {
       systemData.totalSoak = { ...systemData.naturalSoak } ?? { bashing: 0, lethal: 0, aggravated: 0 };
       systemData.hardness        = 0;
       systemData.mobilityPenalty = 0;
+      systemData.armorFatiguePenalty = 0;
       systemData.armorName       = null;
     }
   }

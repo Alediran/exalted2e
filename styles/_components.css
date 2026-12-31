@@ -730,6 +730,42 @@
   text-shadow: var(--ex2e-glow-gold);
 }
 
+/* Equipped armor: one fused cell across the whole soak grid. */
+.armor-cell { grid-column: 1 / -1; align-items: stretch; text-align: center; }
+.armor-cell__name {
+  font-family:   var(--ex2e-font-ui);
+  font-size:     var(--ex2e-font-size-lg, var(--ex2e-font-size-base));
+  color:         var(--ex2e-gold-bright);
+  text-shadow:   var(--ex2e-glow-gold);
+  overflow-wrap: anywhere;
+}
+.armor-cell__details {
+  display:         flex;
+  flex-wrap:       wrap;
+  justify-content: center;
+  gap:             2px var(--ex2e-gap-lg);
+  margin-top:      2px;
+  padding-top:     var(--ex2e-gap-sm);
+  border-top:      1px solid var(--ex2e-border-color);
+}
+.armor-cell__detail { display: inline-flex; align-items: baseline; gap: 4px; }
+.armor-cell__key {
+  font-size:      var(--ex2e-font-size-sm);
+  color:          var(--ex2e-text-muted);
+  text-transform: uppercase;
+}
+.armor-cell__val  { color: var(--ex2e-text-primary); }
+.armor-cell__detail.penalty .armor-cell__val { color: var(--ex2e-danger, #c0392b); }
+
+/* A text value (armor name): smaller, wraps, never widens its column. */
+.stat-item { min-width: 0; }
+.stat-value--name {
+  max-width:     100%;
+  font-size:     var(--ex2e-font-size-base);
+  text-align:    center;
+  overflow-wrap: anywhere;
+}
+
 /* ── SOAK ROWS ───────────────────────────────────────────────────────────── */
 .soak-grid { display: flex; flex-direction: column; gap: 4px; }
 .soak-row  { display: flex; align-items: center; gap: var(--ex2e-gap-sm); font-size: var(--ex2e-font-size-base); }
